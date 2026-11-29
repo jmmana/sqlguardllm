@@ -1,0 +1,48 @@
+name: MCP registry checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install jsonschema
+      - name: Validate registry manifest
+        run: |
+          python - <<'PY'
+          import json, tomllib, urllib.request
+          import jsonschema
+          from pathlib import Path
+          m = json.loads(Path("server.json").read_text())
+          url = "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json"
+          assert m["$schema"] == url
+          with urllib.request.urlopen(url, timeout=30) as response:
+              schema = json.load(response)
+          jsonschema.validate(m, schema)
+          project = tomllib.loads(Path("pyproject.toml").read_text())["project"]
+          assert m["version"] == project["version"]
+          assert m["packages"][0]["version"] == project["version"]
+          assert m["packages"][0]["identifier"] == project["name"]
+          assert "mcp-name: " + m["name"] in Path(project["readme"]).read_text()
+          PY
+  install:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ".[mcp]" pytest
+      - run: sqlguardllm mcp --help
+      - run: python -m pytest -k mcp
