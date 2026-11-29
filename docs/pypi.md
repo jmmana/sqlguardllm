@@ -1,3 +1,5 @@
+<!-- mcp-name: io.github.jmmana/sqlguardllm -->
+
 <p align="center">
   <img alt="sqlguardllm" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/main/docs/assets/logo-light.svg" width="340">
 </p>
