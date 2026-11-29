@@ -34,6 +34,8 @@ jobs:
           assert "mcp-name: " + m["name"] in Path(project["readme"]).read_text()
           PY
   install:
+    env:
+      PYTHONUTF8: '1'
     strategy:
       fail-fast: false
       matrix:
