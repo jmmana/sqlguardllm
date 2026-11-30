@@ -39,6 +39,7 @@ nav:
   - Threat model: THREAT_MODEL.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
+  - Compatibility: COMPATIBILITY.md
   - Audit log:
       - English: AUDIT.md
       - Español: es/AUDIT.md
