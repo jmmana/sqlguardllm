@@ -5,7 +5,7 @@
 [![NuGet](https://img.shields.io/badge/NuGet-dotnet_add-004880)](https://www.nuget.org/packages/SqlGuardLlm)
 [![Docs](https://img.shields.io/badge/docs-jmmana.github.io%2Fsqlguardllm-3B82F6)](https://jmmana.github.io/sqlguardllm/)
 
-[![SQLGuardLLM on Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
+[![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
 
 [![English](https://img.shields.io/badge/English-10B981?style=for-the-badge)](README.md)
 [![Leer en español](https://img.shields.io/badge/Leer_en_espa%C3%B1ol-1F2937?style=for-the-badge)](README.es.md)
@@ -35,6 +35,18 @@ Your model writes SQL. **sqlguardllm** makes sure it can only read what it's all
 ---
 
 Full documentation: https://jmmana.github.io/sqlguardllm/
+
+## 🔌 MCP server
+
+Connect Claude Desktop, Cursor or VS Code to the local stdio server. [Set up an MCP client](docs/MCP.md) · [View the server manifest](server.json)
+
+| Directory | Status |
+| --- | --- |
+| [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Published listing |
+| [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Contribution open for review |
+| [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/pull/447) | 🟡 Contribution open for review |
+
+[Track MCP Registry publication and other directories](https://github.com/jmmana/sqlguardllm/issues/132).
 
 ## Install
 
