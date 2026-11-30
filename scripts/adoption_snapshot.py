@@ -1,0 +1,202 @@
+"""Collect public adoption metrics and render the MkDocs dashboard."""
+import argparse
+import gzip
+import json
+import os
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+REPO = "https://github.com/jmmana/sqlguardllm"
+API = "https://api.github.com/repos/jmmana/sqlguardllm"
+PYPI_STATS = "https://pypistats.org/api/packages/sqlguardllm/recent"
+NUGET = "https://azuresearch-usnc.nuget.org/query?q=SqlGuardLlm&prerelease=true"
+REGISTRY = (
+    "https://registry.modelcontextprotocol.io/v0.1/servers/"
+    "io.github.jmmana%2Fsqlguardllm/versions/latest"
+)
+LISTINGS = {
+    "Glama": "https://glama.ai/mcp/servers/jmmana/sqlguardllm",
+    "nl2sql.ai": "https://nl2sql.ai/tools/sqlguardllm",
+}
+BASELINE = {
+    "date": "2026-11-29", "stars": 9, "forks": 1, "contributors": 0,
+    "npm": 1347, "npm_window": "2026-10-30 to 2026-11-28",
+    "pypi": 1592, "nuget": None, "listings": 2, "integrations": None,
+}
+METRICS = {
+    "stars": "Stars", "forks": "Forks", "contributors": "External contributors",
+    "npm": "npm downloads", "pypi": "PyPI downloads", "nuget": "NuGet downloads",
+    "listings": "Public directory listings", "integrations": "Verified integrations",
+}
+
+
+def get_json(url):
+    headers = {"User-Agent": "SQLGuardLLM-adoption-dashboard"}
+    if url.startswith("https://api.github.com/") and (token := os.getenv("GH_TOKEN")):
+        headers["Authorization"] = f"Bearer {token}"
+    with urlopen(Request(url, headers=headers), timeout=15) as response:
+        data = response.read()
+        if response.headers.get("Content-Encoding") == "gzip":
+            data = gzip.decompress(data)
+    return json.loads(data)
+
+
+def measure(label, read):
+    try:
+        return read()
+    except (URLError, OSError, ValueError, KeyError, TypeError) as error:
+        print(f"{label}: unavailable ({type(error).__name__})")
+        return None
+
+
+def external_contributors():
+    contributors = set()
+    for page in range(1, 11):
+        rows = get_json(f"{API}/contributors?per_page=100&page={page}")
+        contributors.update(
+            row["login"] for row in rows
+            if row["type"] == "User" and row["login"].casefold() != "jmmana"
+        )
+        if len(rows) < 100:
+            return len(contributors)
+    raise ValueError("Contributor pagination limit reached")
+
+
+def nuget_downloads():
+    packages = get_json(NUGET)["data"]
+    for package in packages:
+        if package["id"].casefold() == "sqlguardllm":
+            return package["totalDownloads"]
+    raise ValueError("Exact package missing from NuGet search")
+
+
+def official_listing():
+    try:
+        entry = get_json(REGISTRY)
+    except HTTPError as error:
+        if error.code == 404:
+            return False
+        raise
+    return entry["_meta"]["io.modelcontextprotocol.registry/official"]["status"] == "active"
+
+
+def collect(now):
+    end = now.date() - timedelta(days=1)
+    start = end - timedelta(days=29)
+    repository = measure("GitHub metadata", lambda: get_json(API)) or {}
+    active = measure("MCP Registry", official_listing)
+    return {
+        "date": now.date().isoformat(),
+        "stars": repository.get("stargazers_count"),
+        "forks": repository.get("forks_count"),
+        "contributors": measure("GitHub contributors", external_contributors),
+        "npm": measure("npm", lambda: get_json(
+            f"https://api.npmjs.org/downloads/point/{start}:{end}/sqlguardllm"
+        )["downloads"]),
+        "npm_window": f"{start} to {end}",
+        "pypi": measure("PyPI", lambda: get_json(PYPI_STATS)["data"]["last_month"]),
+        "nuget": measure("NuGet", nuget_downloads),
+        "listings": len(LISTINGS) + int(active) if active is not None else None,
+        "integrations": 1,
+    }
+
+
+def format_count(value):
+    return "—" if value is None else f"{value:,}"
+
+
+def render(history):
+    newest = history[-1]
+    cutoff = datetime.fromisoformat(newest["date"]).date() - timedelta(days=90)
+    reference = next(
+        (row for row in reversed(history) if row["date"] <= cutoff.isoformat()), None
+    )
+    sources = {
+        "stars": f"[GitHub repository]({API})",
+        "forks": f"[GitHub repository]({API})",
+        "contributors": (
+            f"[GitHub contributors]({API}/contributors), excluding the maintainer and bots"
+        ),
+        "npm": (
+            "[npm downloads API](https://api.npmjs.org/downloads/point/last-month/sqlguardllm), "
+            f"{newest['npm_window']}"
+        ),
+        "pypi": f"[PyPI Stats]({PYPI_STATS}), reported rolling month",
+        "nuget": f"[NuGet Search]({NUGET}), lifetime downloads of the core package",
+        "listings": f"[Distribution tracker]({REPO}/issues/132) and [MCP Registry]({REGISTRY})",
+        "integrations": f"[Python MCP SDK stdio smoke test]({REPO}/issues/148)",
+    }
+    lines = [
+        "# Adoption dashboard", "", f"Snapshot date **{newest['date']}** (UTC).",
+        "Download totals are events recorded by each registry and use different windows.",
+        "An em dash indicates unavailable data.", "",
+        "| Metric | Latest | Source and definition |",
+        "| --- | ---: | --- |",
+    ]
+    lines.extend(
+        f"| {label} | {format_count(newest[key])} | {sources[key]} |"
+        for key, label in METRICS.items()
+    )
+    lines.extend(["", "## 90-day comparison", ""])
+    if reference is None:
+        lines.append("Comparison becomes available after the first 90 days of snapshots.")
+    else:
+        lines.extend([
+            f"Reference snapshot **{reference['date']}**. Rolling download windows may differ.",
+            "", "| Metric | Reference | Change |", "| --- | ---: | ---: |",
+        ])
+        for key, label in METRICS.items():
+            old, new = reference[key], newest[key]
+            change = "—" if old is None or new is None else f"{new - old:+,}"
+            lines.append(f"| {label} | {format_count(old)} | {change} |")
+    lines.extend([
+        "", "## Snapshots", "",
+        "The scheduled Docs workflow carries snapshots forward. "
+        "Multiple captures on one UTC date replace that day's row.",
+        "", "| Date | " + " | ".join(METRICS.values()) + " |",
+        "| --- | " + " | ".join(["---:"] * len(METRICS)) + " |",
+    ])
+    lines.extend(
+        f"| {row['date']} | " + " | ".join(format_count(row[key]) for key in METRICS) + " |"
+        for row in reversed(history[-16:])
+    )
+    lines.extend([
+        "", "## Verification", "",
+        "Directory counts use the two confirmed public listings and include the official "
+        "MCP Registry when its entry is active. Open submissions are in the distribution epic.",
+        "",
+        "Confirmed listings: " + " · ".join(f"[{name}]({url})" for name, url in LISTINGS.items()),
+        "",
+        "Integration counts use recorded end-to-end runtime evidence. "
+        "See the [integration guide](INTEGRATIONS.md) for additional recipes.",
+        "", "[Download snapshot history](assets/adoption-history.json) · "
+        f"[Adoption tracking issue]({REPO}/issues/147)",
+    ])
+    return "\n".join(lines) + "\n"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--previous", type=Path)
+    parser.add_argument(
+        "--offline", action="store_true", help="Render without collecting live metrics"
+    )
+    args = parser.parse_args()
+    history = {BASELINE["date"]: BASELINE}
+    if args.previous and args.previous.is_file():
+        for row in json.loads(args.previous.read_text(encoding="utf-8")):
+            history[row["date"]] = row
+    if not args.offline:
+        row = collect(datetime.now(UTC))
+        history[row["date"]] = row
+    snapshots = [history[date] for date in sorted(history)][-365:]
+    Path("docs/assets/adoption-history.json").write_text(
+        json.dumps(snapshots, indent=2) + "\n", encoding="utf-8"
+    )
+    Path("docs/adoption.md").write_text(render(snapshots), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()

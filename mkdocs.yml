@@ -17,6 +17,7 @@ validation:
     unrecognized_links: warn
 nav:
   - Home: index.md
+  - Adoption dashboard: adoption.md
   - Packages:
       - English:
           - Choose a package: packages.md
