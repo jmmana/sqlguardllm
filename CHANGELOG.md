@@ -6,6 +6,7 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ### Added
 - Playground challenge, "break the firewall" (`playground/challenge/`): two beatable baseline levels and two sqlguardllm levels, all in the browser. Bypasses of sqlguardllm are reported privately and credited in `docs/HALL_OF_FAME.md` after the fix (#181).
+- `sqlguardllm proxy`: guards an existing database MCP server (dbhub, Postgres MCP Pro, SQL Server…) over stdio. Mapped SQL tools go through `Guard.check()` and receive the rewritten SQL; tools that are neither mapped nor in `passthrough` are hidden and refused. Docs in `docs/PROXY.md` (EN/ES), maps in `examples/proxy/` (#172).
 
 ## [0.5.0a8] - 2026-11-29
 

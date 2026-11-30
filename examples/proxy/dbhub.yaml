@@ -1,0 +1,10 @@
+# sqlguardllm proxy map for dbhub (https://github.com/bytebase/dbhub).
+#   sqlguardllm proxy --policy policy.yaml --map examples/proxy/dbhub.yaml \
+#     -- npx -y @bytebase/dbhub --transport stdio --dsn "postgres://reader@host/db"
+# Run `tools/list` against your dbhub version and compare: tool names change between releases.
+dialect: postgres
+sql_tools:
+  execute_sql: {sql_arg: sql}
+# Metadata tools are unfiltered: they show tables and columns your policy hides. Remove them if the
+# upstream credential sees more than the model may.
+passthrough: [search_objects] # lists schemas, tables and columns; it takes no SQL

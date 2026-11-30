@@ -8,7 +8,9 @@
     sqlguardllm lint --policy examples/roles.yaml --strict
     sqlguardllm serve --policy policy.yaml --port 8787
     sqlguardllm engine --stdio
+    sqlguardllm proxy --policy policy.yaml --map proxy.yaml -- npx -y @bytebase/dbhub --dsn "…"
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
+    sqlguardllm mcp --demo   # fictional sample database and built-in policy, nothing to set up
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
 
 Exit codes: 0 allowed, 1 rejected, 2 usage or policy error. ``test`` returns 1 when a case
@@ -23,12 +25,14 @@ import json
 import math
 import os
 import sys
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
 from sqlguardllm import __version__
 from sqlguardllm.audit import AuditLog
+from sqlguardllm.demo import DEMO_CONTEXT, DEMO_POLICY, build_demo_database
 from sqlguardllm.guard import Guard
 from sqlguardllm.lint import DEFAULT_MAX_ROWS_THRESHOLD, format_report, lint_file
 from sqlguardllm.messages import LANGUAGES
@@ -109,10 +113,18 @@ def _parser() -> argparse.ArgumentParser:
         "read-only database user.",
     )
     mcp.add_argument(
+        "--demo",
+        action="store_true",
+        help="try it with no database and no policy: serve a fictional sample database created "
+        "in a temporary directory, with a built-in policy (cannot be combined with --policy, "
+        "--role, --db or --context)",
+    )
+    mcp.add_argument(
         "--policy",
-        required=True,
+        default=None,
         type=Path,
-        help="policy file (.yaml or .json), or a policy-set file with --role",
+        help="policy file (.yaml or .json), or a policy-set file with --role (required "
+        "without --demo)",
     )
     mcp.add_argument(
         "--role", default=None, help="role to use from a policy-set file (base and roles)"
@@ -146,6 +158,35 @@ def _parser() -> argparse.ArgumentParser:
         help="refuse queries whose EXPLAIN row estimate exceeds this (PostgreSQL and MySQL only)",
     )
     _add_audit_options(mcp)
+
+    proxy = commands.add_parser(
+        "proxy",
+        help="guard an existing database MCP server: sqlguardllm proxy ... -- <upstream command>",
+        description="Starts the upstream MCP server (everything after --) over stdio and exposes "
+        "only the tools in the map. SQL tools are checked and rewritten; every other tool is "
+        "refused. See docs/PROXY.md.",
+    )
+    proxy.add_argument(
+        "--policy",
+        required=True,
+        type=Path,
+        help="policy file (.yaml or .json), or a policy-set file with --role",
+    )
+    proxy.add_argument(
+        "--map",
+        required=True,
+        type=Path,
+        dest="tool_map",
+        help="file (.yaml or .json) naming the SQL tools and the passthrough tools",
+    )
+    proxy.add_argument("--role", default=None, help="role to use from a policy-set file")
+    proxy.add_argument(
+        "--context",
+        default=None,
+        help="JSON with the values for row filters, or @file.json; set by you, never by the model",
+    )
+    proxy.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
+    _add_audit_options(proxy)
 
     serve = commands.add_parser(
         "serve",
@@ -298,7 +339,7 @@ def _as_json(result: CheckResult) -> str:
     )
 
 
-def _mcp(args: argparse.Namespace) -> int:
+def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
     try:
         from sqlguardllm.mcp_server import create_server  # noqa: PLC0415 - optional extra
     except ImportError as exc:
@@ -307,14 +348,51 @@ def _mcp(args: argparse.Namespace) -> int:
             'the MCP server needs the optional extra: pip install "sqlguardllm[mcp]" '
             f"(missing module {missing})"
         ) from exc
+    if args.demo:
+        conflicts = [
+            flag
+            for flag, value in (
+                ("--db", args.db),
+                ("--policy", args.policy),
+                ("--role", args.role),
+                ("--context", args.context),
+            )
+            if value is not None
+        ]
+        if conflicts:
+            raise _UsageError(f"--demo cannot be combined with {', '.join(conflicts)}")
+    elif args.policy is None:
+        raise _UsageError("the following arguments are required: --policy (or use --demo)")
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        raise _UsageError("--timeout must be a positive number of seconds")
+    if args.demo:
+        with tempfile.TemporaryDirectory(prefix="sqlguardllm-demo-") as directory:
+            print(f"sqlguardllm demo: fictional sample data in {directory}", file=stderr)
+            return _run_mcp(
+                create_server,
+                args,
+                Policy.from_dict(DEMO_POLICY),
+                build_demo_database(directory),
+                dict(DEMO_CONTEXT),
+            )
     policy = _load_role(args.policy, args.role) if args.role else _load_policy(args.policy, None)
     context = _read_context(args.context)
     audit = _audit_log(args)
     url = args.db or os.environ.get("DATABASE_URL")
     if not url:
         raise _UsageError("no database: pass --db URL or set DATABASE_URL")
-    if not math.isfinite(args.timeout) or args.timeout <= 0:
-        raise _UsageError("--timeout must be a positive number of seconds")
+    return _run_mcp(create_server, args, policy, url, context, audit=audit)
+
+
+def _run_mcp(
+    create_server: Callable[..., Any],
+    args: argparse.Namespace,
+    policy: Policy,
+    url: str,
+    context: dict[str, Any] | None,
+    *,
+    audit: AuditLog | None = None,
+) -> int:
     try:
         server = create_server(
             policy,
@@ -324,8 +402,9 @@ def _mcp(args: argparse.Namespace) -> int:
             timeout=args.timeout,
             max_cost=args.max_cost,
             max_plan_rows=args.max_plan_rows,
-            audit=audit,
+            audit=audit if audit is not None else _audit_log(args),
             role=args.role,
+            demo=args.demo,
         )
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
@@ -333,6 +412,44 @@ def _mcp(args: argparse.Namespace) -> int:
         raise _UsageError(str(exc)) from None
     server.run("stdio")
     return EXIT_OK
+
+
+def _proxy(
+    args: argparse.Namespace, upstream: list[str], stdin: TextIO, stdout: TextIO, stderr: TextIO
+) -> int:
+    from sqlguardllm.proxy import (  # noqa: PLC0415 - used only by the proxy command
+        Proxy,
+        ProxyConfigError,
+        StdioUpstream,
+        load_map,
+    )
+
+    if not upstream:
+        raise _UsageError("no upstream server: put its command after --")
+    policy = _load_role(args.policy, args.role) if args.role else _load_policy(args.policy, None)
+    context = _read_context(args.context)
+    try:
+        tool_map = load_map(args.tool_map)
+    except OSError as exc:
+        raise _UsageError(f"cannot read the map: {exc}") from exc
+    except ProxyConfigError as exc:
+        raise _UsageError(f"invalid map {args.tool_map}: {exc}") from None
+    audit = _audit_log(args)
+    try:
+        guard = Guard(policy, language=args.language, audit=audit, role=args.role)
+    except PolicyError as exc:
+        raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
+    if tool_map.dialect and tool_map.dialect.lower() != policy.dialect.lower():
+        raise _UsageError(
+            f"invalid map {args.tool_map}: it is for dialect {tool_map.dialect!r} "
+            f"but the policy uses {policy.dialect!r}"
+        )
+    try:  # never echo the upstream command: it often holds a database password
+        server = StdioUpstream(upstream)
+    except OSError as exc:
+        raise _UsageError(f"cannot start the upstream server: {exc.strerror or 'error'}") from None
+    proxy = Proxy(guard, tool_map, server, context, log=lambda message: print(message, file=stderr))
+    return proxy.serve(stdin, stdout)
 
 
 def _serve(args: argparse.Namespace, stderr: TextIO) -> int:
@@ -400,11 +517,18 @@ def main(
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
     stderr = stderr if stderr is not None else sys.stderr
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    upstream: list[str] = []
+    if arguments[:1] == ["proxy"] and "--" in arguments:  # the upstream command follows the --
+        split = arguments.index("--")
+        arguments, upstream = arguments[:split], arguments[split + 1 :]
     try:
-        args = _parser().parse_args(argv)
+        args = _parser().parse_args(arguments)
     except SystemExit as exc:  # argparse already printed the usage message
         return exc.code if isinstance(exc.code, int) else EXIT_ERROR
     try:
+        if args.command == "proxy":
+            return _proxy(args, upstream, stdin, stdout, stderr)
         if args.command == "schema":
             if args.cases:
                 schema = policy_tests_schema()
@@ -417,7 +541,7 @@ def main(
         if args.command == "lint":
             return _lint(args, stdout)
         if args.command == "mcp":
-            return _mcp(args)
+            return _mcp(args, stderr)
         if args.command == "serve":
             return _serve(args, stderr)
         if args.command == "engine":

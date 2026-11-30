@@ -47,6 +47,9 @@ nav:
       - Overview: INTEGRATIONS.md
       - Recipes: RECIPES.md
       - MCP server: MCP.md
+      - Guard an existing MCP server:
+          - English: PROXY.md
+          - Español: es/PROXY.md
       - HTTP server and clients: SERVER.md
       - Engine stdio protocol: PROTOCOL.md
 hooks:

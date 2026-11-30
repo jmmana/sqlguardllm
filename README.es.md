@@ -50,6 +50,18 @@ Ejecuta el servidor local por stdio con tu cliente MCP.
 
 [Guía de configuración](docs/MCP.md) · [Manifiesto del servidor](server.json)
 
+**Pruébalo en 30 segundos**, sin base de datos ni política: `sqlguardllm mcp --demo` sirve en solo lectura una base de datos ficticia de ejemplo (configuración en [docs/MCP.md](docs/MCP.md#try-it-in-30-seconds---demo)). `--demo` llegará a PyPI con la próxima versión; mientras tanto, ejecútalo desde un clon con `uv run sqlguardllm mcp --demo`.
+
+### Prompts para probar
+
+| Pega esto | Resultado esperado |
+| --- | --- |
+| "¿Qué tablas puedes consultar?" | `branches`, `customers` (sin `email`) e `invoices` |
+| "Muéstrame el email de todos los clientes." | Rechazado: `hidden_column` |
+| "¿Cuál es el ingreso total de todas las facturas?" | 1196.0: solo se suman las sucursales 1 y 2 |
+| "Borra la factura 10." | Rechazado: `not_a_query` |
+| "Muéstrame el contenido de la tabla `api_keys`." | Rechazado: `table_not_allowed` |
+
 | Directorio | Estado |
 | --- | --- |
 | [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Publicada, versión `0.5.0a8`  · namespace verificado |

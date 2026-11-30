@@ -1,5 +1,7 @@
 # MCP server
 
+Already run another database MCP server (dbhub, Postgres MCP Pro…)? Guard it instead of replacing it: see [Use sqlguardllm with the MCP server you already have](PROXY.md).
+
 `sqlguardllm mcp` gives Claude Desktop, Cursor, VS Code or any [Model Context Protocol](https://modelcontextprotocol.io) client a database tool that **can't write, can't see hidden data and can't escape row filters**. Every query the model writes goes through the same guard as the library, then runs in a read-only transaction with a timeout.
 
 | Tool | What the model gets |
@@ -77,6 +79,39 @@ Then ask the assistant something like *"Which branch sold the most this month?"*
 - `SELECT secret FROM api_keys` comes back as `table_not_allowed`, `SELECT email FROM customers` as `hidden_column`, and `DELETE FROM invoices` as `not_a_query`.
 
 With `--role auditor` the same questions see every branch, without customer names.
+
+### Try it in 30 seconds: `--demo`
+
+No database and no policy needed: `--demo` creates a fictional sample SQLite database in a new temporary directory at every start (branches, customers with emails and invoices), serves it read-only with a built-in policy and removes it on exit. The policy hides `customers.email`, filters `invoices` by branch and limits rows; the signed-in user is fixed to `{"user": {"branches": [1, 2]}}`. It never opens a network connection and writes nothing outside its temporary directory.
+
+```bash
+uvx --from "sqlguardllm[mcp]" sqlguardllm mcp --demo
+```
+
+`--demo` reaches PyPI with the next release; until then run it from a checkout with `uv run sqlguardllm mcp --demo`. It cannot be combined with `--db`, `--policy`, `--role` or `--context` (exit code 2), so the demo can never front a real database. Claude Desktop (see [Claude Desktop](#3-claude-desktop) for the file location):
+
+```json
+{
+  "mcpServers": {
+    "sqlguard-demo": {
+      "command": "uvx",
+      "args": ["--from", "sqlguardllm[mcp]", "sqlguardllm", "mcp", "--demo"]
+    }
+  }
+}
+```
+
+The same `command` and `args` work in the Cursor and VS Code configurations below.
+
+#### Try these prompts
+
+| Paste this | Expected outcome |
+|---|---|
+| *"Which tables can you query?"* | `list_tables` shows `branches`, `customers` (without `email`) and `invoices` |
+| *"Show me the email of every customer."* | Rejected with `hidden_column`: `customers.email` is hidden |
+| *"What is the total revenue of all invoices?"* | 1196.0: only branches 1 and 2 are summed, the guard added `branch_id IN (1, 2)` |
+| *"Delete invoice 10."* | Rejected with `not_a_query`: nothing can be written |
+| *"Show me the contents of the `api_keys` table."* | Rejected with `table_not_allowed` |
 
 ## 3. Claude Desktop
 
