@@ -1,5 +1,11 @@
 # Changelog
 
+- Controlled writes runtime (#170, stage A): `Ledger` and `WriteRuntime` with propose (dry run), approved apply and undo, on any SQLAlchemy engine.
+
+- Controlled writes, engine runtime: `WriteRuntime` (propose, apply, undo) and the `Ledger`
+  before-image store, tested on SQLite (#170, stage A).
+
+- Controlled writes, stage A (#170): `WriteRuntime` (propose, apply, undo with before-images on SQLite-tested engines) and the `Ledger`; no MCP wiring yet.
 ## Unreleased
 
 - MCP: by default taint is kept per server-assigned `mcp-session-id` (streamable HTTP), in a map
