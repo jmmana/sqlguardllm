@@ -58,7 +58,8 @@
               "too_complex",
               "missing_required_filter",
               "aggregate_required",
-              "audit_failure"
+              "audit_failure",
+              "tainted_session"
             ]
           },
           "sql_contains": {

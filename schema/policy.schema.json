@@ -182,6 +182,28 @@
         "pattern": "\\S"
       },
       "description": "sqlguardllm lint warning code → why it doesn't apply to this policy. Only the linter reads it."
+    },
+    "untrusted_columns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Columns whose values may carry instructions, as table.column. Reading one taints the MCP session."
+    },
+    "sensitive_tables": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Tables a tainted session can't read."
+    },
+    "on_tainted": {
+      "enum": [
+        "deny"
+      ],
+      "description": "What happens to a sensitive-table query in a tainted session: deny."
     }
   }
 }

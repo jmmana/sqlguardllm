@@ -13,6 +13,7 @@ from sqlguardllm.result import PolicyError
 
 FunctionPolicy = Literal["denylist", "allowlist"]
 MaskStrategy = Literal["null", "redact", "hash", "partial"]
+TaintAction = Literal["deny", "approve"]
 # SQLAlchemy dialect name -> sqlglot dialect name, where they differ.
 _DIALECTS = {"mssql": "tsql"}
 MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial")
@@ -61,6 +62,13 @@ class Policy:
             aggregates, and groups smaller than ``k`` never come back.
         schema: Table → its columns. Lets ``*`` over a table with masked columns be expanded
             with the masks instead of rejected.
+        untrusted_columns: Columns whose values may carry instructions (ticket bodies, reviews),
+            as ``"table.column"``. In the MCP server, a result that includes one (also through
+            ``*``) taints the session.
+        sensitive_tables: Tables a tainted session can't read.
+        on_tainted: What happens to a query on a sensitive table in a tainted session. Only
+            ``"deny"`` (reject with ``tainted_session``) is supported; ``"approve"`` is reserved
+            for human approval and is rejected for now.
         lint_suppress: ``sqlguardllm lint`` warning code → why it doesn't apply to this policy.
             Only the linter reads it: checking SQL ignores it.
     """
@@ -84,6 +92,9 @@ class Policy:
     aggregate_only: Mapping[str, int] = field(default_factory=dict)
     schema: Mapping[str, Collection[str]] | None = None
     lint_suppress: Mapping[str, str] = field(default_factory=dict)
+    untrusted_columns: Collection[str] = frozenset()
+    sensitive_tables: Collection[str] = frozenset()
+    on_tainted: TaintAction = "deny"
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -169,6 +180,12 @@ class Policy:
                     raise PolicyError(f"schema[{table!r}] must contain non-empty strings")
                 frozen_schema[table] = items
             object.__setattr__(self, "schema", MappingProxyType(frozen_schema))
+        for name in ("untrusted_columns", "sensitive_tables"):
+            object.__setattr__(self, name, _frozen(getattr(self, name), name))
+        if self.on_tainted == "approve":
+            raise PolicyError('on_tainted: "approve" is not supported yet; use "deny"')
+        if self.on_tainted != "deny":
+            raise PolicyError('on_tainted must be "deny"')
         self._check_lint_suppress()
 
     def _check_lint_suppress(self) -> None:

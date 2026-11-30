@@ -405,6 +405,7 @@ def _run_mcp(
             audit=audit if audit is not None else _audit_log(args),
             role=args.role,
             demo=args.demo,
+            single_session=True,
         )
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
