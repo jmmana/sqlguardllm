@@ -5,17 +5,39 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "20 4 * * 1"
 
 permissions:
   contents: read
 
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --group docs
+      - name: Restore and refresh adoption snapshots
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous="$RUNNER_TEMP/adoption-history.json"
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=adoption-history&per_page=30"             --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")]
+                  | max_by(.created_at) | .id // empty')
+          if [ -n "$artifact" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/adoption-history.zip"
+            unzip -p "$RUNNER_TEMP/adoption-history.zip" adoption-history.json > "$previous"
+          fi
+          python scripts/adoption_snapshot.py --previous "$previous"
       # Built under site/sqlguardllm/ like the published URL, so root-relative links resolve.
       - run: uv run mkdocs build --strict --site-dir site/sqlguardllm
       # The playground is static and uses relative paths: ship it inside the site.
@@ -29,15 +51,21 @@ jobs:
         with:
           args: --no-progress --offline --index-files index.html --include-fragments "site/**/*.html" --root-dir "${{ github.workspace }}/site"
           fail: true
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+        with:
+          name: adoption-history
+          path: docs/assets/adoption-history.json
+          if-no-files-found: error
       - uses: actions/configure-pages@v5
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
         with:
           path: site/sqlguardllm
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
     needs: build
     runs-on: ubuntu-latest
     permissions:
