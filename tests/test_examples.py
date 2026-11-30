@@ -245,3 +245,15 @@ def test_vanna_runner(demo: ModuleType, db_path: Path, tmp_path: Path) -> None:
         assert not rejected.success
         assert rejected.result_for_llm.startswith("Error executing query: ")
     assert "hidden column" in asyncio.run(run(demo.HIDDEN_COLUMN_SQL)).result_for_llm
+
+
+def test_controlled_writes_demo_deletes_and_undo_restores(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recipe("writes_demo").main()
+    out = capsys.readouterr().out
+    assert "1. customers in the table: 3" in out
+    assert "2 rows would be deleted" in out and "table still has 3 rows" in out
+    assert "refused=True" in out
+    assert "4. apply_write after approval: the table has 1 row" in out
+    assert "5. undo: the table has 3 rows again" in out
