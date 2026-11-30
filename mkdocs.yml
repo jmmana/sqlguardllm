@@ -43,6 +43,8 @@ nav:
   - Playground: https://jmmana.github.io/sqlguardllm/playground/
   - Integrations:
       - Overview: INTEGRATIONS.md
+      - Embed in a library: embedding.md
+      - Integrar en una biblioteca: es/embedding.md
       - Recipes: RECIPES.md
       - MCP server: MCP.md
       - HTTP server and clients: SERVER.md
