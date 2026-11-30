@@ -737,8 +737,7 @@ def create_server(
             "the row limit. Call this first. Columns that aren't listed are hidden and rejected "
             "anywhere in a query. Tables may also show masked columns (selectable, but they "
             "come back masked), aggregate_only (only aggregates and GROUP BY, groups of at "
-            "least that many rows) and required_filters (filter on one of those columns)."
-            + note
+            "least that many rows) and required_filters (filter on one of those columns)." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -749,8 +748,7 @@ def create_server(
         description=(
             "Describe one table you may query: column names and types, primary key, foreign "
             "keys to other tables you may query, masked columns, whether rows are filtered for "
-            "the current user, required filters, aggregate-only and whether SELECT * works."
-            + note
+            "the current user, required filters, aggregate-only and whether SELECT * works." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -762,8 +760,7 @@ def create_server(
             "Check a query against the policy without running it. Returns ok, the SQL that "
             "would actually run (with the current user's row filters, masks and row limit "
             "added), the tables and columns it reads, or the violations that explain why it "
-            "would be rejected."
-            + note
+            "would be rejected." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -776,8 +773,7 @@ def create_server(
             f"at most {tools.max_rows} rows. Writes, other statements, tables or columns outside "
             "the policy and dangerous functions are rejected with the reason: fix the query and "
             "try again. Rows are filtered for the current user automatically; don't add those "
-            "filters yourself."
-            + note
+            "filters yourself." + note
         ),
         annotations=_READ_ONLY,
     )
