@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      published_version:
+        description: Exact PyPI version for the stdio smoke test (leave empty for source checks)
+        type: string
 permissions:
   contents: read
 jobs:
@@ -49,3 +53,25 @@ jobs:
       - run: python -m pip install ".[mcp]" pytest hypothesis duckdb duckdb-engine anthropic
       - run: sqlguardllm mcp --help
       - run: python -m pytest -k mcp
+
+  published-stdio:
+    if: github.event_name == 'workflow_dispatch' && inputs.published_version != ''
+    env:
+      PYTHONUTF8: '1'
+      VERSION: ${{ inputs.published_version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.12'
+      - name: Install from PyPI and exercise MCP over stdio
+        shell: bash
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]]
+          uv run --no-project --with "sqlguardllm[mcp]==$VERSION" sqlguardllm mcp --help
+          uv run --no-project --with "sqlguardllm[mcp]==$VERSION" python scripts/verify-published-mcp.py "$VERSION"
