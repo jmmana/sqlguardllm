@@ -1,4 +1,5 @@
 """Collect public adoption metrics and render the MkDocs dashboard."""
+
 import argparse
 import gzip
 import json
@@ -21,14 +22,26 @@ LISTINGS = {
     "nl2sql.ai": "https://nl2sql.ai/tools/sqlguardllm",
 }
 BASELINE = {
-    "date": "2026-11-29", "stars": 9, "forks": 1, "contributors": 0,
-    "npm": 1347, "npm_window": "2026-10-30 to 2026-11-28",
-    "pypi": 1592, "nuget": None, "listings": 2, "integrations": None,
+    "date": "2026-11-29",
+    "stars": 9,
+    "forks": 1,
+    "contributors": 0,
+    "npm": 1347,
+    "npm_window": "2026-10-30 to 2026-11-28",
+    "pypi": 1592,
+    "nuget": None,
+    "listings": 2,
+    "integrations": None,
 }
 METRICS = {
-    "stars": "Stars", "forks": "Forks", "contributors": "External contributors",
-    "npm": "npm downloads", "pypi": "PyPI downloads", "nuget": "NuGet downloads",
-    "listings": "Public directory listings", "integrations": "Verified integrations",
+    "stars": "Stars",
+    "forks": "Forks",
+    "contributors": "External contributors",
+    "npm": "npm downloads",
+    "pypi": "PyPI downloads",
+    "nuget": "NuGet downloads",
+    "listings": "Public directory listings",
+    "integrations": "Verified integrations",
 }
 
 
@@ -56,7 +69,8 @@ def external_contributors():
     for page in range(1, 11):
         rows = get_json(f"{API}/contributors?per_page=100&page={page}")
         contributors.update(
-            row["login"] for row in rows
+            row["login"]
+            for row in rows
             if row["type"] == "User" and row["login"].casefold() != "jmmana"
         )
         if len(rows) < 100:
@@ -92,9 +106,12 @@ def collect(now):
         "stars": repository.get("stargazers_count"),
         "forks": repository.get("forks_count"),
         "contributors": measure("GitHub contributors", external_contributors),
-        "npm": measure("npm", lambda: get_json(
-            f"https://api.npmjs.org/downloads/point/{start}:{end}/sqlguardllm"
-        )["downloads"]),
+        "npm": measure(
+            "npm",
+            lambda: get_json(f"https://api.npmjs.org/downloads/point/{start}:{end}/sqlguardllm")[
+                "downloads"
+            ],
+        ),
         "npm_window": f"{start} to {end}",
         "pypi": measure("PyPI", lambda: get_json(PYPI_STATS)["data"]["last_month"]),
         "nuget": measure("NuGet", nuget_downloads),
@@ -110,9 +127,7 @@ def format_count(value):
 def render(history):
     newest = history[-1]
     cutoff = datetime.fromisoformat(newest["date"]).date() - timedelta(days=90)
-    reference = next(
-        (row for row in reversed(history) if row["date"] <= cutoff.isoformat()), None
-    )
+    reference = next((row for row in reversed(history) if row["date"] <= cutoff.isoformat()), None)
     sources = {
         "stars": f"[GitHub repository]({API})",
         "forks": f"[GitHub repository]({API})",
@@ -129,9 +144,12 @@ def render(history):
         "integrations": f"[Python MCP SDK stdio smoke test]({REPO}/issues/148)",
     }
     lines = [
-        "# Adoption dashboard", "", f"Snapshot date **{newest['date']}** (UTC).",
+        "# Adoption dashboard",
+        "",
+        f"Snapshot date **{newest['date']}** (UTC).",
         "Download totals are events recorded by each registry and use different windows.",
-        "An em dash indicates unavailable data.", "",
+        "An em dash indicates unavailable data.",
+        "",
         "| Metric | Latest | Source and definition |",
         "| --- | ---: | --- |",
     ]
@@ -143,37 +161,52 @@ def render(history):
     if reference is None:
         lines.append("Comparison becomes available after the first 90 days of snapshots.")
     else:
-        lines.extend([
-            f"Reference snapshot **{reference['date']}**. Rolling download windows may differ.",
-            "", "| Metric | Reference | Change |", "| --- | ---: | ---: |",
-        ])
+        lines.extend(
+            [
+                f"Reference snapshot **{reference['date']}**. Rolling download windows may differ.",
+                "",
+                "| Metric | Reference | Change |",
+                "| --- | ---: | ---: |",
+            ]
+        )
         for key, label in METRICS.items():
             old, new = reference[key], newest[key]
             change = "—" if old is None or new is None else f"{new - old:+,}"
             lines.append(f"| {label} | {format_count(old)} | {change} |")
-    lines.extend([
-        "", "## Snapshots", "",
-        "The scheduled Docs workflow carries snapshots forward. "
-        "Multiple captures on one UTC date replace that day's row.",
-        "", "| Date | " + " | ".join(METRICS.values()) + " |",
-        "| --- | " + " | ".join(["---:"] * len(METRICS)) + " |",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Snapshots",
+            "",
+            "The scheduled Docs workflow carries snapshots forward. "
+            "Multiple captures on one UTC date replace that day's row.",
+            "",
+            "| Date | " + " | ".join(METRICS.values()) + " |",
+            "| --- | " + " | ".join(["---:"] * len(METRICS)) + " |",
+        ]
+    )
     lines.extend(
         f"| {row['date']} | " + " | ".join(format_count(row[key]) for key in METRICS) + " |"
         for row in reversed(history[-16:])
     )
-    lines.extend([
-        "", "## Verification", "",
-        "Directory counts use the two confirmed public listings and include the official "
-        "MCP Registry when its entry is active. Open submissions are in the distribution epic.",
-        "",
-        "Confirmed listings: " + " · ".join(f"[{name}]({url})" for name, url in LISTINGS.items()),
-        "",
-        "Integration counts use recorded end-to-end runtime evidence. "
-        "See the [integration guide](INTEGRATIONS.md) for additional recipes.",
-        "", "[Download snapshot history](assets/adoption-history.json) · "
-        f"[Adoption tracking issue]({REPO}/issues/147)",
-    ])
+    lines.extend(
+        [
+            "",
+            "## Verification",
+            "",
+            "Directory counts use the two confirmed public listings and include the official "
+            "MCP Registry when its entry is active. Open submissions are in the distribution epic.",
+            "",
+            "Confirmed listings: "
+            + " · ".join(f"[{name}]({url})" for name, url in LISTINGS.items()),
+            "",
+            "Integration counts use recorded end-to-end runtime evidence. "
+            "See the [integration guide](INTEGRATIONS.md) for additional recipes.",
+            "",
+            "[Download snapshot history](assets/adoption-history.json) · "
+            f"[Adoption tracking issue]({REPO}/issues/147)",
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 

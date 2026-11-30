@@ -257,3 +257,12 @@ def test_controlled_writes_demo_deletes_and_undo_restores(
     assert "refused=True" in out
     assert "4. apply_write after approval: the table has 1 row" in out
     assert "5. undo: the table has 3 rows again" in out
+
+
+def test_tainted_sessions_demo_refuses_the_session_that_read_untrusted_text(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert recipe("taint_demo").main([]) == 0
+    out = capsys.readouterr().out
+    assert "tainted_session: refused" in out
+    assert out.count("sk-live-FICTIONAL") == 1  # only the session that never read the ticket
