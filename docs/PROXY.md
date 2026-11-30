@@ -47,7 +47,8 @@ The policy, `--role`, `--context`, `--language`, `--audit-log` and `--audit-sql`
 | Upstream server | Version | Result |
 | --- | --- | --- |
 | [dbhub](https://github.com/bytebase/dbhub) | 2.1.0 (`npx -y @bytebase/dbhub --transport stdio`, SQLite) | Checked 2026-11-30 through `sqlguardllm proxy` with `examples/proxy/dbhub.yaml` (dialect changed to `sqlite`): `tools/list` shows `execute_sql` and `search_objects`; a row-filtered `SUM` returns only the user's branches; `invoices.secret` is refused as `hidden_column`, another table as `table_not_allowed`, `DELETE` as `not_a_query`; an unmapped tool is refused as `tool_not_allowed`. |
-| Postgres MCP Pro, a SQL Server MCP server | not checked yet | The example maps are untested against the real servers. |
+| [Postgres MCP Pro](https://github.com/crystaldba/postgres-mcp) | 0.3.0 (`uvx --python 3.13 --with mcp==1.25.0 postgres-mcp <url>`, PostgreSQL 16) | Checked in CI (`proxy-upstreams` job): its SQL tool is named `query` in this version; the same cases as above pass, and its other tools are hidden. It needs Python 3.13 and mcp 1.x today. |
+| [pymssql-mcp](https://pypi.org/project/pymssql-mcp/) | 0.4.2 (SQL Server 2022) | Checked in CI: the guarded `execute_query` returns only the filtered rows and refuses a hidden column, another table and a `DELETE`; its other 20+ tools (`delete_row`, `call_stored_proc`, `export_to_csv`...) are hidden. `microsoft-sql-server-mcp` 0.1.0 could not be used: it passes an `encrypt` argument that current pymssql rejects. |
 
 ## What the proxy does not do (yet)
 
