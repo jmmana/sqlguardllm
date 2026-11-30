@@ -64,34 +64,29 @@ def upstreams() -> list[Any]:
                     "postgres-mcp",
                     "--access-mode=unrestricted",
                 ],
-                "env": {"DATABASE_URI": pg.replace("postgresql+psycopg", "postgresql")},
+                "env": {},
             },
             id="postgres-mcp-pro",
         ),
         pytest.param(
             {
-                "name": "microsoft-sql-server-mcp",
+                "name": "pymssql-mcp",
                 "dialect": "tsql",
                 "url": ms,
-                "tool": "execute_sql",
+                "tool": "execute_query",
                 "arg": "query",
-                "command": [  # needs mcp<2 and pymssql<2.3 (it passes `encrypt`)
-                    "uvx",
-                    "--from",
-                    "microsoft-sql-server-mcp",
-                    "--with",
-                    "mcp<2",
-                    "mssql_mcp_server",
-                ],
+                "command": ["uvx", "pymssql-mcp"],  # also has delete_row, call_stored_proc...
+                "unmapped": ("delete_row", {"table": "sg_up_invoices", "id": 1}),
                 "env": {
-                    "MSSQL_SERVER": parsed.hostname or "localhost",
+                    "MSSQL_HOST": parsed.hostname or "localhost",
                     "MSSQL_PORT": str(parsed.port or 1433),
                     "MSSQL_USER": parsed.username or "",
                     "MSSQL_PASSWORD": parsed.password or "",
                     "MSSQL_DATABASE": (parsed.path or "/master").lstrip("/"),
+                    "MSSQL_READ_ONLY": "false",  # the proxy is the guard under test
                 },
             },
-            id="microsoft-sql-server-mcp",
+            id="pymssql-mcp",
         ),
     ]
 
@@ -137,7 +132,8 @@ def test_the_proxy_guards_a_real_upstream_server(up: dict[str, Any], tmp_path: P
                     "delete": f"DELETE FROM {TABLE}",
                 }.items():
                     out[key] = await client.call_tool(up["tool"], {up["arg"]: sql})
-                out["unmapped"] = await client.call_tool("run_raw_sql", {"sql": "SELECT 1"})
+                name, args = up.get("unmapped", ("run_raw_sql", {"sql": "SELECT 1"}))
+                out["unmapped"] = await client.call_tool(name, args)
         return out
 
     out = anyio.run(go)
