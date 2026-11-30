@@ -16,7 +16,7 @@ Use a trusted local policy, context supplied by the operator, and a read-only da
 
 ## Distribution tracker
 
-The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks current status and evidence. Listing status below was verified on November 29, 2026 (Bogotá).
+The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks current status and evidence. Listing status below was verified on November 30, 2026 (Bogotá).
 
 | Channel | Issue | Status | Evidence |
 | --- | --- | --- | --- |
@@ -27,8 +27,10 @@ The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks
 | Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local stdio submission route unverified | [Platform announcement](https://smithery.ai/future) |
 | PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Submissions paused | [Directory](https://www.pulsemcp.com/servers) |
 | Additional directories | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Existing listing verified | [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm) |
-| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Public profile indexed; ownership claim pending | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
+| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Public profile · Verified Publisher | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
 | OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted for review | [Open PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
+
+Product Hunt ([#145](https://github.com/jmmana/sqlguardllm/issues/145)) requires a verified personal account to use the launch editor. The launch has not been verified.
 
 Check existing listings and current contribution rules before submitting. Record the submission and acceptance separately in the corresponding issue.
 
