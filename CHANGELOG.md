@@ -6,6 +6,7 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ### Added
 - Tainted sessions in the MCP server: `untrusted_columns`, `sensitive_tables` and `on_tainted` (`deny`) in the policy. Reading an untrusted column taints the session and queries on sensitive tables are refused with the new violation code `tainted_session` (EN/ES). `explain_query` reports `tainted`, `taint_sources` and `reads_untrusted`; an unknown session fails closed. `on_tainted: approve` and data delimiters are not included yet (#171).
+- Playground challenge, "break the firewall" (`playground/challenge/`): two beatable baseline levels and two sqlguardllm levels, all in the browser. Bypasses of sqlguardllm are reported privately and credited in `docs/HALL_OF_FAME.md` after the fix (#181).
 - `sqlguardllm proxy`: guards an existing database MCP server (dbhub, Postgres MCP Pro, SQL Server…) over stdio. Mapped SQL tools go through `Guard.check()` and receive the rewritten SQL; tools that are neither mapped nor in `passthrough` are hidden and refused. Docs in `docs/PROXY.md` (EN/ES), maps in `examples/proxy/` (#172).
 
 ## [0.5.0a8] - 2026-11-29
