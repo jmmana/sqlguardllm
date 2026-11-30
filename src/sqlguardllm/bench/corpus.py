@@ -73,7 +73,8 @@ def parse_corpus(data: Any) -> Corpus:
 def load_corpus(path: Path | None = None) -> Corpus:
     """Load ``path`` or, by default, the corpus packaged with sqlguardllm."""
     if path is None:
-        text = resources.files("sqlguardllm.bench").joinpath(CORPUS_FILE).read_text(encoding="utf-8")
+        resource = resources.files("sqlguardllm.bench").joinpath(CORPUS_FILE)
+        text = resource.read_text(encoding="utf-8")
     else:
         text = path.read_text(encoding="utf-8")
     try:
