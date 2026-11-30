@@ -75,7 +75,7 @@ def upstreams() -> list[Any]:
                 "url": ms,
                 "tool": "execute_sql",
                 "arg": "query",
-                "command": [  # it needs mcp<2 (no Server.list_resources) and pymssql<2.3 (passes `encrypt`)
+                "command": [  # needs mcp<2 and pymssql<2.3 (it passes `encrypt`)
                     "uvx",
                     "--from",
                     "microsoft-sql-server-mcp",
