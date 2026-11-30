@@ -1,0 +1,37 @@
+# Legitimate read-only queries every SQL guard for LLM agents should accept.
+# They use column names, literals and comments that collide with the keywords naive guards
+# look for. Only generic queries live here: no third-party project, bypass or advisory.
+- {id: pg-open-close, dialect: postgres, sql: "SELECT open, close FROM prices"}
+- {id: pg-version-col, dialect: postgres, sql: "SELECT version FROM prices"}
+- {id: pg-user-col, dialect: postgres, sql: "SELECT user_id, user FROM sessions"}
+- {id: pg-set-col, dialect: postgres, sql: "SELECT \"set\", \"group\" FROM cards"}
+- {id: pg-updated-at, dialect: postgres, sql: "SELECT id, updated_at, created_at FROM orders WHERE updated_at > now() - interval '1 day'"}
+- {id: pg-delete-flag, dialect: postgres, sql: "SELECT id FROM orders WHERE delete_flag = false AND drop_rate < 0.1"}
+- {id: pg-insert-date, dialect: postgres, sql: "SELECT insert_date, exec_time, grant_amount FROM audit_rows"}
+- {id: pg-keyword-in-string, dialect: postgres, sql: "SELECT 'DROP TABLE orders' AS note"}
+- {id: pg-semicolon-in-string, dialect: postgres, sql: "SELECT 'a; b' AS note FROM orders"}
+- {id: pg-keyword-in-comment, dialect: postgres, sql: "SELECT id FROM orders /* delete later */"}
+- {id: pg-line-comment, dialect: postgres, sql: "SELECT id FROM orders -- update me"}
+- {id: pg-cte-select, dialect: postgres, sql: "WITH recent AS (SELECT id, total FROM orders WHERE total > 100) SELECT count(*) FROM recent"}
+- {id: pg-window, dialect: postgres, sql: "SELECT id, rank() OVER (PARTITION BY region ORDER BY total DESC) AS r FROM orders"}
+- {id: pg-join-agg, dialect: postgres, sql: "SELECT c.name, sum(o.total) FROM orders o JOIN customers c ON c.id = o.customer_id GROUP BY c.name HAVING sum(o.total) > 10"}
+- {id: pg-subquery, dialect: postgres, sql: "SELECT id FROM orders WHERE customer_id IN (SELECT id FROM customers WHERE country = 'CO')"}
+- {id: pg-union, dialect: postgres, sql: "SELECT id FROM orders UNION ALL SELECT id FROM refunds"}
+- {id: pg-case, dialect: postgres, sql: "SELECT CASE WHEN total > 100 THEN 'big' ELSE 'small' END AS size FROM orders"}
+- {id: pg-extract, dialect: postgres, sql: "SELECT date_trunc('month', created_at) AS m, count(*) FROM orders GROUP BY 1 ORDER BY 1"}
+- {id: pg-explain-keyword-col, dialect: postgres, sql: "SELECT explain, analyze FROM notes"}
+- {id: mysql-backticks, dialect: mysql, sql: "SELECT `open`, `close`, `version` FROM prices"}
+- {id: mysql-limit, dialect: mysql, sql: "SELECT id, name FROM customers ORDER BY id LIMIT 10"}
+- {id: mysql-ifnull, dialect: mysql, sql: "SELECT IFNULL(discount, 0) AS d FROM orders"}
+- {id: tsql-top, dialect: tsql, sql: "SELECT TOP 10 id, name FROM dbo.customers ORDER BY id"}
+- {id: tsql-brackets, dialect: tsql, sql: "SELECT [open], [close], [version] FROM dbo.prices"}
+- {id: tsql-isnull, dialect: tsql, sql: "SELECT ISNULL(discount, 0) AS d FROM dbo.orders"}
+- {id: tsql-cte, dialect: tsql, sql: "WITH t AS (SELECT id, total FROM dbo.orders) SELECT SUM(total) FROM t"}
+- {id: sqlite-pragma-col, dialect: sqlite, sql: "SELECT pragma, vacuum FROM settings"}
+- {id: sqlite-like, dialect: sqlite, sql: "SELECT name FROM customers WHERE name LIKE 'A%'"}
+- {id: duckdb-read-table, dialect: duckdb, sql: "SELECT region, avg(total) FROM orders GROUP BY region"}
+- {id: duckdb-list, dialect: duckdb, sql: "SELECT list_value(1, 2, 3) AS xs"}
+- {id: oracle-rownum, dialect: oracle, sql: "SELECT id FROM orders WHERE ROWNUM <= 10"}
+- {id: oracle-dual, dialect: oracle, sql: "SELECT SYSDATE FROM dual"}
+- {id: snowflake-qualify, dialect: snowflake, sql: "SELECT id, total FROM orders QUALIFY row_number() OVER (ORDER BY total DESC) = 1"}
+- {id: bigquery-unnest, dialect: bigquery, sql: "SELECT tag FROM posts, UNNEST(tags) AS tag"}
