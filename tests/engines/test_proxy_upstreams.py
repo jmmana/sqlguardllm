@@ -75,7 +75,12 @@ def upstreams() -> list[Any]:
                 "url": ms,
                 "tool": "execute_query",
                 "arg": "query",
-                "command": ["uvx", "pymssql-mcp"],  # also has delete_row, call_stored_proc...
+                "command": [
+                    "uvx",
+                    "--with",
+                    "mcp==1.25.0",
+                    "pymssql-mcp",
+                ],  # also has delete_row...
                 "unmapped": ("delete_row", {"table": "sg_up_invoices", "id": 1}),
                 "env": {
                     "MSSQL_HOST": parsed.hostname or "localhost",
