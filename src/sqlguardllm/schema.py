@@ -113,6 +113,32 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "enum": ["deny"],
         "description": "What happens to a sensitive-table query in a tainted session: deny.",
     },
+    "writes": {
+        "type": ["object", "null"],
+        "additionalProperties": False,
+        "required": ["tables"],
+        "properties": {
+            "tables": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "update": {**_STRINGS, "description": "Columns an UPDATE may set."},
+                        "insert": {"type": "boolean"},
+                        "delete": {"type": "boolean"},
+                    },
+                },
+                "description": "Table → the writes it accepts: update (columns), insert, delete.",
+            },
+            "max_rows": {"type": "integer", "minimum": 1},
+            "require_where": {"type": "boolean"},
+            "approval": {"enum": ["required", "none"]},
+        },
+        "description": "Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. "
+        "null keeps every write rejected.",
+    },
     "lint_suppress": {
         "type": "object",
         "propertyNames": {"enum": [code.value for code in LintCode]},
@@ -152,6 +178,8 @@ def policy_set_schema() -> dict[str, Any]:
     properties: dict[str, dict[str, Any]] = policy["properties"]
     additions: dict[str, dict[str, Any]] = {}
     for name, prop in properties.items():
+        if name == "writes":  # one block that is replaced as a whole, never extended
+            continue
         kinds = prop.get("type")
         kinds = kinds if isinstance(kinds, list) else [kinds]
         for kind in ("array", "object"):

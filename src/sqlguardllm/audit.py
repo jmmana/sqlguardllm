@@ -105,6 +105,8 @@ def _canonical(value: Any) -> Any:
         return sorted((_canonical(item) for item in value), key=_dump)
     if isinstance(value, list | tuple):
         return [_canonical(item) for item in value]
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {f.name: _canonical(getattr(value, f.name)) for f in dataclasses.fields(value)}
     return value
 
 

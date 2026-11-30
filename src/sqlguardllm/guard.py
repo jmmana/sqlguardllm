@@ -14,14 +14,21 @@ from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
-from sqlguardllm._compiled import Compiled, RowFilter
+from sqlguardllm._compiled import Compiled, CompiledWrites, RowFilter, WriteRules
 from sqlguardllm._names import TableName, find, norm, parse_column_entry, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.explain import Explanation, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
-from sqlguardllm.policy import Policy
-from sqlguardllm.result import CheckResult, GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.policy import Policy, TableWrites, WritePolicy
+from sqlguardllm.result import (
+    CheckResult,
+    GuardViolation,
+    PolicyError,
+    Violation,
+    ViolationCode,
+    WriteCheckResult,
+)
 from sqlguardllm.rules.aggregate_only import (
     AggregatePlan,
     apply_aggregate_only,
@@ -36,6 +43,7 @@ from sqlguardllm.rules.required_filters import check_required_filters
 from sqlguardllm.rules.row_filters import apply_filters, compile_filter
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources
 from sqlguardllm.rules.statement import check_statements
+from sqlguardllm.rules.writes import check_write_statement
 
 R = TypeVar("R")
 
@@ -128,6 +136,43 @@ def _compile(policy: Policy, language: str) -> Compiled:
                 f"a table can't be both sensitive and hold untrusted columns: {str(table)!r}"
             )
 
+    compiled_writes: CompiledWrites | None = None
+    write_policy = policy.writes
+    if isinstance(write_policy, WritePolicy):
+        write_tables: dict[TableName, WriteRules] = {}
+        for key, rules in sorted(write_policy.tables.items()):
+            table = parse_table_entry(key, dialect, dialect_name)
+            if tables is not None and find(tables, table, default_schema) is None:
+                raise PolicyError(f"writes for {key!r}, which is not in the allowed tables")
+            assert isinstance(rules, TableWrites)  # normalized by WritePolicy
+            if table in write_tables or find(write_tables.keys(), table, default_schema):
+                raise PolicyError(f"writes.tables has more than one entry for {table}: {key!r}")
+            updatable = frozenset(norm(column, dialect) for column in rules.update)
+            table_filter = find(filters.keys(), table, default_schema)
+            if table_filter is not None:
+                used = {
+                    norm(column.this, dialect)
+                    for column in filters[table_filter].condition.find_all(exp.Column)
+                    if isinstance(column.this, exp.Identifier)
+                }
+                clash = sorted(updatable & used)
+                if clash:
+                    raise PolicyError(
+                        f"writes.tables[{key!r}].update lists {', '.join(clash)}, which the "
+                        "row filter of the table uses: an UPDATE could move a row out of it"
+                    )
+            write_tables[table] = WriteRules(
+                update=updatable,
+                insert=rules.insert,
+                delete=rules.delete,
+            )
+        compiled_writes = CompiledWrites(
+            tables=write_tables,
+            max_rows=write_policy.max_rows,
+            require_where=write_policy.require_where,
+            approval=write_policy.approval,
+        )
+
     base = (
         policy.denied_functions
         if policy.denied_functions is not None
@@ -160,6 +205,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         schema=schema,
         untrusted={table: frozenset(columns) for table, columns in untrusted.items()},
         sensitive=sensitive,
+        writes=compiled_writes,
     )
 
 
@@ -240,6 +286,59 @@ class Guard:
             # Fail closed: a decision that can't be recorded is not an allowance.
             return CheckResult(
                 ok=False,
+                violations=(violation(ViolationCode.AUDIT_FAILURE, "", self._compiled.language),),
+            )
+        return result
+
+    def check_write(self, sql: str, context: Mapping[str, Any] | None = None) -> WriteCheckResult:
+        """Validate a single-table ``INSERT``, ``UPDATE`` or ``DELETE`` against ``policy.writes``.
+
+        Static only: nothing runs. Without ``writes`` in the policy every write is rejected
+        (``write_not_allowed``). On success ``sql`` has the row filters ANDed into the
+        ``WHERE`` (or enforced on the ``INSERT`` values). The row count is only known by
+        running the write, so ``too_many_rows`` here covers only the rows an ``INSERT`` lists.
+        ``check()`` is unchanged and still rejects every write.
+
+        ``ok`` is not safe to execute without a row-count check: the rows an ``UPDATE`` or
+        ``DELETE`` changes are unknown statically, so run it in a transaction and compare the
+        affected rows with ``max_rows`` (``row_cap_enforced`` is always ``False``). The decision
+        is recorded through the same audit log as :meth:`check` (with ``AuditLog(strict=True)``
+        a decision that can't be recorded is ``audit_failure``); the event's tables hold
+        ``"<operation>:<table>"``.
+
+        Args:
+            sql: The SQL written by the model, agent or user.
+            context: Values for row-filter placeholders, as in :meth:`check`.
+        """
+        if not isinstance(sql, str):
+            raise TypeError("sql must be a string")
+        audit = self._audit
+        started = time.perf_counter() if audit is not None else 0.0
+        result = check_write_statement(
+            sql, self._compiled, context if context is not None else {}, pretty=self._pretty
+        )
+        if audit is None:
+            return result
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        touched = {f"{result.operation or 'write'}:{result.table}"} if result.table else set()
+        delivered = audit.record(
+            sql=sql,
+            dialect=self._compiled.dialect_name,
+            policy_fingerprint=self._fingerprint,
+            role=self._role,
+            allowed=result.ok,
+            violation_codes=(v.code.value for v in result.violations),
+            tables=touched,
+            duration_ms=elapsed_ms,
+            context=context,
+        )
+        if not delivered and audit.strict and result.ok:
+            # Fail closed: a decision that can't be recorded is not an allowance.
+            return WriteCheckResult(
+                ok=False,
+                operation=result.operation,
+                table=result.table,
+                max_rows=result.max_rows,
                 violations=(violation(ViolationCode.AUDIT_FAILURE, "", self._compiled.language),),
             )
         return result
