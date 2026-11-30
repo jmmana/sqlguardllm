@@ -27,6 +27,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
 
+import sqlglot
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -154,9 +155,9 @@ _APPROVAL_TEXT = {
 
 
 class _Approval(BaseModel):
-    """The one question asked to the person."""
+    """The one question asked to the person. Only a real boolean counts as a yes."""
 
-    approve: bool = Field(description="Approve this change?")
+    approve: bool = Field(strict=True, description="Approve this change?")
 
 
 _INSTRUCTIONS = """\
@@ -841,15 +842,23 @@ class _WriteTools:
         self.approval = approval
         self.ledger = ledger
 
-    def _audit(self, operation: str, table: str, codes: list[str], allowed: bool) -> None:
-        """Record a write decision: operation and table only, never values."""
+    def _audit(
+        self,
+        operation: str,
+        table: str,
+        codes: list[str],
+        allowed: bool,
+        approval: str | None = None,
+    ) -> None:
+        """Record a write decision: operation, table and approval marker, never values."""
         guard = self.tools.guard
         audit = getattr(guard, "_audit", None)
         if audit is None:
             return
+        marker = f" [approval={approval}]" if approval is not None else ""
         try:
             audit.record(
-                sql=f"{operation} {table}",
+                sql=f"{operation} {table}{marker}",
                 dialect=guard.policy.dialect,
                 policy_fingerprint=getattr(guard, "_fingerprint", ""),
                 role=getattr(guard, "_role", None),
@@ -867,44 +876,55 @@ class _WriteTools:
         self._audit(operation, table, codes, False)
         return ToolError(_violation_text(list(exc.violations)))
 
-    async def _approve(self, ctx: Context | None, message: str) -> None:
-        """Ask the person; fail closed on anything but an explicit yes."""
+    async def _approve(self, ctx: Context | None, message: str) -> str:
+        """Ask the person. Returns "accepted" or "waived"; anything else refuses (fail closed)."""
         if self.approval != "required":
-            return
+            return "waived"
         text = _APPROVAL_TEXT.get(self.tools.language, _APPROVAL_TEXT["en"])
         if ctx is None:
             raise ToolError(text)
         try:
             result = await ctx.elicit(message, schema=_Approval)
-        except Exception as exc:  # a client without elicitation capability, or a failed request
+        except Exception as exc:  # no capability, timeout, cancellation, validation error
             logger.warning("approval request failed: %s", type(exc).__name__)
-            result = await self._approve_fallback(ctx, message, text)
+            raise ToolError(text) from None
         data = getattr(result, "data", None)
         if (
             getattr(result, "action", None) != "accept"
-            or getattr(data, "approve", False) is not True
+            or getattr(data, "approve", None) is not True
         ):
             raise ToolError(text)
+        return "accepted"
 
-    @staticmethod
-    async def _approve_fallback(ctx: Context, message: str, text: str) -> Any:
-        """Second route to the person through the request's session. Fails closed."""
+    def _change_columns(self, record: Any) -> list[str]:
+        """Names of the columns a change touches (never values)."""
+        if record is None:
+            return []
+        names: list[str] = []
         try:
-            session = ctx.request_context.session
-            raw = await session.elicit_form(
-                message=message, requested_schema=_Approval.model_json_schema()
-            )
-        except Exception as exc:
-            logger.warning("approval fallback failed: %s", type(exc).__name__)
-            raise ToolError(text) from None
-        content = getattr(raw, "content", None)
-        approve = content.get("approve") if isinstance(content, dict) else None
+            root = sqlglot.parse_one(record.sql, read=self.tools.compiled.output_dialect_name)
+        except Exception:
+            return []
+        if isinstance(root, sqlglot.exp.Update):
+            for assignment in root.expressions:
+                target = getattr(assignment, "this", None)
+                if isinstance(target, sqlglot.exp.Column):
+                    names.append(str(target.name))
+        elif isinstance(root, sqlglot.exp.Insert):
+            schema = root.this
+            if isinstance(schema, sqlglot.exp.Schema):
+                names.extend(str(item.name) for item in schema.expressions)
+        return list(dict.fromkeys(names))
 
-        class _Result:
-            action = getattr(raw, "action", None)
-            data = type("_Data", (), {"approve": approve})()
-
-        return _Result()
+    def _approval_message(
+        self, verb: str, operation: str, table: str, rows: int, record: Any
+    ) -> str:
+        """What the person is approving: operation, table, row count, column names only."""
+        columns = self._change_columns(record)
+        text = f"{verb} {operation.upper()} on {table}, {rows} row(s)"
+        if columns:
+            text += f", columns: {', '.join(columns)}"
+        return text + "."
 
     def propose_write(self, sql: _WriteSqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
         """Show what a write would do, without changing anything."""
@@ -940,14 +960,14 @@ class _WriteTools:
         operation = record.operation if record is not None else "apply"
         table = record.table_name if record is not None else ""
         rows = record.rows_affected if record is not None else 0
-        await self._approve(
-            ctx, f"Approve this change? {operation.upper()} on {table}, {rows} row(s)."
+        outcome = await self._approve(
+            ctx, self._approval_message("Approve this change?", operation, table, rows, record)
         )
         try:
             applied = self.runtime.apply(change_id, approved=True, owner=owner)
         except WriteRefused as exc:
             raise self._refused(exc, operation, table) from None
-        self._audit(applied.operation, applied.table, [], True)
+        self._audit(applied.operation, applied.table, [], True, approval=outcome)
         return {
             "applied": True,
             "change_id": applied.change_id,
@@ -968,14 +988,15 @@ class _WriteTools:
         operation = record.operation if record is not None else "undo"
         table = record.table_name if record is not None else ""
         rows = record.rows_affected if record is not None else 0
-        await self._approve(
-            ctx, f"Approve undoing this change? {operation.upper()} on {table}, {rows} row(s)."
+        outcome = await self._approve(
+            ctx,
+            self._approval_message("Approve undoing this change?", operation, table, rows, record),
         )
         try:
             self.runtime.undo(change_id, force=force, owner=owner)
         except WriteRefused as exc:
             raise self._refused(exc, f"undo {operation}", table) from None
-        self._audit(f"undo {operation}", table, [], True)
+        self._audit(f"undo {operation}", table, [], True, approval=outcome)
         return {"undone": True, "change_id": change_id}
 
 
@@ -1200,7 +1221,13 @@ def create_server(
                 engine.dispose()
             raise
         runtime = WriteRuntime(guard, write_engine, ledger, context)
-        write_tools = _WriteTools(tools, runtime, str(_approval_mode(policy.writes)), ledger)
+        approval_mode = _approval_mode(policy.writes)
+        if approval_mode == "none":
+            logger.warning(
+                "write approval is set to 'none': writes are applied WITHOUT a person approving "
+                "them"
+            )
+        write_tools = _WriteTools(tools, runtime, approval_mode, ledger)
 
     @asynccontextmanager
     async def lifespan(_: MCPServer[Any]) -> AsyncIterator[None]:

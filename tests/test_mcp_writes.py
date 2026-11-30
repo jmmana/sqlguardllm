@@ -246,6 +246,152 @@ def test_policy_violation_returns_codes(tmp_path: Path) -> None:
     anyio.run(go)
 
 
+def _audited_server(url: str, tmp_path: Path, policy: Policy, events: list[Any]) -> Any:
+    return create_server(
+        policy,
+        url,
+        write_database=url,
+        ledger_path=tmp_path / "ledger.db",
+        audit=events.append,
+    )
+
+
+def _raising(exc: Exception) -> Callback:
+    async def callback(
+        context: ClientRequestContext, params: ElicitRequestParams
+    ) -> ElicitResult | ErrorData:
+        raise exc
+
+    return callback
+
+
+def _raw_content(content: dict[str, Any] | None) -> Callback:
+    async def callback(
+        context: ClientRequestContext, params: ElicitRequestParams
+    ) -> ElicitResult | ErrorData:
+        return ElicitResult.model_construct(action="accept", content=content)
+
+    return callback
+
+
+def _approval_events(events: list[Any]) -> list[str]:
+    return [str(getattr(event, "sql", "")) for event in events if "approval=" in str(event)]
+
+
+def test_accepted_is_recorded_as_accepted(tmp_path: Path) -> None:
+    url = _db(tmp_path)
+    events: list[Any] = []
+    server = _audited_server(url, tmp_path, _policy(), events)
+
+    async def go() -> None:
+        async with Client(server, mode="legacy", elicitation_callback=_answer("accept")) as client:
+            change = await _propose(client)
+            result = await client.call_tool("apply_write", {"change_id": change})
+            assert not result.is_error, str(result.content)
+
+    anyio.run(go)
+    joined = " ".join(str(e) for e in events)
+    assert "approval=accepted" in joined
+    assert "approval=waived" not in joined
+
+
+def test_waived_is_recorded_as_waived(tmp_path: Path) -> None:
+    url = _db(tmp_path)
+    events: list[Any] = []
+    server = _audited_server(url, tmp_path, _policy("none"), events)
+
+    async def go() -> None:
+        async with Client(server) as client:
+            change = await _propose(client)
+            result = await client.call_tool("apply_write", {"change_id": change})
+            assert not result.is_error, str(result.content)
+
+    anyio.run(go)
+    joined = " ".join(str(e) for e in events)
+    assert "approval=waived" in joined
+    assert "approval=accepted" not in joined
+    assert _status(url) == "done"
+
+
+def test_approval_none_logs_warning_at_startup(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    url = _db(tmp_path)
+    with caplog.at_level("WARNING", logger="sqlguardllm.mcp_server"):
+        _server(url, tmp_path, _policy("none"))
+    assert any("WITHOUT a person" in record.getMessage() for record in caplog.records)
+
+
+def test_approval_required_does_not_warn(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    url = _db(tmp_path)
+    with caplog.at_level("WARNING", logger="sqlguardllm.mcp_server"):
+        _server(url, tmp_path)
+    assert not any("WITHOUT a person" in record.getMessage() for record in caplog.records)
+
+
+@pytest.mark.parametrize("content", [{"approve": "true"}, {"approve": 1}, {}, None])
+def test_non_boolean_or_missing_approve_refuses(
+    tmp_path: Path, content: dict[str, Any] | None
+) -> None:
+    url = _db(tmp_path)
+    server = _server(url, tmp_path)
+
+    async def go() -> None:
+        callback = _raw_content(content)
+        async with Client(server, mode="legacy", elicitation_callback=callback) as client:
+            change = await _propose(client)
+            result = await client.call_tool("apply_write", {"change_id": change})
+            assert result.is_error
+
+    anyio.run(go)
+    assert _status(url) == "new"
+
+
+def test_raising_callback_refuses_and_writes_nothing(tmp_path: Path) -> None:
+    url = _db(tmp_path)
+    server = _server(url, tmp_path)
+
+    async def go() -> None:
+        callback = _raising(RuntimeError("boom"))
+        async with Client(server, mode="legacy", elicitation_callback=callback) as client:
+            change = await _propose(client)
+            result = await client.call_tool("apply_write", {"change_id": change})
+            assert result.is_error
+            assert "Approval is required" in str(result.content)
+
+    anyio.run(go)
+    assert _status(url) == "new"
+
+
+def test_approval_message_has_names_and_no_values(tmp_path: Path) -> None:
+    url = _db(tmp_path)
+    server = _server(url, tmp_path)
+    seen: list[str] = []
+
+    async def callback(
+        context: ClientRequestContext, params: ElicitRequestParams
+    ) -> ElicitResult | ErrorData:
+        seen.append(params.message)
+        return ElicitResult(action="accept", content={"approve": True})
+
+    async def go() -> None:
+        async with Client(server, mode="legacy", elicitation_callback=callback) as client:
+            change = await _propose(client)
+            result = await client.call_tool("apply_write", {"change_id": change})
+            assert not result.is_error, str(result.content)
+
+    anyio.run(go)
+    assert len(seen) == 1
+    message = seen[0]
+    assert "UPDATE" in message
+    assert "orders" in message
+    assert "1 row(s)" in message
+    assert "status" in message
+    assert "done" not in message
+    assert "new" not in message
+    assert "hush" not in message
+
+
 def test_demo_with_write_db_is_a_usage_error(tmp_path: Path) -> None:
     code = main(["mcp", "--demo", "--write-db", f"sqlite:///{tmp_path / 'w.db'}"])
     assert code == 2
