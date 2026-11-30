@@ -41,7 +41,9 @@ def evaluate(adapter: Adapter, corpus: Corpus, repeats: int = 5) -> dict[str, An
     Errors (``None`` answers) are counted apart and excluded from the rates, which are taken
     over the answered cases only: an adapter that fails on everything shows ``n/a``, not 0%.
     """
-    total, per_dialect, per_category = _blank(), defaultdict(_blank), defaultdict(_blank)
+    total = _blank()
+    per_dialect: defaultdict[str, dict[str, int]] = defaultdict(_blank)
+    per_category: defaultdict[str, dict[str, int]] = defaultdict(_blank)
     bypassed: list[str] = []
     false_positives: list[str] = []
     error_ids: list[str] = []
@@ -90,7 +92,7 @@ def _warm_median_ms(adapter: Adapter, corpus: Corpus, repeats: int) -> float | N
     """Median time of one check on a warm in-process validator."""
     if repeats <= 0:
         return None
-    samples = []
+    samples: list[float] = []
     for case in corpus.cases:
         adapter.check(case)  # warm up
         for _ in range(repeats):
