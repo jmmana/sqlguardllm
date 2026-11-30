@@ -16,9 +16,16 @@ from importlib.metadata import PackageNotFoundError, version
 from sqlguardllm.audit import AuditEvent, AuditLog
 from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
-from sqlguardllm.policy import FunctionPolicy, Policy
+from sqlguardllm.policy import FunctionPolicy, Policy, TableWrites, WritePolicy
 from sqlguardllm.policy_set import PolicySet
-from sqlguardllm.result import CheckResult, GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.result import (
+    CheckResult,
+    GuardViolation,
+    PolicyError,
+    Violation,
+    ViolationCode,
+    WriteCheckResult,
+)
 
 try:
     __version__ = version("sqlguardllm")
@@ -37,7 +44,10 @@ __all__ = [
     "Policy",
     "PolicyError",
     "PolicySet",
+    "TableWrites",
     "Violation",
     "ViolationCode",
+    "WriteCheckResult",
+    "WritePolicy",
     "__version__",
 ]

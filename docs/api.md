@@ -7,6 +7,9 @@ Import these names from `sqlguardllm`. The reference covers the package’s publ
 ::: sqlguardllm.Guard
 ::: sqlguardllm.Policy
 ::: sqlguardllm.FunctionPolicy
+::: sqlguardllm.WritePolicy
+::: sqlguardllm.TableWrites
+::: sqlguardllm.WriteCheckResult
 ::: sqlguardllm.PolicySet
 ::: sqlguardllm.CheckResult
 ::: sqlguardllm.Violation

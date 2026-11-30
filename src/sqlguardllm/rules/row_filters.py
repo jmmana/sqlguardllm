@@ -62,6 +62,9 @@ class _ContextError(Exception):
         super().__init__(detail)
 
 
+ContextError = _ContextError  # public name for the write rules
+
+
 def _resolve(context: Any, path: str) -> Any:
     current = context
     for part in path.split("."):

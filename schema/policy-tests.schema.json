@@ -59,7 +59,11 @@
               "missing_required_filter",
               "aggregate_required",
               "audit_failure",
-              "tainted_session"
+              "tainted_session",
+              "write_not_allowed",
+              "write_column_not_allowed",
+              "missing_where",
+              "too_many_rows"
             ]
           },
           "sql_contains": {
