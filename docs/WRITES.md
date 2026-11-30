@@ -36,4 +36,48 @@ result = Guard(policy).check_write(
 
 This release has the static layer: `WritePolicy`, `check_write()`, the violation codes and the JSON Schema. Not included yet (tracked in #170): the MCP tools `propose_write`, `apply_write` and `undo` with elicitation, the before-image ledger, the per-engine capture clauses (`OUTPUT deleted.*, inserted.*` on SQL Server with the `OUTPUT ... INTO @t` form for tables with triggers, `RETURNING OLD.*, NEW.*` on PostgreSQL 18, `SELECT ... FOR UPDATE` on earlier PostgreSQL and MySQL 8), engine tests and the undo demo.
 
+## Runtime and ledger
+
+`WriteRuntime(guard, engine, ledger, context=None, ttl_seconds=900)` runs the checked writes:
+
+- `propose(sql)` runs the rewritten write in one transaction, counts the rows and always rolls back. It refuses (`too_many_rows`) above `max_rows`. The preview leaves out hidden columns and shows masked ones as `None`.
+- `apply(change_id, approved)` needs `approved is True` (the caller decides; `writes.approval == "none"` is the caller's business), re-checks the original SQL against the current policy, captures before-images by primary key, requires the same row count as proposed, commits and records the images. Tables without a primary key are refused for `UPDATE` and `DELETE`. Proposals expire after `ttl_seconds`.
+- `undo(change_id, force=False)` restores the before-images of an applied `UPDATE` or `DELETE`, refusing when the rows drifted since the write unless `force=True`. `INSERT` can't be undone in v1.
+
+The ledger is a SQLite file (0600, parent directory 0700) whose `before` and `after` columns hold copies of database rows and whose `sql` column holds statement text. Treat it as sensitive data: it is never logged, entries older than `retention_days` (default 30) are removed by `purge()`, and `purge_all()` wipes it.
+
 Recommendations when the execution layer exists: use a separate database credential for writes, and treat the ledger as row data (restrictive file permissions, retention, purge).
+
+## Runtime and ledger
+
+`WriteRuntime(guard, engine, ledger)` runs writes in three steps:
+
+- `propose(sql)`: runs `check_write`, captures the matching rows, executes the rewritten write and **always rolls back**. It refuses with `too_many_rows` above `max_rows`, and returns the count and a preview without hidden columns (masked columns are replaced).
+- `apply(change_id, approved=True)`: refuses unless approved, re-checks the stored SQL against the current policy, executes in one transaction by primary key, requires the same row count as the proposal, then commits. `UPDATE` and `DELETE` on a table without a primary key are refused. Proposals expire after `ttl_seconds`.
+- `undo(change_id, force=False)`: restores the before-images of an applied `UPDATE` or `DELETE`. It refuses when the current rows differ from the recorded after-images unless `force=True`. `INSERT` undo is not supported in v1.
+
+The ledger is a SQLite file (mode 0600, directory 0700) holding real row values in `sql`, `before` and `after`: treat it as sensitive data, never log it, and purge it (`Ledger.purge()` uses `retention_days`, default 30; `purge_all()` clears it).
+
+## Runtime and ledger (engine side)
+
+`WriteRuntime(guard, engine, ledger, context=None, ttl_seconds=900)` runs the flow on any SQLAlchemy engine; the MCP tools come later.
+
+- `propose(sql)` runs `check_write`, then in one transaction reads the affected rows, runs the rewritten write, reads the row count and always rolls back. More than `max_rows` is refused (`too_many_rows`). The preview omits hidden columns and masks masked ones.
+- `apply(change_id, approved=True)` refuses unless approved, re-checks the stored SQL against the current policy, requires the same rewritten statement and the same row count as proposed, and refuses `UPDATE`/`DELETE` on tables without a primary key. Proposals expire after `ttl_seconds`. Before and after images are stored in the ledger.
+- `undo(change_id, force=False)` restores `UPDATE` and `DELETE` by primary key after a drift check; `force=True` overrides drift. `INSERT` can't be undone in v1.
+- Row values are only bound as driver parameters; identifiers are quoted.
+
+The ledger (`Ledger(path, retention_days=30)`, SQLite, file mode 0600) holds full before/after rows, so it is as sensitive as the database: restrict access, keep a short retention and call `purge()` (or `purge_all()`). Row data is never logged.
+
+## Runtime (engine side)
+
+`WriteRuntime(guard, engine, ledger, context=None, ttl_seconds=900)` runs the writes `check_write()` allows. It has no MCP wiring yet.
+
+- `propose(sql)` runs the rewritten statement in a transaction that is always rolled back, captures the rows it would change, and returns the count and a preview. Hidden columns are left out of the preview and masked columns are masked. More rows than `max_rows` is `too_many_rows`. Tables without a primary key are refused for `UPDATE` and `DELETE` (`write_not_allowed`).
+- `apply(change_id, approved)` only runs with `approved=True`, which the caller decides (what `approval: "none"` means is also the caller's business). It re-checks the stored SQL against the current policy, requires the same rewritten SQL and the proposed row count, and commits only then. A proposal expires after `ttl_seconds`.
+- `undo(change_id, force=False)` restores the before-images by primary key for applied `UPDATE` and `DELETE`. It refuses when the rows no longer match what the write produced, unless `force=True`. `INSERT` can't be undone in this version.
+- Values only travel as bound driver parameters and identifiers are quoted by SQLAlchemy. The before-image capture is a plain `SELECT`, so it works on any engine; the SQLite engine is the tested one.
+
+### Ledger
+
+The ledger (`Ledger(path, retention_days=30)`, SQLite) stores the SQL and the before/after images of every change. These are real row values: the file is created with mode 0600 (its folder 0700), nothing is logged, and you should restrict backups, set a retention and run `purge()` (older than the retention) or `purge_all()`.
