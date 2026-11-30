@@ -46,6 +46,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._cost import CostEstimate, explain_statement, parse_plan_cost
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog
+from sqlguardllm.demo import DEMO_NOTICE
 from sqlguardllm.guard import Guard
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
@@ -642,6 +643,7 @@ def create_server(
     estimator: Estimator | None = None,
     audit: AuditLog | Callable[[AuditEvent], None] | None = None,
     role: str | None = None,
+    demo: bool = False,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
 
@@ -659,6 +661,8 @@ def create_server(
         audit: Record every decision of the ``query`` tool (see docs/AUDIT.md). ``None``
             (default) records nothing. ``explain_query`` is not a decision and is not recorded.
         role: Role name for the audit events.
+        demo: Say in the instructions and tool descriptions that the data is fictional
+            (used by ``sqlguardllm mcp --demo``).
 
     Raises:
         PolicyError: If the policy is invalid.
@@ -718,10 +722,12 @@ def create_server(
         name,
         title="sqlguardllm",
         version=__version__,
-        instructions=_INSTRUCTIONS.format(dialect=policy.dialect, max_rows=tools.max_rows),
+        instructions=_INSTRUCTIONS.format(dialect=policy.dialect, max_rows=tools.max_rows)
+        + (f"\n{DEMO_NOTICE}" if demo else ""),
         lifespan=lifespan,
     )
 
+    note = f" {DEMO_NOTICE}" if demo else ""
     server.add_tool(
         tools.list_tables,
         name="list_tables",
@@ -731,7 +737,7 @@ def create_server(
             "the row limit. Call this first. Columns that aren't listed are hidden and rejected "
             "anywhere in a query. Tables may also show masked columns (selectable, but they "
             "come back masked), aggregate_only (only aggregates and GROUP BY, groups of at "
-            "least that many rows) and required_filters (filter on one of those columns)."
+            "least that many rows) and required_filters (filter on one of those columns)." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -742,7 +748,7 @@ def create_server(
         description=(
             "Describe one table you may query: column names and types, primary key, foreign "
             "keys to other tables you may query, masked columns, whether rows are filtered for "
-            "the current user, required filters, aggregate-only and whether SELECT * works."
+            "the current user, required filters, aggregate-only and whether SELECT * works." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -754,7 +760,7 @@ def create_server(
             "Check a query against the policy without running it. Returns ok, the SQL that "
             "would actually run (with the current user's row filters, masks and row limit "
             "added), the tables and columns it reads, or the violations that explain why it "
-            "would be rejected."
+            "would be rejected." + note
         ),
         annotations=_READ_ONLY,
     )
@@ -767,7 +773,7 @@ def create_server(
             f"at most {tools.max_rows} rows. Writes, other statements, tables or columns outside "
             "the policy and dangerous functions are rejected with the reason: fix the query and "
             "try again. Rows are filtered for the current user automatically; don't add those "
-            "filters yourself."
+            "filters yourself." + note
         ),
         annotations=_READ_ONLY,
     )

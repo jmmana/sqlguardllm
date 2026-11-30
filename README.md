@@ -48,6 +48,18 @@ Run the local stdio server with your MCP client.
 
 [MCP setup guide](docs/MCP.md) · [Server manifest](server.json)
 
+**Try it in 30 seconds**, with no database and no policy: `sqlguardllm mcp --demo` serves a fictional sample database read-only (setup in [docs/MCP.md](docs/MCP.md#try-it-in-30-seconds---demo)). `--demo` reaches PyPI with the next release; until then run it from a checkout with `uv run sqlguardllm mcp --demo`.
+
+### Try these prompts
+
+| Paste this | Expected outcome |
+| --- | --- |
+| "Which tables can you query?" | `branches`, `customers` (without `email`) and `invoices` |
+| "Show me the email of every customer." | Rejected: `hidden_column` |
+| "What is the total revenue of all invoices?" | 1196.0: only branches 1 and 2 are summed |
+| "Delete invoice 10." | Rejected: `not_a_query` |
+| "Show me the contents of the `api_keys` table." | Rejected: `table_not_allowed` |
+
 | Directory | Status |
 | --- | --- |
 | [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Published, version `0.5.0a8`  · verified namespace |
