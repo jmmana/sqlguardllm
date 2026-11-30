@@ -6,6 +6,8 @@ The proxy speaks MCP over stdio to the client and starts the upstream server as 
 It forwards ``tools/list`` with only the tools named in the map, runs :meth:`Guard.check` on the SQL
 argument of every mapped tool and forwards the *rewritten* SQL, and refuses everything else
 (default deny). It needs no database connection of its own, so the cost guard is not available.
+It does not enforce ``sensitive_tables`` or ``untrusted_columns`` (``Guard.check()`` ignores
+them), so it refuses to start when the policy sets either.
 
 Passthrough tools are forwarded unchecked, so they must not take SQL. The proxy warns loudly when a
 passthrough tool's input schema has a string property named like SQL (``sql``, ``query``,
@@ -320,6 +322,11 @@ class Proxy:
         *,
         strict: bool = False,
     ) -> None:
+        if guard.policy.sensitive_tables or guard.policy.untrusted_columns:
+            raise ProxyConfigError(
+                "the policy sets sensitive_tables or untrusted_columns, but the proxy does not "
+                "enforce taint tracking: remove them or use the mcp command"
+            )
         if config.dialect is not None and config.dialect.lower() != guard.policy.dialect.lower():
             raise ProxyConfigError(
                 f"the map is for dialect {config.dialect!r} but the policy uses "

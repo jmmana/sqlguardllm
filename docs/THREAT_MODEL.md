@@ -33,6 +33,7 @@ And if anything can't be understood, `check()` rejects it.
 | **Timing side channels** | Out of scope for a syntax-level guard | Timeouts, rate limits |
 | **A wrong policy** | sqlguardllm enforces the policy it is given | Review policies like code; test them with the CLI |
 | **Prompt injection itself** | sqlguardllm doesn't read natural language | It makes a successful injection harmless *for data access*; other effects (wrong answers) remain |
+| **Injection carried in query results** | A row can tell the model to read a sensitive table, and that read is a valid query | In the MCP server, list `untrusted_columns` and `sensitive_tables`: reading an untrusted column taints the session and sensitive tables are then refused (`tainted_session`). It cuts exfiltration only: it doesn't stop other misleading of the model, doesn't cover untrusted data in unlisted columns, and the taint lasts as long as the server process ([MCP](MCP.md#tainted-sessions-prompt-injection-in-query-results)) |
 
 ## Assumptions
 
