@@ -44,6 +44,11 @@ jobs:
       - name: Tests against the current LangChain
         run: uv run --with "./clients/langchain[test]" --with pytest pytest clients/langchain/tests -q
       - run: uv build clients/langchain --out-dir dist
+      - name: Smoke-test wheel with runtime dependencies only
+        run: |
+          wheel=$(find dist -maxdepth 1 -name 'langchain_sqlguardllm-*.whl')
+          test -n "$wheel"
+          uv run --isolated --no-project --with "./$wheel" python -c 'import langchain_sqlguardllm'
       - uses: actions/upload-artifact@v4
         with:
           name: dist

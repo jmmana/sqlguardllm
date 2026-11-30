@@ -4,13 +4,12 @@ A guarded SQL tool for LangChain / LangGraph agents, built on
 [sqlguardllm](https://github.com/jmmana/sqlguardllm), a deterministic SQL firewall: the model
 writes SQL, sqlguardllm checks and rewrites it against your policy, and only then does it run.
 
-**Status: alpha. This package is not on PyPI until the maintainer publishes it.** Install it
-from a checkout of the repository for now:
+**Status: alpha.** Install it from [PyPI](https://pypi.org/project/langchain-sqlguardllm/):
 
 ```bash
-pip install ./clients/langchain                # the tool (langchain-core)
-pip install "./clients/langchain[agent]"       # plus langchain 1.x for create_agent
-pip install "./clients/langchain[community]"   # plus langchain-community for GuardedSQLDatabase
+pip install --pre langchain-sqlguardllm                # the tool (langchain-core)
+pip install --pre "langchain-sqlguardllm[agent]"       # plus langchain 1.x for create_agent
+pip install --pre "langchain-sqlguardllm[community]"   # plus langchain-community for GuardedSQLDatabase
 ```
 
 ## Quick start

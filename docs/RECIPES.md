@@ -85,7 +85,7 @@ agent = create_agent(model, [sql_db_query, ...])
 
 The test drives a real `create_agent` loop with a fake model that first asks for `customers.email`, gets `Error: customers.email is a hidden column`, and repairs its query. Don't give the agent a schema tool that reads sample rows: they'd show hidden columns and other users' rows.
 
-**Package.** The guarded tool and the community wrapper below are packaged in [`clients/langchain`](../clients/langchain) as `langchain-sqlguardllm` (`sql_query_tool`, `sqlalchemy_executor`, `GuardedSQLDatabase`). It is alpha and not yet on PyPI.
+**Package.** The guarded tool and the community wrapper below are packaged in [`clients/langchain`](../clients/langchain) as `langchain-sqlguardllm` (`sql_query_tool`, `sqlalchemy_executor`, `GuardedSQLDatabase`). It is available as an [alpha release on PyPI](https://pypi.org/project/langchain-sqlguardllm/).
 
 ### langchain-community's `SQLDatabaseToolkit`
 
