@@ -1,0 +1,30 @@
+name: Compatibility
+
+# Does sqlguardllm install next to the latest release of the libraries we want to be used by?
+# See docs/COMPATIBILITY.md. It only resolves dependencies (nothing is installed or run).
+on:
+  pull_request:
+    paths:
+      - pyproject.toml
+      - scripts/compat_check.py
+      - .github/workflows/compat.yml
+  workflow_dispatch:
+  schedule:
+    - cron: "40 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Resolve sqlguardllm with each target
+        run: |
+          set +e
+          uv run python scripts/compat_check.py --markdown compat.md
+          status=$?
+          { echo "## Compatibility with the latest releases"; echo; cat compat.md; } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
