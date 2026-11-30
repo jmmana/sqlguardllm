@@ -6,9 +6,19 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact Python package version on main
+        required: true
+        type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -23,13 +33,24 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
-      - name: Tag, version and changelog agree
+      - name: Release ref, version and changelog agree
         id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           version=$(grep -m1 '^version = ' pyproject.toml | cut -d'"' -f2)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match version $version in pyproject.toml"; exit 1
-          fi
+          case "$GITHUB_EVENT_NAME" in
+            push)
+              test "$GITHUB_REF" = "refs/tags/v$version"
+              ;;
+            workflow_dispatch)
+              test "$GITHUB_REF" = "refs/heads/main"
+              test "$REQUESTED_VERSION" = "$version"
+              existing_tag=$(git ls-remote --tags origin "refs/tags/v$version")
+              test -z "$existing_tag"
+              ;;
+            *) exit 1 ;;
+          esac
           if ! grep -q "^## \[$version\]" CHANGELOG.md; then
             echo "CHANGELOG.md has no section for $version"; exit 1
           fi
@@ -272,9 +293,59 @@ jobs:
           done
           exit 1
 
+  mcp-registry:
+    name: Publish and verify the official MCP listing
+    needs: [build, smoke, npm, nuget]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      MCP_SERVER: io.github.jmmana/sqlguardllm
+      MCP_PUBLISHER_VERSION: v1.8.21
+      MCP_PUBLISHER_SHA256: ca2e5b24e8fc2718be4bb58ab086b39b7d60c79840c24b2057bc3f36d6ab2a59
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the manifest and PyPI ownership
+        run: |
+          jq -e --arg name "$MCP_SERVER" --arg version "$VERSION" '
+            .name == $name and .version == $version and
+            any(.packages[]; .registryType == "pypi" and .identifier == "sqlguardllm" and .version == $version)
+          ' server.json >/dev/null
+          curl -fsS --retry 3 "https://pypi.org/pypi/sqlguardllm/$VERSION/json" |
+            jq -e --arg marker "mcp-name: $MCP_SERVER" '.info.description | contains($marker)' >/dev/null
+      - name: Publish and verify the public server version
+        run: |
+          registry="https://registry.modelcontextprotocol.io"
+          encoded_name=$(jq -rn --arg name "$MCP_SERVER" '$name | @uri')
+          listing="$registry/v0.1/servers/$encoded_name/versions/$VERSION"
+          status=$(curl -sS --retry 3 -o "$RUNNER_TEMP/mcp-listing.json" -w '%{http_code}' "$listing")
+          if [ "$status" = 404 ]; then
+            archive="$RUNNER_TEMP/mcp-publisher.tar.gz"
+            curl -fsSL --retry 3               "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/mcp-publisher_linux_amd64.tar.gz"               -o "$archive"
+            printf '%s  %s\n' "$MCP_PUBLISHER_SHA256" "$archive" | sha256sum -c
+            tar -xzf "$archive" -C "$RUNNER_TEMP" mcp-publisher
+            "$RUNNER_TEMP/mcp-publisher" validate server.json
+            "$RUNNER_TEMP/mcp-publisher" login github-oidc
+            "$RUNNER_TEMP/mcp-publisher" publish server.json
+          elif [ "$status" != 200 ]; then
+            echo "Registry lookup returned HTTP $status" >&2
+            exit 1
+          fi
+          curl -fsS --retry 4 --retry-all-errors "$listing" |
+            jq -e --arg name "$MCP_SERVER" --arg version "$VERSION" '
+              .server.name == $name and .server.version == $version and
+              any(.server.packages[]; .registryType == "pypi" and .identifier == "sqlguardllm" and .version == $version) and
+              ._meta["io.modelcontextprotocol.registry/official"].status == "active"
+            ' >/dev/null
+          printf '%s\n' "$listing" >> "$GITHUB_STEP_SUMMARY"
+
   github-release:
     name: GitHub release
-    needs: [build, smoke, attest]
+    needs: [build, smoke, attest, npm, nuget]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -296,4 +367,4 @@ jobs:
           awk -v v="$VERSION" '$0 ~ "^## \\[" v "\\]" {on=1; next} on && /^## \[/ {exit} on {print}' CHANGELOG.md > notes.md
           prerelease=""
           if echo "$VERSION" | grep -qE '(a|b|rc)[0-9]+$'; then prerelease="--prerelease"; fi
-          gh release create "$GITHUB_REF_NAME" dist/* engine-release/* --title "sqlguardllm $VERSION" --notes-file notes.md $prerelease
+          gh release create "v$VERSION" dist/* engine-release/* --target "$GITHUB_SHA" --title "sqlguardllm $VERSION" --notes-file notes.md $prerelease
