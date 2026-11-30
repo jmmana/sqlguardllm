@@ -35,4 +35,16 @@ Confirmed listings: [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) · 
 
 Integration counts use recorded end-to-end runtime evidence. See the [integration guide](INTEGRATIONS.md) for additional recipes.
 
+## Upstream integration outcomes
+
+Last reviewed November 30, 2026. Track changes in [the upstream adoption epic](https://github.com/jmmana/sqlguardllm/issues/164).
+
+| Project | Status | Evidence |
+| --- | --- | --- |
+| mcp-alchemy | Proposed, awaiting maintainer response | [Upstream issue](https://github.com/runekaagaard/mcp-alchemy/issues/44) |
+| Agno | Contribution inquiry, awaiting maintainer response | [Upstream comment](https://github.com/agno-agi/agno/issues/8643#issuecomment-7288071144) |
+| LangChain | Package implemented, publication and documentation listing pending | [Implementation PR](https://github.com/jmmana/sqlguardllm/pull/204) · [Tracking issue](https://github.com/jmmana/sqlguardllm/issues/169) |
+| CrewAI | Dependency resolution passed, upstream contribution pending | [Compatibility CI](https://github.com/jmmana/sqlguardllm/actions/runs/46486253354) |
+| pandas-ai | Dependency conflict blocks adoption | [Compatibility notes](COMPATIBILITY.md) |
+
 [Download snapshot history](assets/adoption-history.json) · [Adoption tracking issue](https://github.com/jmmana/sqlguardllm/issues/147)

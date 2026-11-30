@@ -203,6 +203,25 @@ def render(history):
             "Integration counts use recorded end-to-end runtime evidence. "
             "See the [integration guide](INTEGRATIONS.md) for additional recipes.",
             "",
+            "## Upstream integration outcomes",
+            "",
+            "Last reviewed November 30, 2026. Track changes in "
+            f"[the upstream adoption epic]({REPO}/issues/164).",
+            "",
+            "| Project | Status | Evidence |",
+            "| --- | --- | --- |",
+            "| mcp-alchemy | Proposed, awaiting maintainer response | "
+            "[Upstream issue](https://github.com/runekaagaard/mcp-alchemy/issues/44) |",
+            "| Agno | Contribution inquiry, awaiting maintainer response | "
+            "[Upstream comment](https://github.com/agno-agi/agno/issues/8643"
+            "#issuecomment-7288071144) |",
+            "| LangChain | Package implemented, publication and documentation listing pending | "
+            f"[Implementation PR]({REPO}/pull/204) · [Tracking issue]({REPO}/issues/169) |",
+            "| CrewAI | Dependency resolution passed, upstream contribution pending | "
+            f"[Compatibility CI]({REPO}/actions/runs/46486253354) |",
+            "| pandas-ai | Dependency conflict blocks adoption | "
+            "[Compatibility notes](COMPATIBILITY.md) |",
+            "",
             "[Download snapshot history](assets/adoption-history.json) · "
             f"[Adoption tracking issue]({REPO}/issues/147)",
         ]
