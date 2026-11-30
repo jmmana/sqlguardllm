@@ -1,0 +1,119 @@
+"""``python -m sqlguardllm.bench``: measure SQL validators against the benchmark corpus."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import platform
+import sys
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any
+
+from .adapters import (
+    BUILTIN_ADAPTERS,
+    Adapter,
+    AdapterSetupError,
+    ProcessAdapter,
+    builtin_adapter,
+    load_python_adapter,
+)
+from .corpus import CorpusError, load_corpus
+from .report import badge, table
+from .runner import evaluate
+
+DESCRIPTION = "Measure SQL validators for LLM agents against the sqlguardllm benchmark corpus."
+EPILOG = (
+    "Without adapter options the built-in validators run. --adapter-cmd runs a command you "
+    "supply with your own privileges; only pass commands you trust."
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="python -m sqlguardllm.bench", description=DESCRIPTION)
+    parser.epilog = EPILOG
+    parser.add_argument(
+        "--adapter-cmd",
+        action="append",
+        default=[],
+        metavar="CMD",
+        help='JSON-lines validator started as a process, e.g. "node my_guard.js" (repeatable)',
+    )
+    parser.add_argument(
+        "--adapter-py",
+        action="append",
+        default=[],
+        metavar="MODULE:FUNCTION",
+        help="Python validator function(sql, dialect) -> bool (repeatable)",
+    )
+    parser.add_argument(
+        "--builtin",
+        action="append",
+        default=[],
+        choices=sorted(BUILTIN_ADAPTERS),
+        help="built-in validator to run (repeatable); all of them when no adapter is given",
+    )
+    parser.add_argument("--corpus", type=Path, help="corpus file (default: the packaged v1)")
+    parser.add_argument(
+        "--timeout", type=float, default=5.0, help="seconds per case for --adapter-cmd"
+    )
+    parser.add_argument(
+        "--repeats", type=int, default=5, help="timing repeats for in-process validators"
+    )
+    parser.add_argument("--json", type=Path, help="also write the full report as JSON")
+    parser.add_argument(
+        "--badge", type=Path, help="write a shields.io endpoint badge (needs a single adapter)"
+    )
+    return parser
+
+
+def _adapters(args: argparse.Namespace) -> list[Adapter]:
+    names = list(args.builtin)
+    if not (names or args.adapter_cmd or args.adapter_py):
+        names = list(BUILTIN_ADAPTERS)
+    adapters: list[Adapter] = [builtin_adapter(name) for name in names]
+    adapters += [load_python_adapter(spec) for spec in args.adapter_py]
+    adapters += [ProcessAdapter(cmd, timeout=args.timeout) for cmd in args.adapter_cmd]
+    return adapters
+
+
+def run(args: argparse.Namespace) -> dict[str, Any]:
+    corpus = load_corpus(args.corpus)
+    adapters = _adapters(args)
+    if args.badge and len(adapters) != 1:
+        for adapter in adapters:
+            adapter.close()
+        raise AdapterSetupError("--badge needs exactly one adapter")
+    results = {}
+    try:
+        for adapter in adapters:
+            results[adapter.name] = evaluate(adapter, corpus, args.repeats)
+    finally:
+        for adapter in adapters:
+            adapter.close()
+    return {
+        "sqlguardllm": version("sqlguardllm"),
+        "python": platform.python_version(),
+        "platform": platform.platform(),
+        "corpus_version": corpus.version,
+        "results": results,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.timeout <= 0 or args.repeats < 0:
+        parser.error("--timeout must be positive and --repeats not negative")
+    try:
+        report = run(args)
+    except (AdapterSetupError, CorpusError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(table(report))
+    if args.json:
+        args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.badge:
+        (result,) = report["results"].values()
+        args.badge.write_text(json.dumps(badge(result), indent=2) + "\n", encoding="utf-8")
+    return 0

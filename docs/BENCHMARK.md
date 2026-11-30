@@ -4,8 +4,11 @@ Agent frameworks ship their own SQL validators and, until now, nobody measured t
 the same inputs. This benchmark does it in the open and can be reproduced in one command.
 
 ```bash
-uv run python benchmarks/guards/run.py --json guards.json
+uv run python -m sqlguardllm.bench --json guards.json
 ```
+
+The same command measures **your own validator**, in any language, without cloning this
+repository: see [Run it on your own validator](#run-it-on-your-own-validator).
 
 ## What it measures
 
