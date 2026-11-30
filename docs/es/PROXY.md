@@ -45,7 +45,8 @@ La política, `--role`, `--context`, `--language`, `--audit-log` y `--audit-sql`
 | Servidor upstream | Versión | Resultado |
 | --- | --- | --- |
 | [dbhub](https://github.com/bytebase/dbhub) | 2.1.0 (`npx -y @bytebase/dbhub --transport stdio`, SQLite) | Probado el 30/11/2026 con `sqlguardllm proxy` y `examples/proxy/dbhub.yaml` (dialecto cambiado a `sqlite`): `tools/list` muestra `execute_sql` y `search_objects`; un `SUM` con filtro de filas devuelve solo las sucursales del usuario; `invoices.secret` se rechaza como `hidden_column`, otra tabla como `table_not_allowed`, `DELETE` como `not_a_query`, y una herramienta sin mapear como `tool_not_allowed`. |
-| Postgres MCP Pro, un servidor MCP de SQL Server | sin probar aún | Los mapas de ejemplo no se han probado con los servidores reales. |
+| [Postgres MCP Pro](https://github.com/crystaldba/postgres-mcp) | 0.3.0 (`uvx --python 3.13 --with mcp==1.25.0 postgres-mcp <url>`, PostgreSQL 16) | Probado en CI (job `proxy-upstreams`): en esta versión su herramienta de SQL se llama `query`; pasan los mismos casos de arriba y sus otras herramientas quedan ocultas. Hoy necesita Python 3.13 y mcp 1.x. |
+| [pymssql-mcp](https://pypi.org/project/pymssql-mcp/) | 0.4.2 (SQL Server 2022) | Probado en CI: `execute_query` con guardia devuelve solo las filas filtradas y rechaza una columna oculta, otra tabla y un `DELETE`; sus otras 20+ herramientas (`delete_row`, `call_stored_proc`, `export_to_csv`...) quedan ocultas. No se pudo usar `microsoft-sql-server-mcp` 0.1.0: pasa un argumento `encrypt` que el pymssql actual rechaza. |
 
 ## Lo que el proxy aún no hace
 
