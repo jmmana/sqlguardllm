@@ -131,7 +131,7 @@ class StdioUpstream:
     def __init__(self, argv: Sequence[str]) -> None:
         # No shell: the argv list goes straight to the OS. stderr is inherited, so the upstream's
         # own diagnostics reach the operator; stdout belongs to the protocol.
-        self._proc = subprocess.Popen(  # noqa: S603
+        self._proc = subprocess.Popen(
             list(argv),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
