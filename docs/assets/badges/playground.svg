@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="113" height="30" viewBox="0 0 113 30" role="img" aria-label="Playground">
+  <title>Playground</title>
+  <rect width="113" height="30" rx="7" fill="#6d28d9"/>
+  <path d="M8 5v14l11-7z" transform="translate(9 7) scale(.667)" fill="#fff"/>
+  <text x="32" y="19.5" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#fff">Playground</text>
+</svg>
