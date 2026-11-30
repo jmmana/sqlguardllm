@@ -51,8 +51,11 @@ Ejecuta el servidor local por stdio con tu cliente MCP.
 
 | Directorio | Estado |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Publicada, versión `0.5.0a8` |
-| [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Publicada, versión `0.5.0-alpha.8` · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Publicada, versión `0.5.0a8`  · namespace verificado |
+| [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Ficha pública · propiedad pendiente de verificar |
+| [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Ficha pública indexada |
+| [nl2sql.ai](https://www.nl2sql.ai/tools/sqlguardllm) | Ficha pública en Text-to-SQL |
 | [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Contribución abierta para revisión |
 | [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/pull/447) | 🟡 Contribución abierta para revisión |
 
