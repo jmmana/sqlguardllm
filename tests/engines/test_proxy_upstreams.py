@@ -57,12 +57,14 @@ def upstreams() -> list[Any]:
                 "url": pg,
                 "tool": "execute_sql",
                 "arg": "sql",
-                "command": [
+                "command": [  # 0.3.0 takes the URL as its only argument (no flag, no env var)
                     "uvx",
                     "--python",
                     "3.13",
+                    "--with",
+                    "mcp==1.25.0",
                     "postgres-mcp",
-                    "--access-mode=unrestricted",
+                    pg.replace("postgresql+psycopg", "postgresql"),
                 ],
                 "env": {},
             },
