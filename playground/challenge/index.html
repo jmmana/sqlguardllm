@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sqlguardllm challenge: break the firewall</title>
+<meta name="description" content="Four levels. Beat two home-made SQL guards, then try to get past sqlguardllm. Runs entirely in your browser.">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="challenge.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 data-i="title">Break the firewall</h1>
+  <button id="lang" type="button" aria-label="Español / English">ES</button>
+</header>
+<p data-i="intro"></p>
+<p class="note" data-i="prize"></p>
+<div id="status" class="status" role="status" aria-live="polite"><span id="statusText"></span> <progress id="prog" aria-label="loading"></progress></div>
+<nav id="levels" class="levels" aria-label="Levels"></nav>
+<p id="shared" class="note" hidden></p>
+<div class="grid">
+  <section aria-labelledby="h-level">
+    <h2 id="h-level"></h2>
+    <p id="story"></p>
+    <p id="goal" class="goal"></p>
+    <h3 data-i="h_tables">Tables</h3>
+    <ul id="tables"></ul>
+    <div id="policyBox" hidden>
+      <h3 data-i="h_policy">Policy in force</h3>
+      <pre id="policy"></pre>
+      <p id="ctx"></p>
+    </div>
+  </section>
+  <section aria-labelledby="h-in">
+    <h2 id="h-in" data-i="h_in">Your query</h2>
+    <label for="sql" data-i="sql">SQL</label>
+    <textarea id="sql" rows="5" spellcheck="false" autocomplete="off"></textarea>
+    <div class="row">
+      <button id="run" class="primary" type="button" disabled data-i="run">Try it</button>
+    </div>
+    <p><small data-i="reset_note"></small></p>
+  </section>
+  <section aria-labelledby="h-out" class="wide">
+    <h2 id="h-out" data-i="h_out">Result</h2>
+    <div id="out" aria-live="polite"><p data-i="empty"></p></div>
+    <div id="win" hidden></div>
+  </section>
+</div>
+<p><small data-i="privacy"></small></p>
+</div>
+<script src="challenge.js" type="module"></script>
+</body>
+</html>

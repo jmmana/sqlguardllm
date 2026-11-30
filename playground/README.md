@@ -4,6 +4,10 @@ A static site (plain HTML, CSS and JS, no build step, no backend) that runs `Gua
 
 Privacy: no analytics, no cookies, no storage. The only third-party request is Pyodide from `cdn.jsdelivr.net` (`pyodide.js` is pinned and has an SRI hash; the engine files it fetches come from the same pinned version URL). `sqlguardllm` and `sqlglot` wheels are served from `wheels/`. The share link stores `{policy, sql, role, lang}` as base64url JSON in the URL fragment, which browsers never send to a server.
 
+## Challenge: break the firewall
+
+`challenge/` is a second static page (same stack, no storage) with four levels in `challenge/levels.json`, in English and Spanish: two home-made baselines that can be beaten (keyword list, first-word check) and two sqlguardllm levels. Each attempt rebuilds an in-memory SQLite database; a win needs the validator to accept the query, the query to run, and the goal check to pass (`challenge/engine.py`). The baseline rules must stay identical to `benchmarks/guards/run.py` (`tests/test_challenge_parity.py`). The URL fragment carries only `#level=L1&result=won`; an L3/L4 win never puts SQL in a URL and points to private reporting. `test/challenge.test.mjs` covers it, and the known L1/L2 solutions live only there. Do not add L3/L4 solutions or real bypasses to the repository.
+
 ## Run locally
 
 ```bash

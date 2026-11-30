@@ -332,6 +332,8 @@ Los pasos de instalación de cada lenguaje están en [Instalación](#instalació
 
 **[Abre el playground](https://jmmana.github.io/sqlguardllm/playground/)**: corre sqlguardllm **entero en tu navegador** con Pyodide y una base SQLite de demostración. Elige un rol, escribe el SQL más malicioso que se te ocurra y mira cómo se bloquea o se reescribe. Sin servidor y sin registro; cada intento se comparte con un enlace. Código en [`playground/`](playground/).
 
+**[Acepta el reto: rompe el firewall](https://jmmana.github.io/sqlguardllm/playground/challenge/)**: cuatro niveles. Vence a dos guardias caseras y luego intenta pasar sqlguardllm. Un bypass verificado se reporta en privado y se reconoce en el [salón de la fama](docs/HALL_OF_FAME.md) después de la corrección.
+
 ## Roadmap
 
 | Hito | Alcance |
