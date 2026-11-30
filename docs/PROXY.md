@@ -59,4 +59,4 @@ The policy, `--role`, `--context`, `--language`, `--audit-log` and `--audit-sql`
 
 ## Examples
 
-Maps for common servers are in [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` and a `sqlserver.yaml` template. Tool names change between releases of these servers: list the tools of your version and adjust the map. These maps were written from each project's documentation and have not yet been run against the real servers; the automated tests use a fake upstream.
+Maps for common servers are in [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` and a `sqlserver.yaml` template. Tool names change between releases of these servers: list the tools of your version and adjust the map. The table above records the real-server checks for these maps. The unit tests also use a fake upstream.

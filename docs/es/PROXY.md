@@ -57,4 +57,4 @@ La política, `--role`, `--context`, `--language`, `--audit-log` y `--audit-sql`
 
 ## Ejemplos
 
-Hay mapas para servidores habituales en [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` y una plantilla `sqlserver.yaml`. Los nombres de herramientas cambian entre versiones de estos servidores: lista las herramientas de tu versión y ajusta el mapa. Estos mapas se escribieron a partir de la documentación de cada proyecto y aún no se han ejecutado contra los servidores reales; las pruebas automáticas usan un upstream falso.
+Hay mapas para servidores habituales en [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` y una plantilla `sqlserver.yaml`. Los nombres de herramientas cambian entre versiones de estos servidores: lista las herramientas de tu versión y ajusta el mapa. La tabla anterior registra las comprobaciones de estos mapas con servidores reales. Las pruebas unitarias también usan un servidor simulado.

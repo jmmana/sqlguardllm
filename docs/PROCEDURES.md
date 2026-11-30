@@ -38,3 +38,33 @@ filters, masks and table allowlists do not apply inside it. Context-bound parame
 calls are scoped to a tenant or user. List only procedures you would let the caller run.
 
 Anything the parser does not recognise is rejected (fail closed).
+
+## Try the policy locally
+
+Run the following Python example with `uv run python` from the repository. It checks and
+rewrites a procedure call without connecting to a database.
+
+```python
+from sqlguardllm import Guard, Policy
+
+policy = Policy(
+    dialect="tsql",
+    procedures={
+        "dbo.SalesByRegion": {
+            "params": {
+                "@region": "nvarchar(50)",
+                "@tenant_id": {"bind": "{user.tenant_id}"},
+            },
+        },
+    },
+)
+guard = Guard(policy)
+context = {"user": {"tenant_id": 7}}
+allowed = guard.check("EXEC dbo.SalesByRegion @region = N'North'", context)
+assert allowed.ok and allowed.sql is not None
+print(allowed.sql)  # Includes the tenant ID from context.
+
+refused = guard.check("EXEC dbo.SalesByRegion @region = N'North', @tenant_id = 9", context)
+assert not refused.ok
+print(refused.violations[0].code.value)  # procedure_param_invalid
+```
