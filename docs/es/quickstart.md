@@ -98,3 +98,13 @@ lint_suppress:
 ```
 
 El comando devuelve 0 cuando se ejecuta, aunque haya avisos, 1 con `--strict` si hay avisos y 2 si la política no se puede leer o es inválida. Los códigos son estables dentro de una versión mayor.
+
+## Controles opcionales para agentes en main
+
+La política predeterminada permite consultas de solo lectura. Los siguientes controles están disponibles en la rama `main` del repositorio.
+
+- Las [escrituras controladas](../WRITES.md) requieren una política explícita, una conexión de escritura separada para MCP y aprobación humana. Ejecuta la demo local con `uv run python examples/writes_demo.py`.
+- El [control de sesión tras leer datos no confiables](../MCP.md) puede bloquear lecturas de tablas sensibles después de que la sesión lea una columna no confiable. Ejecuta `uv run python examples/taint_demo.py` para ver la secuencia local.
+- El [modo proxy de MCP](PROXY.md) aplica la política a las herramientas SQL configuradas de un servidor stdio existente. La guía incluye un ejemplo local.
+- Los [procedimientos permitidos](../PROCEDURES.md) admiten nombres explícitos y parámetros tipados vinculados al contexto.
+- El [benchmark](../BENCHMARK.md) ofrece un corpus público y comandos para comparar validadores localmente.
