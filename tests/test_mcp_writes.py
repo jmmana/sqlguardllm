@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import stat
 from collections.abc import Awaitable, Callable
@@ -119,8 +120,9 @@ def test_write_tools_listed_with_both(tmp_path: Path) -> None:
             assert "after the person approves" in (server.instructions or "")
 
     anyio.run(go)
-    mode = stat.S_IMODE((tmp_path / "ledger.db").stat().st_mode)
-    assert mode == 0o600
+    if os.name != "nt":  # Windows has no POSIX file modes
+        mode = stat.S_IMODE((tmp_path / "ledger.db").stat().st_mode)
+        assert mode == 0o600
 
 
 def test_propose_leaves_data_and_hides_columns(tmp_path: Path) -> None:
