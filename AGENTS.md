@@ -30,3 +30,9 @@ Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup, design principles and valid
 - For older branches, first verify the current head exactly matches a merged PR's head, or all its commits are in `main`, and that no open PR or pending work needs the branch.
 - Keep `main`, branches with open PRs and branches with work that has not been integrated.
 - Age alone is not a reason to delete a branch. Inspect an uncertain branch rather than discarding its work.
+
+## Third-party security findings
+
+- Never create public issues, pull requests, discussions, commits, branch names, test names, corpus entries, benchmark results or playground links that describe a vulnerability in a third-party project unless that finding is already public (published advisory, public upstream issue or a released fix).
+- If a task touches such a finding, stop and ask the maintainer. Track it only in the private disclosures repository, never in this one.
+- Cite upstream cases only with links to public sources.
