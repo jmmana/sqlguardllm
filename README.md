@@ -297,7 +297,7 @@ Where the server is listed:
 | --- | --- |
 | [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Published, version `0.5.0a8` · verified namespace |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Published, version `0.5.0-alpha.8` · verified maintainer · [4 verified tools](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
-| [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Public listing · ownership verification pending |
+| [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Public listing · Verified Publisher |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Indexed public listing |
 | [nl2sql.ai](https://www.nl2sql.ai/tools/sqlguardllm) | Public listing in Text-to-SQL |
 | [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Pull request open for review |
