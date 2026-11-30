@@ -24,12 +24,14 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from decimal import Decimal
+from pathlib import Path
 from typing import Annotated, Any
 
+import sqlglot
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.engine import Connection, Engine, Inspector
 from sqlalchemy.engine.interfaces import ReflectedColumn, ReflectedForeignKeyConstraint
@@ -50,10 +52,13 @@ from sqlguardllm.audit import AuditEvent, AuditLog
 from sqlguardllm.demo import DEMO_NOTICE
 from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
+from sqlguardllm.ledger import Ledger
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
+from sqlguardllm.write_errors import WriteRefused
+from sqlguardllm.write_runtime import WriteRuntime
 
 __all__ = ["DEFAULT_MAX_ROWS", "DEFAULT_TIMEOUT", "create_server"]
 
@@ -130,6 +135,30 @@ _SqlArg = Annotated[str, Field(description="One SELECT query, in the dialect lis
 _READ_ONLY = ToolAnnotations(
     read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
 )
+_WRITE = ToolAnnotations(
+    read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False
+)
+
+_ChangeArg = Annotated[str, Field(description="Change id returned by propose_write")]
+_WriteSqlArg = Annotated[
+    str, Field(description="One INSERT, UPDATE or DELETE statement on a single table")
+]
+
+_WRITE_INSTRUCTIONS = """
+Controlled writes are enabled: propose_write shows what a change would do without changing
+anything, apply_write and undo change the data only after the person approves."""
+
+_APPROVAL_TEXT = {
+    "en": "Approval is required for this change and was not given; nothing was changed",
+    "es": "Esta modificación requiere aprobación y no se dio; no se cambió nada",
+}
+
+
+class _Approval(BaseModel):
+    """The one question asked to the person. Only a real boolean counts as a yes."""
+
+    approve: bool = Field(strict=True, description="Approve this change?")
+
 
 _INSTRUCTIONS = """\
 Read-only SQL access to a database, guarded by sqlguardllm.
@@ -139,6 +168,15 @@ Every query is checked against a policy: only the listed tables and columns, no 
 no dangerous functions. Rows are filtered for the current user automatically and limited
 to {max_rows} per query. When a query is rejected, the error says why: fix the query and
 try again instead of working around the policy."""
+
+
+def _approval_mode(writes: Any) -> str:
+    """The approval setting of a writes policy ("required" unless it says "none")."""
+    if isinstance(writes, Mapping):
+        value = writes.get("approval", "required")
+    else:
+        value = getattr(writes, "approval", "required")
+    return "none" if value == "none" else "required"
 
 
 def _first_line(text: str, secret: str | None = None) -> str:
@@ -626,7 +664,7 @@ class _Tools:
             )
         return found
 
-    def explain_query(self, sql: _SqlArg, ctx: Context | None = None) -> dict[str, Any]:
+    def explain_query(self, sql: _SqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
         """Check a query against the policy without running it."""
         explanation = self.guard.explain(sql, self._context)
         # Not explanation.text (meant for people and audit logs), and not explanation.sql: the
@@ -731,7 +769,7 @@ class _Tools:
             report["max_plan_rows"] = self.max_plan_rows
         return report
 
-    def query(self, sql: _SqlArg, ctx: Context | None = None) -> dict[str, Any]:
+    def query(self, sql: _SqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
         """Run a read-only query and return its rows."""
         # The taint check comes first, so a query it refuses is recorded once, as a refusal, and
         # never as an allowed query.
@@ -793,6 +831,173 @@ class _Tools:
             "row_count": len(rows),
             "limit_reached": len(rows) >= self.max_rows,
         }
+
+
+class _WriteTools:
+    """The write tools: propose_write, apply_write and undo."""
+
+    def __init__(self, tools: _Tools, runtime: WriteRuntime, approval: str, ledger: Ledger) -> None:
+        self.tools = tools
+        self.runtime = runtime
+        self.approval = approval
+        self.ledger = ledger
+
+    def _audit(
+        self,
+        operation: str,
+        table: str,
+        codes: list[str],
+        allowed: bool,
+        approval: str | None = None,
+    ) -> None:
+        """Record a write decision: operation, table and approval marker, never values."""
+        guard = self.tools.guard
+        audit = getattr(guard, "_audit", None)
+        if audit is None:
+            return
+        marker = f" [approval={approval}]" if approval is not None else ""
+        try:
+            audit.record(
+                sql=f"{operation} {table}{marker}",
+                dialect=guard.policy.dialect,
+                policy_fingerprint=getattr(guard, "_fingerprint", ""),
+                role=getattr(guard, "_role", None),
+                allowed=allowed,
+                violation_codes=codes,
+                tables=frozenset({table}) if table else frozenset(),
+                duration_ms=0.0,
+                context=self.tools._context,
+            )
+        except Exception:  # auditing must never change the outcome
+            logger.warning("audit of a write decision failed")
+
+    def _refused(self, exc: WriteRefused, operation: str, table: str) -> ToolError:
+        codes = [item.code.value for item in exc.violations]
+        self._audit(operation, table, codes, False)
+        return ToolError(_violation_text(list(exc.violations)))
+
+    async def _approve(self, ctx: Context | None, message: str) -> str:
+        """Ask the person. Returns "accepted" or "waived"; anything else refuses (fail closed)."""
+        if self.approval != "required":
+            return "waived"
+        text = _APPROVAL_TEXT.get(self.tools.language, _APPROVAL_TEXT["en"])
+        if ctx is None:
+            raise ToolError(text)
+        try:
+            result = await ctx.elicit(message, schema=_Approval)
+        except Exception as exc:  # no capability, timeout, cancellation, validation error
+            logger.warning("approval request failed: %s", type(exc).__name__)
+            raise ToolError(text) from None
+        data = getattr(result, "data", None)
+        if (
+            getattr(result, "action", None) != "accept"
+            or getattr(data, "approve", None) is not True
+        ):
+            raise ToolError(text)
+        return "accepted"
+
+    def _change_columns(self, record: Any) -> list[str]:
+        """Names of the columns a change touches (never values)."""
+        if record is None:
+            return []
+        names: list[str] = []
+        try:
+            root = sqlglot.parse_one(record.sql, read=self.tools.compiled.output_dialect_name)
+        except Exception:
+            return []
+        if isinstance(root, sqlglot.exp.Update):
+            for assignment in root.expressions:
+                target = getattr(assignment, "this", None)
+                if isinstance(target, sqlglot.exp.Column):
+                    names.append(str(target.name))
+        elif isinstance(root, sqlglot.exp.Insert):
+            schema = root.this
+            if isinstance(schema, sqlglot.exp.Schema):
+                names.extend(str(item.name) for item in schema.expressions)
+        return list(dict.fromkeys(names))
+
+    def _approval_message(
+        self, verb: str, operation: str, table: str, rows: int, record: Any
+    ) -> str:
+        """What the person is approving: operation, table, row count, column names only."""
+        columns = self._change_columns(record)
+        text = f"{verb} {operation.upper()} on {table}, {rows} row(s)"
+        if columns:
+            text += f", columns: {', '.join(columns)}"
+        return text + "."
+
+    def propose_write(self, sql: _WriteSqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
+        """Show what a write would do, without changing anything."""
+        owner = _Tools._session_object(ctx)
+        try:
+            proposal = self.runtime.propose(sql, owner=owner)
+        except WriteRefused as exc:
+            raise self._refused(exc, "propose", "") from None
+        self._audit(proposal.operation, proposal.table, [], True)
+        return {
+            "change_id": proposal.change_id,
+            "operation": proposal.operation,
+            "table": proposal.table,
+            "rows_affected": proposal.rows_affected,
+            "max_rows": proposal.max_rows,
+            "preview_before": [
+                {k: _jsonable(v) for k, v in row.items()} for row in proposal.preview_before
+            ],
+            "preview_after": [
+                {k: _jsonable(v) for k, v in row.items()} for row in proposal.preview_after
+            ],
+            "approval": self.approval,
+        }
+
+    async def apply_write(
+        self,
+        change_id: _ChangeArg,
+        ctx: Context = None,  # type: ignore[assignment]
+    ) -> dict[str, Any]:
+        """Apply a proposed write after the person approves."""
+        owner = _Tools._session_object(ctx)
+        record = self.ledger.get(change_id) if change_id else None
+        operation = record.operation if record is not None else "apply"
+        table = record.table_name if record is not None else ""
+        rows = record.rows_affected if record is not None else 0
+        outcome = await self._approve(
+            ctx, self._approval_message("Approve this change?", operation, table, rows, record)
+        )
+        try:
+            applied = self.runtime.apply(change_id, approved=True, owner=owner)
+        except WriteRefused as exc:
+            raise self._refused(exc, operation, table) from None
+        self._audit(applied.operation, applied.table, [], True, approval=outcome)
+        return {
+            "applied": True,
+            "change_id": applied.change_id,
+            "operation": applied.operation,
+            "table": applied.table,
+            "rows_affected": applied.rows_affected,
+        }
+
+    async def undo(
+        self,
+        change_id: _ChangeArg,
+        force: bool = False,
+        ctx: Context = None,  # type: ignore[assignment]
+    ) -> dict[str, Any]:
+        """Undo an applied write after the person approves."""
+        owner = _Tools._session_object(ctx)
+        record = self.ledger.get(change_id) if change_id else None
+        operation = record.operation if record is not None else "undo"
+        table = record.table_name if record is not None else ""
+        rows = record.rows_affected if record is not None else 0
+        outcome = await self._approve(
+            ctx,
+            self._approval_message("Approve undoing this change?", operation, table, rows, record),
+        )
+        try:
+            self.runtime.undo(change_id, force=force, owner=owner)
+        except WriteRefused as exc:
+            raise self._refused(exc, f"undo {operation}", table) from None
+        self._audit(f"undo {operation}", table, [], True, approval=outcome)
+        return {"undone": True, "change_id": change_id}
 
 
 def _validate_taint_settings(tools: _Tools) -> None:
@@ -891,8 +1096,15 @@ def create_server(
     demo: bool = False,
     session_id: Callable[[], str | None] | None = None,
     single_session: bool = False,
+    write_database: str | Engine | None = None,
+    ledger_path: str | Path | None = None,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
+
+    When ``policy.writes`` is set and ``write_database`` is given, three write tools are added
+    (``propose_write``, ``apply_write``, ``undo``); they use a separate engine and a ledger at
+    ``ledger_path`` (default ``~/.sqlguardllm/ledger.db``). Without ``write_database`` no write
+    tool exists.
 
     Args:
         policy: What the model may read.
@@ -973,6 +1185,50 @@ def create_server(
             engine.dispose()
         raise
 
+    write_tools: _WriteTools | None = None
+    write_engine: Engine | None = None
+    write_owned = False
+    if policy.writes is not None and write_database is None:
+        logger.warning(
+            "the policy allows writes but no write database was given: the write tools are "
+            "not registered"
+        )
+    elif policy.writes is not None and write_database is not None:
+        write_owned = isinstance(write_database, str)
+        try:
+            write_engine = (
+                _create_engine(write_database)
+                if isinstance(write_database, str)
+                else write_database
+            )
+            if write_engine.url == engine.url:
+                logger.warning(
+                    "the write database uses the same credential as the read database; a "
+                    "separate credential for writes is recommended"
+                )
+            ledger_file = (
+                Path(ledger_path)
+                if ledger_path is not None
+                else Path.home() / ".sqlguardllm" / "ledger.db"
+            )
+            if ledger_path is None:
+                ledger_file.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+            ledger = Ledger(ledger_file)
+        except Exception:
+            if write_owned and write_engine is not None:
+                write_engine.dispose()
+            if owned:
+                engine.dispose()
+            raise
+        runtime = WriteRuntime(guard, write_engine, ledger, context)
+        approval_mode = _approval_mode(policy.writes)
+        if approval_mode == "none":
+            logger.warning(
+                "write approval is set to 'none': writes are applied WITHOUT a person approving "
+                "them"
+            )
+        write_tools = _WriteTools(tools, runtime, approval_mode, ledger)
+
     @asynccontextmanager
     async def lifespan(_: MCPServer[Any]) -> AsyncIterator[None]:
         try:
@@ -980,12 +1236,15 @@ def create_server(
         finally:
             if owned:
                 engine.dispose()
+            if write_owned and write_engine is not None:
+                write_engine.dispose()
 
     server: MCPServer[Any] = MCPServer(
         name,
         title="sqlguardllm",
         version=__version__,
         instructions=_INSTRUCTIONS.format(dialect=policy.dialect, max_rows=tools.max_rows)
+        + (_WRITE_INSTRUCTIONS if write_tools is not None else "")
         + (f"\n{DEMO_NOTICE}" if demo else ""),
         lifespan=lifespan,
     )
@@ -1040,4 +1299,36 @@ def create_server(
         ),
         annotations=_READ_ONLY,
     )
+    if write_tools is not None:
+        server.add_tool(
+            write_tools.propose_write,
+            name="propose_write",
+            title="Propose a write",
+            description=(
+                "Check one INSERT, UPDATE or DELETE against the policy and show what it would "
+                "do (rows affected, a preview) without changing anything. Returns a change_id. "
+                "The data may change only after the person approves in apply_write."
+            ),
+            annotations=_WRITE,
+        )
+        server.add_tool(
+            write_tools.apply_write,
+            name="apply_write",
+            title="Apply a proposed write",
+            description=(
+                "Apply a change returned by propose_write. The data changes only after the "
+                "person approves; without approval nothing is changed."
+            ),
+            annotations=_WRITE,
+        )
+        server.add_tool(
+            write_tools.undo,
+            name="undo",
+            title="Undo an applied write",
+            description=(
+                "Restore the previous values of an applied UPDATE or DELETE. The data changes "
+                "only after the person approves."
+            ),
+            annotations=_WRITE,
+        )
     return server

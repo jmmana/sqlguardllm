@@ -141,6 +141,19 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="JSON with the values for row filters, or @file.json; set by you, never by the model",
     )
+    mcp.add_argument(
+        "--write-db",
+        default=None,
+        help="SQLAlchemy URL of a separate write credential; the write tools exist only when "
+        "the policy has writes and this is given (cannot be combined with --demo)",
+    )
+    mcp.add_argument(
+        "--ledger",
+        default=None,
+        type=Path,
+        help="path of the change ledger (default ~/.sqlguardllm/ledger.db when writes are "
+        "enabled; cannot be combined with --demo)",
+    )
     mcp.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     mcp.add_argument(
         "--timeout", type=float, default=30.0, help="seconds a query may run (default 30)"
@@ -356,6 +369,8 @@ def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
                 ("--policy", args.policy),
                 ("--role", args.role),
                 ("--context", args.context),
+                ("--write-db", args.write_db),
+                ("--ledger", args.ledger),
             )
             if value is not None
         ]
@@ -393,6 +408,9 @@ def _run_mcp(
     *,
     audit: AuditLog | None = None,
 ) -> int:
+    extra: dict[str, Any] = {}
+    if policy.writes is not None and args.write_db:
+        extra = {"write_database": args.write_db, "ledger_path": args.ledger}
     try:
         server = create_server(
             policy,
@@ -406,6 +424,7 @@ def _run_mcp(
             role=args.role,
             demo=args.demo,
             single_session=True,
+            **extra,
         )
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None

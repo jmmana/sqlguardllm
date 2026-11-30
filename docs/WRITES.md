@@ -36,6 +36,26 @@ result = Guard(policy).check_write(
 
 This release has the static layer: `WritePolicy`, `check_write()`, the violation codes and the JSON Schema. Not included yet (tracked in #170): the MCP tools `propose_write`, `apply_write` and `undo` with elicitation, the before-image ledger, the per-engine capture clauses (`OUTPUT deleted.*, inserted.*` on SQL Server with the `OUTPUT ... INTO @t` form for tables with triggers, `RETURNING OLD.*, NEW.*` on PostgreSQL 18, `SELECT ... FOR UPDATE` on earlier PostgreSQL and MySQL 8), engine tests and the undo demo.
 
+## MCP tools
+
+`create_server(policy, database, write_database=..., ledger_path=...)` and
+`sqlguardllm mcp --write-db URL [--ledger PATH]` register three tools, only when the policy has
+`writes` **and** a write database is given (use a credential separate from the read one; the
+same URL still works but logs a warning). With `writes` and no `--write-db`, no write tool
+exists and one warning is logged. The ledger defaults to `~/.sqlguardllm/ledger.db` (directory
+0700, file 0600) and is only created when writes are enabled.
+
+- `propose_write(sql)` returns `change_id`, `operation`, `table`, `rows_affected`, `max_rows`,
+  `preview_before`, `preview_after` and `approval`. Nothing changes. A refusal is a tool error
+  with the stable violation codes, never row values.
+- `apply_write(change_id)` with `approval: required` asks the person through MCP elicitation
+  (the message names the operation, table and row count, no values). Only an explicit accept
+  with `approve: true` applies it; decline, cancel, no context or a client without elicitation
+  support refuse and change nothing. With `approval: none` it applies directly.
+- `undo(change_id, force=False)` follows the same approval rule, then restores the row images.
+
+Each refusal, apply and undo goes through the audit sink with operation and table only.
+
 ## Runtime and ledger
 
 `WriteRuntime(guard, engine, ledger, context=None, ttl_seconds=900)` runs the checked writes:
