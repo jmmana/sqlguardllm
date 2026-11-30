@@ -22,12 +22,12 @@ The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks
 | --- | --- | --- | --- |
 | Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `0.5.0a8` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) |
 | Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted for review | [Open PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
-| Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Published with a public badge; tool inspection pending | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Release `0.5.0-alpha.8` published; four tools verified by runtime inspection | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Paid submission shown in the live form | [Submission form](https://mcp.so/submit) |
 | Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local stdio submission route unverified | [Platform announcement](https://smithery.ai/future) |
 | PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Submissions paused | [Directory](https://www.pulsemcp.com/servers) |
 | Additional directories | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Existing listing verified | [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm) |
-| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Ownership claim unverified | [Account access details](https://m8ven.ai/pricing) |
+| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Public profile indexed; ownership claim pending | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
 | OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted for review | [Open PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
 
 Check existing listings and current contribution rules before submitting. Record the submission and acceptance separately in the corresponding issue.
