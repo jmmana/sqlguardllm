@@ -9,6 +9,7 @@
     sqlguardllm serve --policy policy.yaml --port 8787
     sqlguardllm engine --stdio
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
+    sqlguardllm mcp --demo   # fictional sample database and built-in policy, nothing to set up
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
 
 Exit codes: 0 allowed, 1 rejected, 2 usage or policy error. ``test`` returns 1 when a case
@@ -23,12 +24,14 @@ import json
 import math
 import os
 import sys
-from collections.abc import Sequence
+import tempfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
 from sqlguardllm import __version__
 from sqlguardllm.audit import AuditLog
+from sqlguardllm.demo import DEMO_CONTEXT, DEMO_POLICY, build_demo_database
 from sqlguardllm.guard import Guard
 from sqlguardllm.lint import DEFAULT_MAX_ROWS_THRESHOLD, format_report, lint_file
 from sqlguardllm.messages import LANGUAGES
@@ -109,10 +112,18 @@ def _parser() -> argparse.ArgumentParser:
         "read-only database user.",
     )
     mcp.add_argument(
+        "--demo",
+        action="store_true",
+        help="try it with no database and no policy: serve a fictional sample database created "
+        "in a temporary directory, with a built-in policy (cannot be combined with --policy, "
+        "--role, --db or --context)",
+    )
+    mcp.add_argument(
         "--policy",
-        required=True,
+        default=None,
         type=Path,
-        help="policy file (.yaml or .json), or a policy-set file with --role",
+        help="policy file (.yaml or .json), or a policy-set file with --role (required "
+        "without --demo)",
     )
     mcp.add_argument(
         "--role", default=None, help="role to use from a policy-set file (base and roles)"
@@ -307,14 +318,50 @@ def _mcp(args: argparse.Namespace) -> int:
             'the MCP server needs the optional extra: pip install "sqlguardllm[mcp]" '
             f"(missing module {missing})"
         ) from exc
+    if args.demo:
+        conflicts = [
+            flag
+            for flag, value in (
+                ("--db", args.db),
+                ("--policy", args.policy),
+                ("--role", args.role),
+                ("--context", args.context),
+            )
+            if value is not None
+        ]
+        if conflicts:
+            raise _UsageError(f"--demo cannot be combined with {', '.join(conflicts)}")
+    elif args.policy is None:
+        raise _UsageError("the following arguments are required: --policy (or use --demo)")
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        raise _UsageError("--timeout must be a positive number of seconds")
+    if args.demo:
+        with tempfile.TemporaryDirectory(prefix="sqlguardllm-demo-") as directory:
+            print(f"sqlguardllm demo: fictional sample data in {directory}", file=sys.stderr)
+            return _run_mcp(
+                create_server,
+                args,
+                Policy.from_dict(DEMO_POLICY),
+                build_demo_database(directory),
+                dict(DEMO_CONTEXT),
+            )
     policy = _load_role(args.policy, args.role) if args.role else _load_policy(args.policy, None)
     context = _read_context(args.context)
     audit = _audit_log(args)
     url = args.db or os.environ.get("DATABASE_URL")
     if not url:
         raise _UsageError("no database: pass --db URL or set DATABASE_URL")
-    if not math.isfinite(args.timeout) or args.timeout <= 0:
-        raise _UsageError("--timeout must be a positive number of seconds")
+    return _run_mcp(create_server, args, policy, url, context, audit)
+
+
+def _run_mcp(
+    create_server: Callable[..., Any],
+    args: argparse.Namespace,
+    policy: Policy,
+    url: str,
+    context: dict[str, Any] | None,
+    audit: AuditLog | None = None,
+) -> int:
     try:
         server = create_server(
             policy,
@@ -324,8 +371,9 @@ def _mcp(args: argparse.Namespace) -> int:
             timeout=args.timeout,
             max_cost=args.max_cost,
             max_plan_rows=args.max_plan_rows,
-            audit=audit,
+            audit=audit if audit is not None else _audit_log(args),
             role=args.role,
+            demo=args.demo,
         )
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
