@@ -137,7 +137,12 @@ def test_a_table_with_an_enabled_trigger_works_on_sql_server(
     if name != "tsql":
         pytest.skip("SQL Server only")
     with engine.begin() as conn:
-        conn.execute(sa.text(f"CREATE TRIGGER trg_{TABLE} ON {TABLE} AFTER UPDATE AS SELECT 1"))
+        conn.execute(
+            sa.text(
+                f"CREATE TRIGGER trg_{TABLE} ON {TABLE} AFTER UPDATE AS "
+                "BEGIN SET NOCOUNT ON; DECLARE @n int = 1; END"
+            )
+        )
     try:
         original = rows(engine)
         proposal = runtime.propose(f"UPDATE {TABLE} SET status = 'x' WHERE id = 1")
