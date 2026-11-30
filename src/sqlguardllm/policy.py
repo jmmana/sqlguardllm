@@ -144,6 +144,11 @@ class Policy:
             Only the linter reads it: checking SQL ignores it.
         writes: A :class:`WritePolicy` (or its mapping) that enables ``Guard.check_write``.
             ``None`` (default) keeps every write rejected. ``Guard.check`` never allows writes.
+        procedures: Stored procedures a call may target, ``name`` → ``{"params": {...}}`` where
+            each parameter is a type string (``"nvarchar(50)"``, ``"int"``) or
+            ``{"bind": "{user.tenant_id}"}`` (set from the context, never by the model). A
+            listed procedure is trusted code: row filters don't apply inside it. ``None``
+            (default) rejects every ``EXEC``/``CALL``.
     """
 
     dialect: str
@@ -169,6 +174,7 @@ class Policy:
     sensitive_tables: Collection[str] = frozenset()
     on_tainted: TaintAction = "deny"
     writes: WritePolicy | Mapping[str, Any] | None = None
+    procedures: Mapping[str, Mapping[str, Any]] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -267,7 +273,47 @@ class Policy:
             object.__setattr__(self, "writes", WritePolicy(**dict(self.writes)))
         if self.writes is not None and not isinstance(self.writes, WritePolicy):
             raise PolicyError("writes must be a WritePolicy, a mapping or None")
+        self._check_procedures()
         self._check_lint_suppress()
+
+    def _check_procedures(self) -> None:
+        if self.procedures is None:
+            return
+        if not isinstance(self.procedures, Mapping) or not self.procedures:
+            raise PolicyError("procedures must map procedure names to their definition")
+        frozen: dict[str, Mapping[str, Any]] = {}
+        for name, spec in self.procedures.items():
+            if not isinstance(name, str) or not name.strip():
+                raise PolicyError("procedures keys must be non-empty procedure names")
+            if not isinstance(spec, Mapping):
+                raise PolicyError(f"procedures[{name!r}] must be a mapping with params")
+            unknown = sorted(set(spec) - {"params"})
+            if unknown:
+                raise PolicyError(f"unknown keys in procedures[{name!r}]: {unknown}")
+            params = spec.get("params", {})
+            if not isinstance(params, Mapping):
+                raise PolicyError(f"procedures[{name!r}].params must be a mapping")
+            clean: dict[str, Any] = {}
+            for pname, ptype in params.items():
+                if not isinstance(pname, str) or not pname.strip():
+                    raise PolicyError(f"procedures[{name!r}] has an empty parameter name")
+                if isinstance(ptype, str):
+                    if not ptype.strip():
+                        raise PolicyError(f"procedures[{name!r}].params[{pname!r}] needs a type")
+                    clean[pname] = ptype
+                elif isinstance(ptype, Mapping):
+                    if set(ptype) != {"bind"} or not isinstance(ptype["bind"], str):
+                        raise PolicyError(
+                            f"procedures[{name!r}].params[{pname!r}] must be a type string "
+                            'or {"bind": "{context.path}"}'
+                        )
+                    clean[pname] = {"bind": ptype["bind"]}
+                else:
+                    raise PolicyError(
+                        f"procedures[{name!r}].params[{pname!r}] must be a type string or a bind"
+                    )
+            frozen[name] = MappingProxyType({"params": MappingProxyType(clean)})
+        object.__setattr__(self, "procedures", MappingProxyType(frozen))
 
     def _check_lint_suppress(self) -> None:
         from sqlguardllm.lint import LINT_CODES  # noqa: PLC0415 - lint imports this module

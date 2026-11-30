@@ -39,6 +39,11 @@ from sqlguardllm.rules.complexity import check_complexity
 from sqlguardllm.rules.functions import check_functions
 from sqlguardllm.rules.limit import apply_limit, current_limit
 from sqlguardllm.rules.masking import HASH_TEMPLATES, MaskPlan, apply_masks, plan_masks
+from sqlguardllm.rules.procedures import (
+    check_procedure_statement,
+    compile_procedures,
+    is_procedure_statement,
+)
 from sqlguardllm.rules.required_filters import check_required_filters
 from sqlguardllm.rules.row_filters import apply_filters, compile_filter
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources
@@ -173,6 +178,12 @@ def _compile(policy: Policy, language: str) -> Compiled:
             approval=write_policy.approval,
         )
 
+    compiled_procedures = (
+        compile_procedures(policy.procedures, dialect_name)
+        if policy.procedures is not None
+        else None
+    )
+
     base = (
         policy.denied_functions
         if policy.denied_functions is not None
@@ -206,6 +217,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         untrusted={table: frozenset(columns) for table, columns in untrusted.items()},
         sensitive=sensitive,
         writes=compiled_writes,
+        procedures=compiled_procedures,
     )
 
 
@@ -266,6 +278,7 @@ class Guard:
         audit = self._audit
         started = time.perf_counter() if audit is not None else 0.0
         state = self._analyze(sql)
+        self._call_procedure(state, context)
         self._rewrite(state, context)
         result = self._result(state)
         if audit is None:
@@ -356,6 +369,7 @@ class Guard:
             context: Values for row-filter placeholders, as in :meth:`check`.
         """
         state = self._analyze(sql)
+        self._call_procedure(state, context)
         # Read the columns before the rewrite replaces filtered tables with derived tables.
         reads = read_columns(state.scopes, state.refs, self._compiled)
         masked, groups = protections(reads, state.refs, self._compiled)
@@ -416,6 +430,19 @@ class Guard:
             cast(exp.Expression, statement) for statement in parsed if statement is not None
         ]
 
+        if (
+            compiled.procedures is not None
+            and len(statements) == 1
+            and (
+                isinstance(statements[0], (exp.Execute, exp.ExecuteSql))
+                or (
+                    isinstance(statements[0], exp.Command)
+                    and str(statements[0].this).upper() == "CALL"
+                )
+            )
+        ):
+            return _State([], root=statements[0])
+
         root, violations = check_statements(statements, lang)
         if root is None:
             return _State(violations)
@@ -437,6 +464,36 @@ class Guard:
         return _State(
             problems, root=root, scopes=scopes, refs=refs, masks=masks, aggregates=aggregates
         )
+
+    def _call_procedure(self, state: _State, context: Mapping[str, Any] | None) -> None:
+        """Validate a procedure call (``EXEC``/``CALL``) held in ``state.root`` and finish it."""
+        root = state.root
+        compiled = self._compiled
+        if (
+            state.violations
+            or root is None
+            or compiled.procedures is None
+            or not is_procedure_statement(root)
+        ):
+            return
+        handled = check_procedure_statement(
+            root,
+            compiled.procedures,
+            compiled.default_schema,
+            context if context is not None else {},
+            compiled.language,
+            compiled.dialect_name,
+        )
+        if handled is None:
+            return
+        sql, problems = handled
+        state.root = None
+        if problems or sql is None:
+            state.violations = problems or [
+                violation(ViolationCode.PROCEDURE_NOT_ALLOWED, "", compiled.language)
+            ]
+            return
+        state.sql = sql
 
     def _rewrite(self, state: _State, context: Mapping[str, Any] | None) -> None:
         """Steps 7-9, only for a query without violations: masks, row filters, limit, generate."""
