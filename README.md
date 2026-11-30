@@ -318,6 +318,8 @@ Install steps for each language are in [Install](#install). The Node.js and .NET
 
 **[Open the playground](https://jmmana.github.io/sqlguardllm/playground/)**: it runs sqlguardllm **entirely in your browser** with Pyodide and a demo SQLite database. Pick a role, type the nastiest SQL you can think of, and watch it get blocked or rewritten. No server, no sign-up; share any attempt with a link. Source in [`playground/`](playground/).
 
+**[Take the challenge: break the firewall](https://jmmana.github.io/sqlguardllm/playground/challenge/)**: four levels. Beat two home-made guards, then try to get past sqlguardllm. A verified bypass is reported privately and credited in the [hall of fame](docs/HALL_OF_FAME.md) after the fix.
+
 ## Roadmap
 
 | Milestone | Scope |

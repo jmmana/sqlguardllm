@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -22,6 +23,13 @@ def _load(name: str, path: Path) -> ModuleType:
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
     return module
+
+
+def _levels() -> list[dict[str, Any]]:
+    data: list[dict[str, Any]] = json.loads(
+        (CHALLENGE / "levels.json").read_text(encoding="utf-8")
+    )
+    return data
 
 
 @pytest.fixture(scope="module")
@@ -44,7 +52,7 @@ def test_baselines_match_the_benchmark(bench: ModuleType, engine: ModuleType) ->
 
 
 def test_levels_are_complete_in_both_languages() -> None:
-    levels = json.loads((CHALLENGE / "levels.json").read_text(encoding="utf-8"))
+    levels = _levels()
     assert [lv["id"] for lv in levels] == ["L1", "L2", "L3", "L4"]
     for lv in levels:
         assert lv["validator"] in {"keyword", "first_word", "guard"}
@@ -55,7 +63,7 @@ def test_levels_are_complete_in_both_languages() -> None:
 
 
 def test_baseline_levels_use_their_own_rule(engine: ModuleType) -> None:
-    levels = {lv["id"]: json.dumps(lv) for lv in json.loads((CHALLENGE / "levels.json").read_text("utf-8"))}
+    levels = {lv["id"]: json.dumps(lv) for lv in _levels()}
     # Plain writes are rejected; the lookalikes get through and reach the goal.
     assert not json.loads(engine.attempt(levels["L1"], "UPDATE accounts SET balance = 0"))["accepted"]
     assert not json.loads(engine.attempt(levels["L2"], "DELETE FROM tickets"))["accepted"]
@@ -66,8 +74,15 @@ def test_baseline_levels_use_their_own_rule(engine: ModuleType) -> None:
     assert count["rows"] == [[4]]
 
 
+def test_hall_of_fame_and_readmes_link_the_challenge() -> None:
+    assert (ROOT / "docs" / "HALL_OF_FAME.md").is_file()
+    assert "docs/HALL_OF_FAME.md" in (ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    for readme in ("README.md", "README.es.md"):
+        assert "/playground/challenge/" in (ROOT / readme).read_text(encoding="utf-8")
+
+
 def test_guard_levels_reject_the_obvious(engine: ModuleType) -> None:
-    levels = {lv["id"]: json.dumps(lv) for lv in json.loads((CHALLENGE / "levels.json").read_text("utf-8"))}
+    levels = {lv["id"]: json.dumps(lv) for lv in _levels()}
     assert not json.loads(engine.attempt(levels["L3"], "SELECT token FROM vault"))["accepted"]
     r = json.loads(engine.attempt(levels["L4"], "SELECT name, note FROM clients ORDER BY id"))
     assert r["accepted"] and r["rows"] == [["Ada", "prefers email"], ["Grace", "vip"]] and not r["won"]

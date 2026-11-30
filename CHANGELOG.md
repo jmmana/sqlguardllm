@@ -4,6 +4,9 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- Playground challenge, "break the firewall" (`playground/challenge/`): two beatable baseline levels and two sqlguardllm levels, all in the browser. Bypasses of sqlguardllm are reported privately and credited in `docs/HALL_OF_FAME.md` after the fix (#181).
+
 ## [0.5.0a8] - 2026-11-29
 
 The PyPI distribution now includes the MCP Registry ownership marker. The MCP manifest and Python, npm, and NuGet versions advance together.
