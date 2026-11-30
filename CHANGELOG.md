@@ -4,6 +4,9 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+### Added
+- `sqlguardllm proxy`: guards an existing database MCP server (dbhub, Postgres MCP Pro, SQL Server…) over stdio. Mapped SQL tools go through `Guard.check()` and receive the rewritten SQL; tools that are neither mapped nor in `passthrough` are hidden and refused. Docs in `docs/PROXY.md` (EN/ES), maps in `examples/proxy/` (#172).
+
 ## [0.5.0a8] - 2026-11-29
 
 The PyPI distribution now includes the MCP Registry ownership marker. The MCP manifest and Python, npm, and NuGet versions advance together.
