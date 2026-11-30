@@ -33,6 +33,8 @@ The policy, `--role`, `--context`, `--language`, `--audit-log` and `--audit-sql`
 
 ## Security notes
 
+- **`passthrough` tools return metadata the policy does not filter.** Schema-discovery tools (`search_objects`, `list_schemas`, `get_object_details`...) show every table and column the upstream credential can see, including tables and columns your policy hides. SQL against them is still refused, but names and types leak. Leave them out of `passthrough` unless the upstream credential can see only what the model may see.
+- With `strict: true` in the map (or `Proxy(..., strict=True)`), the proxy refuses to start when a `passthrough` tool has a string input named like SQL (`sql`, `query`, `statement`, `command`, `script`). Without it, it logs a warning.
 - **`passthrough` tools must not accept SQL.** The proxy cannot check that. A tool that takes SQL, a query name or any free-form command and sits in `passthrough` bypasses the guard. When unsure, leave it out. Some servers have a second SQL-taking tool (an `explain_query`, for example): map it in `sql_tools`.
 - **Only one SQL argument is guarded**, the one in `sql_arg`. Other arguments are forwarded as they are.
 - **The client must not reach the upstream directly.** Don't register the upstream server in the client as well.

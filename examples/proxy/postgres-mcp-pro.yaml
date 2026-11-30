@@ -7,4 +7,6 @@ dialect: postgres
 sql_tools:
   execute_sql: {sql_arg: sql}
   explain_query: {sql_arg: sql}
+# Metadata tools are unfiltered: they show tables and columns your policy hides. Remove them if the
+# upstream credential sees more than the model may.
 passthrough: [list_schemas, list_objects, get_object_details]

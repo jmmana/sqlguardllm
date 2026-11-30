@@ -7,4 +7,6 @@
 dialect: tsql
 sql_tools:
   execute_query: {sql_arg: query}
+# Metadata tools are unfiltered: they show tables and columns your policy hides. Remove them if the
+# upstream credential sees more than the model may.
 passthrough: []
