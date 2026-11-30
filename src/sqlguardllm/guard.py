@@ -42,8 +42,8 @@ from sqlguardllm.rules.masking import HASH_TEMPLATES, MaskPlan, apply_masks, pla
 from sqlguardllm.rules.required_filters import check_required_filters
 from sqlguardllm.rules.row_filters import apply_filters, compile_filter
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources
-from sqlguardllm.rules.writes import check_write_statement
 from sqlguardllm.rules.statement import check_statements
+from sqlguardllm.rules.writes import check_write_statement
 
 R = TypeVar("R")
 

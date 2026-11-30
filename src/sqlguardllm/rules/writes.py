@@ -156,15 +156,20 @@ def check_write_statement(
     name = table_name(target, dialect)
     entry = find(writes.tables.keys(), name, compiled.default_schema)
     rules: WriteRules | None = writes.tables[entry] if entry is not None else None
-    permitted = rules is not None and {
-        "insert": rules.insert,
-        "update": bool(rules.update),
-        "delete": rules.delete,
-    }[operation]
+    permitted = (
+        rules is not None
+        and {
+            "insert": rules.insert,
+            "update": bool(rules.update),
+            "delete": rules.delete,
+        }[operation]
+    )
     if rules is None or not permitted:
         return reject([not_allowed(f"{label} on {name}")], operation, name)
     if compiled.tables is not None and find(compiled.tables, name, compiled.default_schema) is None:
-        return reject([violation(ViolationCode.TABLE_NOT_ALLOWED, str(name), lang)], operation, name)
+        return reject(
+            [violation(ViolationCode.TABLE_NOT_ALLOWED, str(name), lang)], operation, name
+        )
 
     qualifiers = {name.name}
     if target.alias:
@@ -181,28 +186,28 @@ def check_write_statement(
     def hidden(column: str) -> Violation:
         return violation(ViolationCode.HIDDEN_COLUMN, f"{name}.{column}", lang)
 
-    for column in root.find_all(exp.Column):
+    for ref in root.find_all(exp.Column):
         if (
-            not isinstance(column.this, exp.Identifier)
-            or column.args.get("db")
-            or column.args.get("catalog")
-            or (column.table and norm(column.args["table"], dialect) not in qualifiers)
+            not isinstance(ref.this, exp.Identifier)
+            or ref.args.get("db")
+            or ref.args.get("catalog")
+            or (ref.table and norm(ref.args["table"], dialect) not in qualifiers)
         ):
-            problems.append(not_allowed(f"the column {column.sql()[:60]} is not in {name}"))
+            problems.append(not_allowed(f"the ref {ref.sql()[:60]} is not in {name}"))
         elif operation == "insert":
             problems.append(not_allowed("INSERT values can't reference columns"))
-        elif protected(norm(column.this, dialect)):
-            problems.append(hidden(norm(column.this, dialect)))
+        elif protected(norm(ref.this, dialect)):
+            problems.append(hidden(norm(ref.this, dialect)))
 
     insert_names: list[str] = []
     rows: list[exp.Expression] = []
     if operation == "update":
         for assignment in root.expressions:
-            column = assignment.this if isinstance(assignment, exp.EQ) else None
-            if not isinstance(column, exp.Column) or not isinstance(column.this, exp.Identifier):
+            target = assignment.this if isinstance(assignment, exp.EQ) else None
+            if not isinstance(target, exp.Column) or not isinstance(target.this, exp.Identifier):
                 problems.append(not_allowed("UPDATE with an unsupported SET"))
-            elif norm(column.this, dialect) not in rules.update:
-                detail = f"{name}.{norm(column.this, dialect)}"
+            elif norm(target.this, dialect) not in rules.update:
+                detail = f"{name}.{norm(target.this, dialect)}"
                 problems.append(violation(ViolationCode.WRITE_COLUMN_NOT_ALLOWED, detail, lang))
     elif operation == "insert" and isinstance(schema, exp.Schema):
         for identifier in schema.expressions:
@@ -215,8 +220,7 @@ def check_write_statement(
         values = root.args.get("expression")
         rows = list(values.expressions) if isinstance(values, exp.Values) else []
         if not rows or not all(
-            isinstance(row, exp.Tuple) and len(row.expressions) == len(insert_names)
-            for row in rows
+            isinstance(row, exp.Tuple) and len(row.expressions) == len(insert_names) for row in rows
         ):
             problems.append(not_allowed("INSERT supports only VALUES rows that match its columns"))
         elif len(rows) > writes.max_rows:
@@ -240,17 +244,17 @@ def check_write_statement(
                 detail = f"the row filter for {name} can't be enforced on INSERT"
                 return reject([not_allowed(detail)], operation, name)
             wrong: list[Violation] = []
-            for column, identifier, value in pairs:
+            for key_name, identifier, value in pairs:
                 expected = value.sql(dialect=compiled.dialect_name)
-                if column in insert_names:
-                    index = insert_names.index(column)
+                if key_name in insert_names:
+                    index = insert_names.index(key_name)
                     if any(
                         row.expressions[index].sql(dialect=compiled.dialect_name) != expected
                         for row in rows
                     ):
-                        wrong.append(not_allowed(f"{name}.{column} must match the row filter"))
+                        wrong.append(not_allowed(f"{name}.{key_name} must match the row filter"))
                 else:
-                    insert_names.append(column)
+                    insert_names.append(key_name)
                     schema.set("expressions", [*schema.expressions, identifier.copy()])
                     for row in rows:
                         row.set("expressions", [*row.expressions, value.copy()])

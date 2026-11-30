@@ -45,7 +45,8 @@ class TableWrites:
     delete: bool = False
 
     def __post_init__(self) -> None:
-        update = self.update if self.update is not False else frozenset()
+        raw_update: Any = self.update
+        update = frozenset() if raw_update is False else raw_update
         object.__setattr__(self, "update", _frozen(update, "update") or frozenset())
         for name in ("insert", "delete"):
             if not isinstance(getattr(self, name), bool):
@@ -81,10 +82,12 @@ class WritePolicy:
                 unknown = sorted(set(rules) - {"update", "insert", "delete"})
                 if unknown:
                     raise PolicyError(f"unknown keys in writes.tables[{name!r}]: {unknown}")
-                rules = TableWrites(**dict(rules))
-            if not isinstance(rules, TableWrites):
+                table_rules: Any = TableWrites(**dict(rules))
+            else:
+                table_rules = rules
+            if not isinstance(table_rules, TableWrites):
                 raise PolicyError(f"writes.tables[{name!r}] must be a mapping or TableWrites")
-            tables[name] = rules
+            tables[name] = table_rules
         object.__setattr__(self, "tables", MappingProxyType(tables))
         if (
             isinstance(self.max_rows, bool)
