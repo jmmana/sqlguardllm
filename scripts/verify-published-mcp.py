@@ -1,4 +1,5 @@
 """Exercise the installed PyPI package over stdio with the synthetic SQLite demo."""
+
 import asyncio
 import json
 import os
@@ -28,8 +29,13 @@ async def smoke(expected_version: str) -> None:
         server = StdioServerParameters(
             command=command,
             args=[
-                "mcp", "--policy", str(FIXTURE / "roles.yaml"), "--role", "manager",
-                "--context", "@" + str(FIXTURE / "context.json"),
+                "mcp",
+                "--policy",
+                str(FIXTURE / "roles.yaml"),
+                "--role",
+                "manager",
+                "--context",
+                "@" + str(FIXTURE / "context.json"),
             ],
             env={**os.environ, "DATABASE_URL": f"sqlite:///{database.as_uri()}?mode=ro&uri=true"},
         )
