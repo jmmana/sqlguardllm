@@ -280,6 +280,41 @@
             }
           },
           "description": "Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. null keeps every write rejected."
+        },
+        "procedures": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Stored procedures a call may target. Each key is a procedure name; params maps a parameter name to a SQL type (int, float, bool, date, varchar(n)...) or {bind: \"{user.x}\"} to inject a value from the context. Without it every EXEC and CALL is rejected.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "bind"
+                      ],
+                      "properties": {
+                        "bind": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -423,6 +458,41 @@
                 "minLength": 1
               },
               "description": "Added to the inherited sensitive_tables."
+            },
+            "procedures": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "Added to the inherited procedures.",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "bind"
+                          ],
+                          "properties": {
+                            "bind": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
             }
           },
           "description": "Joined to inherited lists, merged into inherited mappings."
@@ -673,6 +743,41 @@
             }
           },
           "description": "Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. null keeps every write rejected."
+        },
+        "procedures": {
+          "type": "object",
+          "minProperties": 1,
+          "description": "Stored procedures a call may target. Each key is a procedure name; params maps a parameter name to a SQL type (int, float, bool, date, varchar(n)...) or {bind: \"{user.x}\"} to inject a value from the context. Without it every EXEC and CALL is rejected.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "params": {
+                "type": "object",
+                "additionalProperties": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "bind"
+                      ],
+                      "properties": {
+                        "bind": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
         }
       }
     }

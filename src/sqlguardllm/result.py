@@ -29,6 +29,8 @@ class ViolationCode(str, Enum):
     WRITE_COLUMN_NOT_ALLOWED = "write_column_not_allowed"
     MISSING_WHERE = "missing_where"
     TOO_MANY_ROWS = "too_many_rows"
+    PROCEDURE_NOT_ALLOWED = "procedure_not_allowed"
+    PROCEDURE_PARAM_INVALID = "procedure_param_invalid"
 
 
 @dataclass(frozen=True)

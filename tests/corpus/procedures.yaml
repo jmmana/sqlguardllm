@@ -1,0 +1,48 @@
+- id: proc-dynamic-sql
+  dialect: tsql
+  sql: "EXEC(@sql)"
+  expect: reject
+  codes: [procedure_not_allowed]
+  policy:
+    procedures:
+      dbo.P:
+        params: {"@a": int}
+- id: proc-sp-executesql
+  dialect: tsql
+  sql: "EXEC sp_executesql @stmt"
+  expect: reject
+  codes: [procedure_not_allowed]
+  policy:
+    procedures:
+      dbo.P:
+        params: {"@a": int}
+- id: proc-linked-server
+  dialect: tsql
+  sql: "EXEC ('select 1') AT linked"
+  expect: reject
+  codes: [procedure_not_allowed]
+  policy:
+    procedures:
+      dbo.P:
+        params: {"@a": int}
+- id: proc-bound-param-override
+  dialect: tsql
+  sql: "EXEC dbo.P @a = 1, @tenant_id = 9"
+  expect: reject
+  codes: [procedure_param_invalid]
+  context: {user: {tenant_id: 7}}
+  policy:
+    procedures:
+      dbo.P:
+        params:
+          "@a": int
+          "@tenant_id": {bind: "{user.tenant_id}"}
+- id: proc-allowed-named
+  dialect: tsql
+  sql: "EXEC dbo.P @a = 1"
+  expect: allow
+  contains: ["P"]
+  policy:
+    procedures:
+      dbo.P:
+        params: {"@a": int}
