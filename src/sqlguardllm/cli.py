@@ -399,9 +399,7 @@ def _proxy(
         server = StdioUpstream(upstream)
     except OSError as exc:
         raise _UsageError(f"cannot start the upstream server: {exc.strerror or 'error'}") from None
-    proxy = Proxy(
-        guard, tool_map, server, context, log=lambda message: print(message, file=stderr)
-    )
+    proxy = Proxy(guard, tool_map, server, context, log=lambda message: print(message, file=stderr))
     return proxy.serve(stdin, stdout)
 
 
