@@ -14,9 +14,16 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from sqlguardllm import Guard, Policy
-from sqlguardllm.mcp_server import create_server
+from sqlguardllm.mcp_server import create_server as _create_server
 from sqlguardllm.messages import violation
 from sqlguardllm.result import PolicyError, ViolationCode
+
+
+def create_server(*args: Any, **kwargs: Any) -> MCPServer[Any]:
+    """These tests model a stdio process: one session, unless a resolver is given."""
+    kwargs.setdefault("single_session", True)
+    return _create_server(*args, **kwargs)
+
 
 SCHEMA = """
 CREATE TABLE tickets (id INTEGER PRIMARY KEY, subject TEXT, body TEXT);

@@ -261,10 +261,18 @@ class _Tools:
         max_plan_rows: float | None = None,
         estimator: Estimator | None = None,
         session_id: Callable[[], str | None] | None = None,
+        single_session: bool = False,
     ) -> None:
-        # Taint per session: sources by session id. One stdio process is one session; a server
-        # that serves several sessions passes a resolver, and None means the session is unknown.
-        self._session_id = session_id or (lambda: _STDIO_SESSION)
+        # Taint per session: sources by session id. Only a stdio process is known to be one
+        # session (single_session); otherwise, without a resolver, the session is unknown (None)
+        # and counts as tainted.
+        self._session_id: Callable[[], str | None]
+        if session_id is not None:
+            self._session_id = session_id
+        elif single_session:
+            self._session_id = lambda: _STDIO_SESSION
+        else:
+            self._session_id = lambda: None
         self._tainted: dict[str, set[str]] = {}
         self._taint_lock = threading.Lock()
         self.max_cost = max_cost
@@ -300,7 +308,7 @@ class _Tools:
         with self._taint_lock:
             return set(self._tainted.get(key, ()))
 
-    def _taint_refusal(self, explanation: Explanation) -> Violation | None:
+    def _taint_refusal(self, explanation: Explanation, sql: str | None = None) -> Violation | None:
         """The ``tainted_session`` violation when the query must be refused, else None.
 
         Refused: a sensitive table in a tainted or unknown session, and a query that reads an
@@ -309,7 +317,7 @@ class _Tools:
         sensitive = touches_sensitive(explanation, self.compiled)
         if not sensitive:
             return None
-        reading = reads_untrusted(explanation, self.compiled)
+        reading = reads_untrusted(explanation, self.compiled, sql)
         previous = self._taint_sources()
         tables = ", ".join(sorted(sensitive))
         if previous is None:
@@ -536,13 +544,13 @@ class _Tools:
         if self._taint_enabled:
             # Only reports: explaining never changes the session's taint.
             sources = self._taint_sources()
-            refusal = self._taint_refusal(explanation)
+            refusal = self._taint_refusal(explanation, sql)
             if refusal is not None:
                 violations.append(refusal)
                 allowed = False
             extra["tainted"] = sources is None or bool(sources)
             extra["taint_sources"] = sorted(sources or ())
-            extra["reads_untrusted"] = sorted(reads_untrusted(explanation, self.compiled))
+            extra["reads_untrusted"] = sorted(reads_untrusted(explanation, self.compiled, sql))
         return {
             **extra,
             "ok": allowed,
@@ -637,10 +645,10 @@ class _Tools:
         reading: frozenset[str] = frozenset()
         if self._taint_enabled:
             explanation = self.guard.explain(sql, self._context)
-            refusal = self._taint_refusal(explanation)
+            refusal = self._taint_refusal(explanation, sql)
             if refusal is not None:
                 raise ToolError(_violation_text([refusal]))
-            reading = reads_untrusted(explanation, self.compiled)
+            reading = reads_untrusted(explanation, self.compiled, sql)
 
         try:
             conn = self.engine.connect()
@@ -718,6 +726,7 @@ def create_server(
     role: str | None = None,
     demo: bool = False,
     session_id: Callable[[], str | None] | None = None,
+    single_session: bool = False,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
 
@@ -738,9 +747,12 @@ def create_server(
         demo: Say in the instructions and tool descriptions that the data is fictional
             (used by ``sqlguardllm mcp --demo``).
         session_id: Returns the id of the MCP session making the current call, for taint
-            tracking (``untrusted_columns``). The default is one session per process, which is
-            what stdio is. Return ``None`` when the session can't be told: it is then treated
-            as tainted.
+            tracking (``untrusted_columns``). Return ``None`` when the session can't be told:
+            it is then treated as tainted. HTTP embedders (any transport serving several
+            sessions) must pass a server-assigned session id here; never a constant.
+        single_session: The server is a single-session process (stdio). Only then, and only when
+            no ``session_id`` is given, is every call one session (``"stdio"``). By default the
+            session is unknown and counts as tainted (fail closed).
 
     Raises:
         PolicyError: If the policy is invalid.
@@ -787,6 +799,7 @@ def create_server(
         max_plan_rows=None if max_plan_rows is None else float(max_plan_rows),
         estimator=estimator,
         session_id=session_id,
+        single_session=single_session,
     )
 
     @asynccontextmanager
