@@ -14,14 +14,21 @@ from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
-from sqlguardllm._compiled import Compiled, RowFilter
+from sqlguardllm._compiled import Compiled, CompiledWrites, RowFilter, WriteRules
 from sqlguardllm._names import TableName, find, norm, parse_column_entry, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.explain import Explanation, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
-from sqlguardllm.policy import Policy
-from sqlguardllm.result import CheckResult, GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.policy import Policy, TableWrites, WritePolicy
+from sqlguardllm.result import (
+    CheckResult,
+    GuardViolation,
+    PolicyError,
+    Violation,
+    ViolationCode,
+    WriteCheckResult,
+)
 from sqlguardllm.rules.aggregate_only import (
     AggregatePlan,
     apply_aggregate_only,
@@ -35,6 +42,7 @@ from sqlguardllm.rules.masking import HASH_TEMPLATES, MaskPlan, apply_masks, pla
 from sqlguardllm.rules.required_filters import check_required_filters
 from sqlguardllm.rules.row_filters import apply_filters, compile_filter
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources
+from sqlguardllm.rules.writes import check_write_statement
 from sqlguardllm.rules.statement import check_statements
 
 R = TypeVar("R")
@@ -128,6 +136,27 @@ def _compile(policy: Policy, language: str) -> Compiled:
                 f"a table can't be both sensitive and hold untrusted columns: {str(table)!r}"
             )
 
+    compiled_writes: CompiledWrites | None = None
+    write_policy = policy.writes
+    if isinstance(write_policy, WritePolicy):
+        write_tables: dict[TableName, WriteRules] = {}
+        for key, rules in sorted(write_policy.tables.items()):
+            table = parse_table_entry(key, dialect, dialect_name)
+            if tables is not None and find(tables, table, default_schema) is None:
+                raise PolicyError(f"writes for {key!r}, which is not in the allowed tables")
+            assert isinstance(rules, TableWrites)  # normalized by WritePolicy
+            write_tables[table] = WriteRules(
+                update=frozenset(norm(column, dialect) for column in rules.update),
+                insert=rules.insert,
+                delete=rules.delete,
+            )
+        compiled_writes = CompiledWrites(
+            tables=write_tables,
+            max_rows=write_policy.max_rows,
+            require_where=write_policy.require_where,
+            approval=write_policy.approval,
+        )
+
     base = (
         policy.denied_functions
         if policy.denied_functions is not None
@@ -160,6 +189,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         schema=schema,
         untrusted={table: frozenset(columns) for table, columns in untrusted.items()},
         sensitive=sensitive,
+        writes=compiled_writes,
     )
 
 
@@ -243,6 +273,25 @@ class Guard:
                 violations=(violation(ViolationCode.AUDIT_FAILURE, "", self._compiled.language),),
             )
         return result
+
+    def check_write(self, sql: str, context: Mapping[str, Any] | None = None) -> WriteCheckResult:
+        """Validate a single-table ``INSERT``, ``UPDATE`` or ``DELETE`` against ``policy.writes``.
+
+        Static only: nothing runs. Without ``writes`` in the policy every write is rejected
+        (``write_not_allowed``). On success ``sql`` has the row filters ANDed into the
+        ``WHERE`` (or enforced on the ``INSERT`` values). The row count is only known by
+        running the write, so ``too_many_rows`` here covers only the rows an ``INSERT`` lists.
+        ``check()`` is unchanged and still rejects every write.
+
+        Args:
+            sql: The SQL written by the model, agent or user.
+            context: Values for row-filter placeholders, as in :meth:`check`.
+        """
+        if not isinstance(sql, str):
+            raise TypeError("sql must be a string")
+        return check_write_statement(
+            sql, self._compiled, context if context is not None else {}, pretty=self._pretty
+        )
 
     def explain(self, sql: str, context: Mapping[str, Any] | None = None) -> Explanation:
         """Describe what ``sql`` reads and what the guard does to it, allowed or not.

@@ -65,7 +65,7 @@ class WritePolicy:
             writes without asking; it weakens the human check, so it is never the default.
     """
 
-    tables: Mapping[str, TableWrites]
+    tables: Mapping[str, TableWrites | Mapping[str, Any]]
     max_rows: int = 50
     require_where: bool = True
     approval: Literal["required", "none"] = "required"
@@ -165,6 +165,7 @@ class Policy:
     untrusted_columns: Collection[str] = frozenset()
     sensitive_tables: Collection[str] = frozenset()
     on_tainted: TaintAction = "deny"
+    writes: WritePolicy | Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -256,6 +257,13 @@ class Policy:
             raise PolicyError('on_tainted: "approve" is not supported yet; use "deny"')
         if self.on_tainted != "deny":
             raise PolicyError('on_tainted must be "deny"')
+        if isinstance(self.writes, Mapping):
+            unknown = sorted(set(self.writes) - {f.name for f in fields(WritePolicy)})
+            if unknown:
+                raise PolicyError(f"unknown writes keys: {', '.join(unknown)}")
+            object.__setattr__(self, "writes", WritePolicy(**dict(self.writes)))
+        if self.writes is not None and not isinstance(self.writes, WritePolicy):
+            raise PolicyError("writes must be a WritePolicy, a mapping or None")
         self._check_lint_suppress()
 
     def _check_lint_suppress(self) -> None:
