@@ -81,3 +81,21 @@ The ledger (`Ledger(path, retention_days=30)`, SQLite, file mode 0600) holds ful
 ### Ledger
 
 The ledger (`Ledger(path, retention_days=30)`, SQLite) stores the SQL and the before/after images of every change. These are real row values: the file is created with mode 0600 (its folder 0700), nothing is logged, and you should restrict backups, set a retention and run `purge()` (older than the retention) or `purge_all()`.
+
+### Concurrency on SQLite
+
+On SQLite the snapshot and the write are **not** under a row lock: SQLite has no row locks, and `apply` does not pretend otherwise. The protection there is the checks inside the apply transaction: the number of affected rows must equal the proposed count (and stay within `max_rows`), and the set of primary keys captured at apply time must equal the set captured at proposal time. On PostgreSQL, MySQL and SQL Server the snapshot additionally uses `FOR UPDATE` / `UPDLOCK, ROWLOCK`.
+
+### What the ledger contains
+
+`DELETE` snapshots hold **every column** of the deleted rows, hidden ones included, because the row can only be restored whole. The ledger is therefore as sensitive as the table itself: protect, back up, retain and purge it accordingly. `UPDATE` snapshots only hold the updatable columns and the primary key.
+
+### Ledger signatures and key
+
+Every ledger record is signed with HMAC-SHA256 over a canonical JSON of its security-relevant fields (`change_id`, operation, table, original SQL, rewritten SQL, key columns, before and after images, owner and status). The signature is verified in `Ledger.get` before any use; a record edited by hand (in the SQLite file) is refused with `write_not_allowed` ("ledger record was modified"), and so are unsigned records from older ledgers. Each legitimate status or image update re-signs the record.
+
+The key is 32 random bytes in `<ledger path>.key`, created with `O_EXCL|O_NOFOLLOW` and mode 0600 (an existing key file must be a regular, private, 32-byte file). Alternatively set the environment variable `SQLGUARD_LEDGER_KEY` to the key as 64 hex characters: it takes precedence and no key file is written. Keep the key apart from the ledger file in backups; whoever holds both can forge records.
+
+### Owner and undo rules
+
+The owner is always compared: a record created with an owner can only be applied or undone with that same owner, and a record created without an owner only without one. Undo of an `UPDATE` whose images contain nothing but the primary key is refused (`write_not_allowed`) instead of silently doing nothing.

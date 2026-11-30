@@ -29,25 +29,12 @@ from sqlguardllm.ledger import (
     ChangeRecord,
     Ledger,
 )
-from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.result import ViolationCode
+from sqlguardllm.write_errors import WriteRefused, refuse
 
-_MESSAGES = {
-    ViolationCode.TOO_MANY_ROWS: "the write would change more rows than allowed",
-    ViolationCode.WRITE_NOT_ALLOWED: "the write is not allowed",
-}
+_refuse = refuse
 
-
-class WriteRefused(Exception):
-    """The write was refused. ``violations`` carry stable codes."""
-
-    def __init__(self, violations: Sequence[Violation]) -> None:
-        self.violations = tuple(violations)
-        text = "; ".join(f"{v.message}: {v.detail}" if v.detail else v.message for v in violations)
-        super().__init__(text or "write refused")  # detail never carries row values
-
-
-def _refuse(code: ViolationCode, detail: str = "") -> WriteRefused:
-    return WriteRefused((Violation(code, _MESSAGES.get(code, code.value), detail),))
+__all__ = ["AppliedChange", "Proposal", "WriteRefused", "WriteRuntime"]
 
 
 @dataclass(frozen=True)
@@ -181,11 +168,6 @@ class WriteRuntime:
             return " FOR UPDATE"
         return ""
 
-    def _lock(self, conn: Connection) -> None:
-        if self._dialect == "sqlite":
-            # Upgrade the open (deferred) transaction to a write lock.
-            conn.exec_driver_sql("DELETE FROM sqlite_master WHERE 0") if False else None
-
     def _select(
         self,
         conn: Connection,
@@ -318,7 +300,7 @@ class WriteRuntime:
             )
         if record.status != status:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "unknown change or wrong state")
-        if record.owner is not None and record.owner != owner:
+        if record.owner != owner:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the change belongs to another owner")
         return record
 
@@ -345,8 +327,6 @@ class WriteRuntime:
             with self.engine.connect() as conn:
                 trans = conn.begin()
                 try:
-                    if self._dialect == "sqlite":
-                        conn.exec_driver_sql("BEGIN IMMEDIATE") if False else None
                     columns = self._columns(conn, target.table_sql)
                     pk = self._pk(conn, target.table_sql)
                     if operation in ("update", "delete"):
@@ -424,6 +404,11 @@ class WriteRuntime:
                             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid ledger rows")
                         if record.operation == "update" and not names <= allowed_update:
                             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid ledger columns")
+                        if record.operation == "update" and names <= {k.lower() for k in pk}:
+                            raise _refuse(
+                                ViolationCode.WRITE_NOT_ALLOWED,
+                                "nothing to restore: the image has only key columns",
+                            )
                     exact = {c.lower(): c for c in columns}
                     pk_exact = [exact[k.lower()] for k in pk]
                     before_rows = [
@@ -448,8 +433,6 @@ class WriteRuntime:
                     for row in before_rows:
                         if record.operation == "update":
                             others = [c for c in row if c not in pk_exact]
-                            if not others:
-                                continue
                             sets = ", ".join(f"{self._quote(c)} = ?" for c in others)
                             cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk_exact)
                             conn.exec_driver_sql(
