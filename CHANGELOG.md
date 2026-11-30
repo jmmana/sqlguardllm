@@ -6,6 +6,18 @@
   before-image store, tested on SQLite (#170, stage A).
 
 - Controlled writes, stage A (#170): `WriteRuntime` (propose, apply, undo with before-images on SQLite-tested engines) and the `Ledger`; no MCP wiring yet.
+## Unreleased
+
+- MCP: by default taint is kept per server-assigned `mcp-session-id` (streamable HTTP), in a map
+  bounded to 10,000 sessions. A call without that header (stdio, in-process, a stateless server)
+  has an unknown session and counts as tainted; stdio passes `single_session=True` (the `mcp`
+  command does). An explicit `session_id` callable still wins.
+- MCP: `create_server` fails to start when a table in `sensitive_tables` or a `table.column` in
+  `untrusted_columns` does not exist in the database (nothing is checked if the database can't
+  be reached).
+- MCP: views are resolved at startup; a view over a sensitive table is sensitive, a view over
+  an untrusted column is untrusted, and an unparseable view is both (fail closed).
+- Audit: a query refused by the taint check is recorded as a refusal (`tainted_session`).
 
 All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Violation codes are stable across minor versions.
 

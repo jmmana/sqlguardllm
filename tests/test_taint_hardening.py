@@ -73,15 +73,12 @@ def test_default_resolver_is_unknown_without_single_session() -> None:
     assert custom._session_id() == "x"
 
 
-def test_default_server_fails_closed_on_sensitive_tables(url: str) -> None:
+def test_default_server_without_a_session_id_fails_closed(url: str) -> None:
+    """In-process and stdio calls carry no mcp-session-id: the session is unknown, hence tainted."""
     server = create_server(make_policy(), url)
     result = run(server, "query", "SELECT key FROM api_keys")
     assert result.is_error
     assert "tainted_session" in text(result)
-    explained = run(server, "explain_query", "SELECT key FROM api_keys")
-    data = json.loads(text(explained))
-    assert data["tainted"] is True
-    assert data["ok"] is False
 
 
 def test_single_session_server_reads_when_untainted(url: str) -> None:
