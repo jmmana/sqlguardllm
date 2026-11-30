@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- MCP write tools `propose_write`, `apply_write` and `undo` (issue #170, stage B): registered
+  only when the policy has `writes` and a separate write database is given
+  (`create_server(write_database=, ledger_path=)`, `sqlguardllm mcp --write-db --ledger`).
+  Approval is asked through MCP elicitation and fails closed. See docs/WRITES.md.
+
 - Controlled writes runtime (#170, stage A): `Ledger` and `WriteRuntime` with propose (dry run), approved apply and undo, on any SQLAlchemy engine.
 
 - Controlled writes, engine runtime: `WriteRuntime` (propose, apply, undo) and the `Ledger`
