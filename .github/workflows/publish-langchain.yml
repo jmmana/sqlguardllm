@@ -1,0 +1,66 @@
+name: Publish langchain-sqlguardllm
+
+# Publishes the langchain-sqlguardllm package (clients/langchain) to PyPI with Trusted Publishing
+# (OIDC): no token is stored. It is separate from release.yml on purpose: this package has its own
+# version and release cadence. Run it by hand from main with the exact version.
+#
+# One-time setup, on PyPI (https://pypi.org/manage/account/publishing/), a pending publisher:
+#   project  langchain-sqlguardllm
+#   owner    jmmana    repository  sqlguardllm
+#   workflow publish-langchain.yml    environment  pypi-langchain
+# and create the environment `pypi-langchain` in the repository settings.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version of clients/langchain on main (for example 0.1.0a1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-langchain
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: The requested version is the one in the package
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          actual=$(grep -m1 '^version = ' clients/langchain/pyproject.toml | cut -d'"' -f2)
+          if [ "$actual" != "$REQUESTED_VERSION" ]; then
+            echo "clients/langchain is $actual, not $REQUESTED_VERSION" >&2
+            exit 1
+          fi
+      - name: Tests against the current LangChain
+        run: uv run --with "./clients/langchain[test]" --with pytest pytest clients/langchain/tests -q
+      - run: uv build clients/langchain --out-dir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-langchain
+      url: https://pypi.org/project/langchain-sqlguardllm/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
