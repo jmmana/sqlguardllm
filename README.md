@@ -46,6 +46,8 @@ Run the local stdio server with your MCP client.
 [![Cursor](docs/assets/badges/cursor.svg)](docs/MCP.md#4-cursor)
 [![VS Code](docs/assets/badges/vscode.svg)](docs/MCP.md#5-vs-code)
 
+**Try the demo in one click** (fictional data, read-only, no database needed): [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdIEAgZ2l0K2h0dHBzOi8vZ2l0aHViLmNvbS9qbW1hbmEvc3FsZ3VhcmRsbG0iLCJzcWxndWFyZGxsbSIsIm1jcCIsIi0tZGVtbyJdfQ%3D%3D) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%2520%2540%2520git%252Bhttps%253A%252F%252Fgithub.com%252Fjmmana%252Fsqlguardllm%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Both run `uvx` against this repository on GitHub until a PyPI release includes `--demo`; the client shows the configuration and asks before installing.
+
 [MCP setup guide](docs/MCP.md) · [Server manifest](server.json)
 
 **Try it in 30 seconds**, with no database and no policy: `sqlguardllm mcp --demo` serves a fictional sample database read-only (setup in [docs/MCP.md](docs/MCP.md#try-it-in-30-seconds---demo)). `--demo` reaches PyPI with the next release; until then run it from a checkout with `uv run sqlguardllm mcp --demo`.
