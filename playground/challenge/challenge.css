@@ -1,0 +1,8 @@
+.levels{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.levels button[aria-current=true]{background:var(--ac);color:var(--acfg);border-color:var(--ac);font-weight:700}
+.levels button.won::after{content:" \2713"}
+.goal{color:var(--fg);font-weight:600}
+#tables{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem}
+#win{margin-top:12px;border:1px solid var(--ok);background:var(--okbg);border-radius:8px;padding:10px 12px}
+#win p,#win li{color:var(--fg)}
+#win h3{margin:0 0 6px}

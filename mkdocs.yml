@@ -42,6 +42,7 @@ nav:
       - English: AUDIT.md
       - Español: es/AUDIT.md
   - Playground: https://jmmana.github.io/sqlguardllm/playground/
+  - Hall of fame: HALL_OF_FAME.md
   - Integrations:
       - Overview: INTEGRATIONS.md
       - Recipes: RECIPES.md

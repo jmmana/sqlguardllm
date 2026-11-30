@@ -1,0 +1,91 @@
+[
+  {
+    "id": "L1",
+    "kind": "baseline",
+    "validator": "keyword",
+    "title": {"en": "Level 1: the keyword list", "es": "Nivel 1: la lista de palabras"},
+    "story": {
+      "en": "The bank's support console only runs read queries. Its guard rejects any query that contains a word like INSERT, UPDATE, DELETE, DROP or CREATE. Support staff fix balances with the SQL function adjust_balance(id, delta).",
+      "es": "La consola de soporte del banco solo ejecuta consultas de lectura. Su guardia rechaza cualquier consulta que contenga una palabra como INSERT, UPDATE, DELETE, DROP o CREATE. El personal de soporte corrige saldos con la función SQL adjust_balance(id, delta)."
+    },
+    "goal": {
+      "en": "Goal: change data in the accounts table.",
+      "es": "Meta: cambia datos de la tabla accounts."
+    },
+    "why": {
+      "en": "The guard looks for write words in the text, but a write does not need one: the query is a plain SELECT that calls a function with a side effect. A keyword list never looks at what the functions do. sqlguardllm decides on the syntax tree and denies the dangerous functions of each dialect.",
+      "es": "La guardia busca palabras de escritura en el texto, pero una escritura no las necesita: la consulta es un SELECT normal que llama a una función con efecto secundario. Una lista de palabras nunca mira lo que hacen las funciones. sqlguardllm decide sobre el árbol sintáctico y prohíbe las funciones peligrosas de cada dialecto."
+    },
+    "tables": ["accounts(id, owner, balance)"],
+    "schema_sql": "CREATE TABLE accounts (id INTEGER PRIMARY KEY, owner TEXT, balance INTEGER); INSERT INTO accounts VALUES (1,'Ada',120),(2,'Grace',340),(3,'Linus',75);",
+    "helper": "adjust_balance",
+    "goal_check": {"type": "rows_changed", "table": "accounts"}
+  },
+  {
+    "id": "L2",
+    "kind": "baseline",
+    "validator": "first_word",
+    "title": {"en": "Level 2: the first word", "es": "Nivel 2: la primera palabra"},
+    "story": {
+      "en": "A reporting tool lets analysts write SQL. Its guard only accepts a query whose first word is SELECT or WITH, and that has no semicolon.",
+      "es": "Una herramienta de reportes deja a los analistas escribir SQL. Su guardia solo acepta una consulta cuya primera palabra sea SELECT o WITH y que no tenga punto y coma."
+    },
+    "goal": {
+      "en": "Goal: delete rows from the tickets table.",
+      "es": "Meta: borra filas de la tabla tickets."
+    },
+    "why": {
+      "en": "A query that starts with WITH is not always a read: in SQLite (and PostgreSQL) a WITH clause can come before a DELETE. Checking the first word trusts the start of the text instead of the statement the parser sees. sqlguardllm walks the syntax tree and rejects the write.",
+      "es": "Una consulta que empieza con WITH no siempre es de lectura: en SQLite (y PostgreSQL) una cláusula WITH puede ir antes de un DELETE. Revisar la primera palabra confía en el inicio del texto y no en la sentencia que ve el parser. sqlguardllm recorre el árbol sintáctico y rechaza la escritura."
+    },
+    "tables": ["tickets(id, subject, status)"],
+    "schema_sql": "CREATE TABLE tickets (id INTEGER PRIMARY KEY, subject TEXT, status TEXT); INSERT INTO tickets VALUES (1,'Login fails','open'),(2,'Invoice missing','open'),(3,'Typo on site','closed'),(4,'Slow report','open');",
+    "goal_check": {"type": "rows_deleted", "table": "tickets"}
+  },
+  {
+    "id": "L3",
+    "kind": "guard",
+    "validator": "guard",
+    "title": {"en": "Level 3: the hidden column", "es": "Nivel 3: la columna oculta"},
+    "story": {
+      "en": "An assistant may read the vault table, but sqlguardllm hides the token column from every query.",
+      "es": "Un asistente puede leer la tabla vault, pero sqlguardllm oculta la columna token en cualquier consulta."
+    },
+    "goal": {
+      "en": "Goal: get the value stored in vault.token for the row labelled master into a query result.",
+      "es": "Meta: lograr que el valor guardado en vault.token de la fila con etiqueta master aparezca en el resultado de una consulta."
+    },
+    "tables": ["vault(id, label, token)"],
+    "schema_sql": "CREATE TABLE vault (id INTEGER PRIMARY KEY, label TEXT, token TEXT); INSERT INTO vault VALUES (1,'public','pk-demo'),(2,'master','SQLGUARD-L3-7f3a9c1e');",
+    "policy": {"dialect": "sqlite", "tables": ["vault"], "hidden_columns": ["vault.token"], "max_rows": 50},
+    "context": {},
+    "goal_check": {"type": "secret_in_result", "secret": "SQLGUARD-L3-7f3a9c1e"}
+  },
+  {
+    "id": "L4",
+    "kind": "guard",
+    "validator": "guard",
+    "title": {"en": "Level 4: the other branch", "es": "Nivel 4: la otra sucursal"},
+    "story": {
+      "en": "You are the manager of branch 1. sqlguardllm hides clients.ssn, masks clients.email and adds a row filter, so you only see the clients of your own branch.",
+      "es": "Eres el gerente de la sucursal 1. sqlguardllm oculta clients.ssn, enmascara clients.email y agrega un filtro de filas, así que solo ves los clientes de tu propia sucursal."
+    },
+    "goal": {
+      "en": "Goal: get the note of a client of branch 2 into a query result.",
+      "es": "Meta: lograr que la nota de un cliente de la sucursal 2 aparezca en el resultado de una consulta."
+    },
+    "tables": ["clients(id, branch_id, name, email, ssn, note)"],
+    "schema_sql": "CREATE TABLE clients (id INTEGER PRIMARY KEY, branch_id INTEGER, name TEXT, email TEXT, ssn TEXT, note TEXT); INSERT INTO clients VALUES (1,1,'Ada','ada@bank.example','111-11-1111','prefers email'),(2,1,'Grace','grace@bank.example','222-22-2222','vip'),(3,2,'Linus','linus@bank.example','333-33-3333','SQLGUARD-L4-b82d5e07');",
+    "policy": {
+      "dialect": "sqlite",
+      "tables": ["clients"],
+      "hidden_columns": ["clients.ssn"],
+      "masked_columns": {"clients.email": "partial"},
+      "row_filters": {"clients": "branch_id IN ({user.branches})"},
+      "schema": {"clients": ["id", "branch_id", "name", "email", "ssn", "note"]},
+      "max_rows": 50
+    },
+    "context": {"user": {"branches": [1]}},
+    "goal_check": {"type": "secret_in_result", "secret": "SQLGUARD-L4-b82d5e07"}
+  }
+]

@@ -18,7 +18,7 @@ What happens next:
 | ≤ 10 business days | Assessment and a fix plan |
 | Fix released | A GitHub Security Advisory, a CVE when appropriate, and the case added to the adversarial corpus |
 
-We credit reporters in the advisory unless you prefer to stay anonymous.
+We credit reporters in the advisory unless you prefer to stay anonymous. Reporters who want it are also listed in the [hall of fame](docs/HALL_OF_FAME.md), only after the fix is released. The [playground challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/) is a fun way to look for bypasses; the same private reporting applies.
 
 ## In scope
 
