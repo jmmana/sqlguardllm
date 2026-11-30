@@ -25,6 +25,10 @@ class ViolationCode(str, Enum):
     AGGREGATE_REQUIRED = "aggregate_required"
     AUDIT_FAILURE = "audit_failure"
     TAINTED_SESSION = "tainted_session"
+    WRITE_NOT_ALLOWED = "write_not_allowed"
+    WRITE_COLUMN_NOT_ALLOWED = "write_column_not_allowed"
+    MISSING_WHERE = "missing_where"
+    TOO_MANY_ROWS = "too_many_rows"
 
 
 @dataclass(frozen=True)
@@ -57,6 +61,39 @@ class CheckResult:
     ok: bool
     sql: str | None = None
     tables: frozenset[str] = frozenset()
+    applied_filters: tuple[str, ...] = ()
+    violations: tuple[Violation, ...] = field(default_factory=tuple)
+
+    @property
+    def codes(self) -> frozenset[ViolationCode]:
+        """The set of violation codes, handy for assertions and branching."""
+        return frozenset(v.code for v in self.violations)
+
+    @property
+    def messages(self) -> list[str]:
+        """Human-readable messages of every violation."""
+        return [v.message for v in self.violations]
+
+
+@dataclass(frozen=True)
+class WriteCheckResult:
+    """Outcome of :meth:`sqlguardllm.Guard.check_write`.
+
+    Attributes:
+        ok: True when the write may be previewed and, after approval, applied.
+        sql: The rewritten write, with the row filters applied (only when ``ok``).
+        operation: ``"insert"``, ``"update"`` or ``"delete"`` when the statement was recognized.
+        table: The normalized target table, when it was resolved.
+        max_rows: Most rows the write may change (the write policy's ``max_rows``).
+        applied_filters: Row filters enforced on the write.
+        violations: Every reason the write was rejected (empty when ``ok``).
+    """
+
+    ok: bool
+    sql: str | None = None
+    operation: str | None = None
+    table: str | None = None
+    max_rows: int | None = None
     applied_filters: tuple[str, ...] = ()
     violations: tuple[Violation, ...] = field(default_factory=tuple)
 

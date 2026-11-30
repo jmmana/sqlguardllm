@@ -31,6 +31,74 @@ def _frozen(value: Collection[str] | None, name: str) -> frozenset[str] | None:
 
 
 @dataclass(frozen=True)
+class TableWrites:
+    """The writes one table accepts. Everything is off unless it is set.
+
+    Args:
+        update: Columns an ``UPDATE`` may set. Empty means no ``UPDATE``.
+        insert: Whether ``INSERT`` is allowed.
+        delete: Whether ``DELETE`` is allowed.
+    """
+
+    update: Collection[str] = frozenset()
+    insert: bool = False
+    delete: bool = False
+
+    def __post_init__(self) -> None:
+        update = self.update if self.update is not False else frozenset()
+        object.__setattr__(self, "update", _frozen(update, "update") or frozenset())
+        for name in ("insert", "delete"):
+            if not isinstance(getattr(self, name), bool):
+                raise PolicyError(f"{name} must be true or false")
+
+
+@dataclass(frozen=True)
+class WritePolicy:
+    """Which single-table writes an agent may propose, and how they are approved.
+
+    Args:
+        tables: Table → :class:`TableWrites` (or a mapping with ``update``, ``insert`` and
+            ``delete``). Each table must also be in ``Policy.tables`` when that is set.
+        max_rows: Most rows one write may change.
+        require_where: Reject ``UPDATE`` and ``DELETE`` without a ``WHERE``.
+        approval: ``"required"`` (default): a person approves each write. ``"none"`` applies
+            writes without asking; it weakens the human check, so it is never the default.
+    """
+
+    tables: Mapping[str, TableWrites]
+    max_rows: int = 50
+    require_where: bool = True
+    approval: Literal["required", "none"] = "required"
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.tables, Mapping) or not self.tables:
+            raise PolicyError("writes.tables must map table names to their allowed writes")
+        tables: dict[str, TableWrites] = {}
+        for name, rules in self.tables.items():
+            if not isinstance(name, str) or not name.strip():
+                raise PolicyError("writes.tables keys must be non-empty table names")
+            if isinstance(rules, Mapping):
+                unknown = sorted(set(rules) - {"update", "insert", "delete"})
+                if unknown:
+                    raise PolicyError(f"unknown keys in writes.tables[{name!r}]: {unknown}")
+                rules = TableWrites(**dict(rules))
+            if not isinstance(rules, TableWrites):
+                raise PolicyError(f"writes.tables[{name!r}] must be a mapping or TableWrites")
+            tables[name] = rules
+        object.__setattr__(self, "tables", MappingProxyType(tables))
+        if (
+            isinstance(self.max_rows, bool)
+            or not isinstance(self.max_rows, int)
+            or self.max_rows <= 0
+        ):
+            raise PolicyError("writes.max_rows must be a positive integer")
+        if not isinstance(self.require_where, bool):
+            raise PolicyError("writes.require_where must be true or false")
+        if self.approval not in ("required", "none"):
+            raise PolicyError('writes.approval must be "required" or "none"')
+
+
+@dataclass(frozen=True)
 class Policy:
     """What SQL written by an untrusted source may do.
 
@@ -71,6 +139,8 @@ class Policy:
             for human approval and is rejected for now.
         lint_suppress: ``sqlguardllm lint`` warning code → why it doesn't apply to this policy.
             Only the linter reads it: checking SQL ignores it.
+        writes: A :class:`WritePolicy` (or its mapping) that enables ``Guard.check_write``.
+            ``None`` (default) keeps every write rejected. ``Guard.check`` never allows writes.
     """
 
     dialect: str
