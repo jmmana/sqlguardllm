@@ -1,15 +1,5 @@
 <div align="center">
 
-[![PyPI](https://img.shields.io/badge/PyPI-pip_install-10B981)](https://pypi.org/project/sqlguardllm/)
-[![npm](https://img.shields.io/badge/npm-npm_install-CB3837)](https://www.npmjs.com/package/sqlguardllm)
-[![NuGet](https://img.shields.io/badge/NuGet-dotnet_add-004880)](https://www.nuget.org/packages/SqlGuardLlm)
-[![Docs](https://img.shields.io/badge/docs-jmmana.github.io%2Fsqlguardllm-3B82F6)](https://jmmana.github.io/sqlguardllm/)
-
-[![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
-
-[![English](https://img.shields.io/badge/English-1F2937?style=for-the-badge)](README.md)
-[![Español](https://img.shields.io/badge/Espa%C3%B1ol-10B981?style=for-the-badge)](README.es.md)
-
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
   <img alt="sqlguardllm" src="docs/assets/logo-light.svg" width="380">
@@ -18,6 +8,17 @@
 ### El firewall de SQL para apps con IA.
 
 Tu modelo escribe SQL. **sqlguardllm** se asegura de que solo pueda leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en cualquiera de los 32 dialectos que entiende [sqlglot](https://github.com/tobymao/sqlglot).
+
+[![Playground](docs/assets/badges/playground.svg)](https://jmmana.github.io/sqlguardllm/playground/)
+[![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8)
+[![GitHub release 0.5.0a8](docs/assets/badges/release.svg)](https://github.com/jmmana/sqlguardllm/releases/tag/v0.5.0a8)
+
+[![PyPI](docs/assets/badges/pypi.svg)](https://pypi.org/project/sqlguardllm/)
+[![npm](docs/assets/badges/npm.svg)](https://www.npmjs.com/package/sqlguardllm)
+[![NuGet](docs/assets/badges/nuget.svg)](https://www.nuget.org/packages/SqlGuardLlm)
+[![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
+
+[English](README.md) · **Español**
 
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
 [![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
@@ -30,7 +31,7 @@ Tu modelo escribe SQL. **sqlguardllm** se asegura de que solo pueda leer lo perm
 </div>
 
 > [!NOTE]
-> **Estado: alfa.** La versión `0.5.0a7` está en [PyPI](https://pypi.org/project/sqlguardllm/) (`pip install sqlguardllm`, `import sqlguardllm`), con las reglas de [docs/DESIGN.md](docs/DESIGN.md), límites opcionales de complejidad y un corpus de desarrollo de 148 casos. La API puede cambiar antes de la 1.0; los códigos de violación son estables. Dale ⭐ para seguir el avance y opina en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **Estado: alfa.** La versión `0.5.0a8` está en [PyPI](https://pypi.org/project/sqlguardllm/) (`pip install sqlguardllm`, `import sqlguardllm`), con las reglas de [docs/DESIGN.md](docs/DESIGN.md), límites opcionales de complejidad y un corpus de desarrollo de 148 casos. La API puede cambiar antes de la 1.0; los códigos de violación son estables. Dale ⭐ para seguir el avance y opina en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 >
 > La documentación técnica está en inglés para llegar a más desarrolladores. Los issues y PR en español son bienvenidos.
 
@@ -40,15 +41,22 @@ Documentación completa: https://jmmana.github.io/sqlguardllm/
 
 ## 🔌 Servidor MCP
 
-Conecta Claude Desktop, Cursor o VS Code al servidor local por stdio. [Configurar un cliente MCP](docs/MCP.md) · [Ver el manifiesto del servidor](server.json)
+Ejecuta el servidor local por stdio con tu cliente MCP.
+
+[![Claude Desktop](docs/assets/badges/claude.svg)](docs/MCP.md#3-claude-desktop)
+[![Cursor](docs/assets/badges/cursor.svg)](docs/MCP.md#4-cursor)
+[![VS Code](docs/assets/badges/vscode.svg)](docs/MCP.md#5-vs-code)
+
+[Guía de configuración](docs/MCP.md) · [Manifiesto del servidor](server.json)
 
 | Directorio | Estado |
 | --- | --- |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) | 🟢 Publicada, versión `0.5.0a8` |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Ficha publicada |
 | [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Contribución abierta para revisión |
 | [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/pull/447) | 🟡 Contribución abierta para revisión |
 
-[Sigue la publicación en MCP Registry y en otros directorios](https://github.com/jmmana/sqlguardllm/issues/132).
+[Sigue las solicitudes a otros directorios](https://github.com/jmmana/sqlguardllm/issues/132).
 
 ## Instalación
 
