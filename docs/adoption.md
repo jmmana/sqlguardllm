@@ -29,9 +29,9 @@ The scheduled Docs workflow carries snapshots forward. Multiple captures on one 
 
 ## Verification
 
-Directory counts use the two confirmed public listings and include the official MCP Registry when its entry is active. Open submissions are in the distribution epic.
+Directory counts use the confirmed public listings below and include the official MCP Registry when its entry is active. Open submissions are in the distribution epic.
 
-Confirmed listings: [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) · [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm)
+Confirmed listings: [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) · [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) · [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) · [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm)
 
 Integration counts use recorded end-to-end runtime evidence. See the [integration guide](INTEGRATIONS.md) for additional recipes.
 
