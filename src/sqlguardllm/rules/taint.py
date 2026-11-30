@@ -7,6 +7,7 @@ state itself lives in the MCP server, not here.
 
 from __future__ import annotations
 
+from collections.abc import Collection, Mapping
 from typing import Any
 
 import sqlglot
@@ -15,6 +16,43 @@ from sqlglot.errors import SqlglotError
 
 from sqlguardllm._compiled import Compiled
 from sqlguardllm.explain import Explanation
+
+
+def view_taint(
+    view_sql: str | None,
+    dialect: Any,
+    sensitive: Collection[str],
+    untrusted: Mapping[str, Collection[str]],
+) -> tuple[bool, bool]:
+    """Whether a view definition is sensitive and/or untrusted: ``(sensitive, untrusted)``.
+
+    ``sensitive`` holds table base names (casefolded); ``untrusted`` maps a table base name
+    (casefolded) to its untrusted column names (casefolded). A view reading a sensitive table is
+    sensitive. A view reading an untrusted column (also through ``*`` or a whole-row reference
+    of that table) is untrusted. A definition that is missing or can't be parsed is both: fail
+    closed.
+    """
+    if not isinstance(view_sql, str) or not view_sql.strip():
+        return True, True
+    try:
+        tree = sqlglot.parse_one(view_sql, read=dialect)
+    except (SqlglotError, ValueError):
+        return True, True
+    if tree is None:
+        return True, True
+    tables = {node.name.casefold() for node in tree.find_all(exp.Table) if node.name}
+    is_sensitive = bool(tables & {name.casefold() for name in sensitive})
+    scan = _scan(view_sql, dialect)
+    star = any(True for _ in tree.find_all(exp.Star))
+    columns = {col.name.casefold() for col in tree.find_all(exp.Column) if col.name}
+    is_untrusted = False
+    for table in tables:
+        watched = untrusted.get(table)
+        if not watched:
+            continue
+        if star or bool(set(watched) & columns) or _whole_row(table, set(), scan):
+            is_untrusted = True
+    return is_sensitive, is_untrusted
 
 
 def _base(table: str) -> str:
@@ -59,7 +97,7 @@ def _whole_row(
         # No SQL to look at: an unresolved identifier might be a row reference. Fail closed.
         return bool(unresolved)
     names, bare = scan
-    return any(base in names.get(ident, ()) for ident in unresolved | bare)
+    return any(base in names.get(ident, ()) for ident in set(unresolved) | set(bare))
 
 
 def reads_untrusted(
@@ -77,7 +115,8 @@ def reads_untrusted(
     """
     untrusted: dict[str, set[str]] = {}
     for entry, columns in compiled.untrusted.items():
-        untrusted.setdefault(entry.name.casefold(), set()).update(c.casefold() for c in columns)
+        folded: set[str] = {c.casefold() for c in columns}
+        untrusted.setdefault(entry.name.casefold(), set()).update(folded)
     found: set[str] = set()
     unresolved = {name.casefold() for name in explanation.unresolved_columns}
     scan: tuple[dict[str, set[str]], set[str]] | None = None
@@ -94,7 +133,8 @@ def reads_untrusted(
         recorded = explanation.columns.get(table)
         used = {"*"} if recorded is None else {column.casefold() for column in recorded}
         whole = "*" in used or _whole_row(base, unresolved, scan)
-        hit = watched if whole else (watched & used) | (watched & unresolved)
+        watched_set = set(watched)
+        hit: set[str] = watched_set if whole else (watched_set & used) | (watched_set & unresolved)
         found.update(f"{table}.{column}" for column in hit)
     return frozenset(found)
 
