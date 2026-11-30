@@ -88,6 +88,8 @@ No database and no policy needed: `--demo` creates a fictional sample SQLite dat
 uvx --from "sqlguardllm[mcp]" sqlguardllm mcp --demo
 ```
 
+**One-click install of the demo.** [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdIEAgZ2l0K2h0dHBzOi8vZ2l0aHViLmNvbS9qbW1hbmEvc3FsZ3VhcmRsbG0iLCJzcWxndWFyZGxsbSIsIm1jcCIsIi0tZGVtbyJdfQ%3D%3D) (`cursor://` deeplink) or [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%2520%2540%2520git%252Bhttps%253A%252F%252Fgithub.com%252Fjmmana%252Fsqlguardllm%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D) (`vscode:mcp/install` through the `vscode.dev` redirect). They start `uvx --from "sqlguardllm[mcp] @ git+https://github.com/jmmana/sqlguardllm" sqlguardllm mcp --demo`, because the PyPI release does not include `--demo` yet; the client shows the server's configuration and asks before installing. Official formats: [Cursor install links](https://cursor.com/docs/mcp/install-links) and the [VS Code URL handler](https://code.visualstudio.com/api/extension-guides/ai/mcp#create-an-mcp-installation-or-lookup-url).
+
 `--demo` reaches PyPI with the next release; until then run it from a checkout with `uv run sqlguardllm mcp --demo`. It cannot be combined with `--db`, `--policy`, `--role` or `--context` (exit code 2), so the demo can never front a real database. Claude Desktop (see [Claude Desktop](#3-claude-desktop) for the file location):
 
 ```json
