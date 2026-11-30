@@ -16,6 +16,7 @@ from typing import Any
 
 import sqlglot
 from sqlalchemy import inspect as sa_inspect
+from sqlalchemy import text
 from sqlalchemy.engine import Connection, Engine
 from sqlglot import exp
 
@@ -202,10 +203,10 @@ class WriteRuntime:
     ) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = []
         cols = ", ".join(self._quote(c) for c in columns)
-        cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk)
-        sql = f"SELECT {cols} FROM {self._qualified(table)} WHERE {cond}"
+        cond = " AND ".join(f"{self._quote(k)} = :k{i}" for i, k in enumerate(pk))
+        sql = text(f"SELECT {cols} FROM {self._qualified(table)} WHERE {cond}")
         for key in keys:
-            row = conn.exec_driver_sql(sql, tuple(key[k] for k in pk)).fetchone()
+            row = conn.execute(sql, {f"k{i}": key[k] for i, k in enumerate(pk)}).fetchone()
             if row is not None:
                 found.append(dict(zip(columns, row, strict=True)))
         return found
@@ -433,24 +434,33 @@ class WriteRuntime:
                     for row in before_rows:
                         if record.operation == "update":
                             others = [c for c in row if c not in pk_exact]
-                            sets = ", ".join(f"{self._quote(c)} = ?" for c in others)
-                            cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk_exact)
-                            conn.exec_driver_sql(
-                                f"UPDATE {qualified} SET {sets} WHERE {cond}",
-                                tuple(row[c] for c in others) + tuple(row[k] for k in pk_exact),
+                            sets = ", ".join(
+                                f"{self._quote(c)} = :s{i}" for i, c in enumerate(others)
+                            )
+                            cond = " AND ".join(
+                                f"{self._quote(k)} = :k{i}" for i, k in enumerate(pk_exact)
+                            )
+                            conn.execute(
+                                text(f"UPDATE {qualified} SET {sets} WHERE {cond}"),
+                                {
+                                    **{f"s{i}": row[c] for i, c in enumerate(others)},
+                                    **{f"k{i}": row[k] for i, k in enumerate(pk_exact)},
+                                },
                             )
                         else:
                             if force:
-                                cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk_exact)
-                                conn.exec_driver_sql(
-                                    f"DELETE FROM {qualified} WHERE {cond}",
-                                    tuple(row[k] for k in pk_exact),
+                                cond = " AND ".join(
+                                    f"{self._quote(k)} = :k{i}" for i, k in enumerate(pk_exact)
+                                )
+                                conn.execute(
+                                    text(f"DELETE FROM {qualified} WHERE {cond}"),
+                                    {f"k{i}": row[k] for i, k in enumerate(pk_exact)},
                                 )
                             names_sql = ", ".join(self._quote(c) for c in row)
-                            marks = ", ".join("?" for _ in row)
-                            conn.exec_driver_sql(
-                                f"INSERT INTO {qualified} ({names_sql}) VALUES ({marks})",
-                                tuple(row.values()),
+                            marks = ", ".join(f":v{i}" for i in range(len(row)))
+                            conn.execute(
+                                text(f"INSERT INTO {qualified} ({names_sql}) VALUES ({marks})"),
+                                {f"v{i}": value for i, value in enumerate(row.values())},
                             )
                     trans.commit()
                     committed = True
