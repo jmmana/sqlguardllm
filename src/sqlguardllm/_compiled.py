@@ -22,6 +22,23 @@ class RowFilter:
 
 
 @dataclass(frozen=True)
+class WriteRules:
+    """What one table accepts: the updatable columns, and whether it takes INSERT and DELETE."""
+
+    update: frozenset[str]
+    insert: bool
+    delete: bool
+
+
+@dataclass(frozen=True)
+class CompiledWrites:
+    tables: Mapping[TableName, WriteRules]
+    max_rows: int
+    require_where: bool
+    approval: str
+
+
+@dataclass(frozen=True)
 class Compiled:
     """Everything the rules need, normalized for the dialect."""
 
@@ -45,3 +62,4 @@ class Compiled:
     schema: Mapping[TableName, tuple[str, ...]] = field(default_factory=dict)
     untrusted: Mapping[TableName, frozenset[str]] = field(default_factory=dict)
     sensitive: tuple[TableName, ...] = ()
+    writes: CompiledWrites | None = None

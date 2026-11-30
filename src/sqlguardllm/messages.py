@@ -77,6 +77,22 @@ _TEMPLATES: dict[ViolationCode, dict[str, str]] = {
             "sensibles están cerradas para esta sesión"
         ),
     },
+    ViolationCode.WRITE_NOT_ALLOWED: {
+        "en": "This write is not allowed: {detail}",
+        "es": "Esta escritura no está permitida: {detail}",
+    },
+    ViolationCode.WRITE_COLUMN_NOT_ALLOWED: {
+        "en": "{detail} is not a column that may be written",
+        "es": "{detail} no es una columna que se pueda escribir",
+    },
+    ViolationCode.MISSING_WHERE: {
+        "en": "{detail} needs a WHERE clause",
+        "es": "{detail} necesita una cláusula WHERE",
+    },
+    ViolationCode.TOO_MANY_ROWS: {
+        "en": "The write would change {detail} rows, more than the policy allows",
+        "es": "La escritura cambiaría {detail} filas, más de las que permite la política",
+    },
     ViolationCode.AUDIT_FAILURE: {
         "en": "The decision could not be written to the audit log, so the query was rejected",
         "es": "No se pudo registrar la decisión en el log de auditoría, así que se rechazó",

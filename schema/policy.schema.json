@@ -204,6 +204,57 @@
         "deny"
       ],
       "description": "What happens to a sensitive-table query in a tainted session: deny."
+    },
+    "writes": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "required": [
+        "tables"
+      ],
+      "properties": {
+        "tables": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "update": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "description": "Columns an UPDATE may set."
+              },
+              "insert": {
+                "type": "boolean"
+              },
+              "delete": {
+                "type": "boolean"
+              }
+            }
+          },
+          "description": "Table → the writes it accepts: update (columns), insert, delete."
+        },
+        "max_rows": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "require_where": {
+          "type": "boolean"
+        },
+        "approval": {
+          "enum": [
+            "required",
+            "none"
+          ]
+        }
+      },
+      "description": "Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. null keeps every write rejected."
     }
   }
 }
