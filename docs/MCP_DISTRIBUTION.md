@@ -42,6 +42,15 @@ uvx --from "sqlguardllm[mcp]==0.5.0a7" sqlguardllm mcp --help
 
 Use the [synthetic SQLite demo](MCP.md#2-try-it-with-the-demo-database) to initialize a client over stdio. Pin the package as above and supply the manager role and trusted branch context from the example. A successful check discovers four tools, counts three allowed invoices and denies the example hidden-column read and write. These checks passed against the PyPI artifact on Linux. The [installation matrix](https://github.com/jmmana/sqlguardllm/actions/runs/46308681155) tested source installations on Linux, macOS and Windows. Track published-artifact checks on macOS and Windows in [#148](https://github.com/jmmana/sqlguardllm/issues/148).
 
+To run the published-package smoke test on all three operating systems, dispatch
+[MCP registry checks](https://github.com/jmmana/sqlguardllm/actions/workflows/mcp-registry-check.yml)
+from `main` with the exact PyPI version in `published_version`. To reproduce one
+matrix leg locally from this repository, run:
+
+```sh
+uv run --no-project --with "sqlguardllm[mcp]==0.5.0a7" python scripts/verify-published-mcp.py 0.5.0a7
+```
+
 ## Automation
 
 Extend the existing tag-triggered release workflow only after the registry authentication method and publisher version are verified. The registry publication job must depend on successful PyPI publication and smoke tests, use scoped OIDC permissions where supported, and be safe to retry. Never publish from untrusted pull requests.
