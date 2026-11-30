@@ -17,6 +17,7 @@ Your model writes SQL. **sqlguardllm** makes sure it can only read what it's all
 [![npm](docs/assets/badges/npm.svg)](https://www.npmjs.com/package/sqlguardllm)
 [![NuGet](docs/assets/badges/nuget.svg)](https://www.nuget.org/packages/SqlGuardLlm)
 [![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
+[![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
 
 **English** · [Español](README.es.md)
 
