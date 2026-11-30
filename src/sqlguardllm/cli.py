@@ -8,6 +8,7 @@
     sqlguardllm lint --policy examples/roles.yaml --strict
     sqlguardllm serve --policy policy.yaml --port 8787
     sqlguardllm engine --stdio
+    sqlguardllm proxy --policy policy.yaml --map proxy.yaml -- npx -y @bytebase/dbhub --dsn "…"
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
 

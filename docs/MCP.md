@@ -1,5 +1,7 @@
 # MCP server
 
+Already run another database MCP server (dbhub, Postgres MCP Pro…)? Guard it instead of replacing it: see [Use sqlguardllm with the MCP server you already have](PROXY.md).
+
 `sqlguardllm mcp` gives Claude Desktop, Cursor, VS Code or any [Model Context Protocol](https://modelcontextprotocol.io) client a database tool that **can't write, can't see hidden data and can't escape row filters**. Every query the model writes goes through the same guard as the library, then runs in a read-only transaction with a timeout.
 
 | Tool | What the model gets |

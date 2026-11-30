@@ -1,0 +1,10 @@
+# sqlguardllm proxy map template for a SQL Server MCP server.
+#   sqlguardllm proxy --policy policy.yaml --map examples/proxy/sqlserver.yaml \
+#     -- <your SQL Server MCP server command>
+# SQL Server MCP servers differ in tool names. Run `tools/list` on yours, then replace
+# `execute_query` and `query` with the tool that runs SQL and the argument that carries it.
+# List a tool under passthrough only if it accepts no SQL.
+dialect: tsql
+sql_tools:
+  execute_query: {sql_arg: query}
+passthrough: []
