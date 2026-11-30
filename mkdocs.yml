@@ -45,6 +45,8 @@ nav:
   - Hall of fame: HALL_OF_FAME.md
   - Integrations:
       - Overview: INTEGRATIONS.md
+      - Embed in a library: embedding.md
+      - Integrar en una biblioteca: es/embedding.md
       - Recipes: RECIPES.md
       - MCP server: MCP.md
       - Guard an existing MCP server:
