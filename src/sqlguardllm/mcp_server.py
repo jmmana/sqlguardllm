@@ -16,6 +16,7 @@ import base64
 import json
 import logging
 import math
+import threading
 import time
 import uuid
 from collections.abc import AsyncIterator, Callable, Iterable, Mapping
@@ -47,10 +48,12 @@ from sqlguardllm._cost import CostEstimate, explain_statement, parse_plan_cost
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog
 from sqlguardllm.demo import DEMO_NOTICE
+from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive
 
 __all__ = ["DEFAULT_MAX_ROWS", "DEFAULT_TIMEOUT", "create_server"]
 
@@ -58,6 +61,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = 30.0
 """Seconds a query may run before it is cancelled."""
+
+_STDIO_SESSION = "stdio"
+"""The one session of a stdio process."""
 
 DEFAULT_MAX_ROWS = 1000
 """Rows returned per query when the policy has no ``max_rows``."""
@@ -254,7 +260,13 @@ class _Tools:
         max_cost: float | None = None,
         max_plan_rows: float | None = None,
         estimator: Estimator | None = None,
+        session_id: Callable[[], str | None] | None = None,
     ) -> None:
+        # Taint per session: sources by session id. One stdio process is one session; a server
+        # that serves several sessions passes a resolver, and None means the session is unknown.
+        self._session_id = session_id or (lambda: _STDIO_SESSION)
+        self._tainted: dict[str, set[str]] = {}
+        self._taint_lock = threading.Lock()
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
         self.estimator = estimator
@@ -275,6 +287,45 @@ class _Tools:
     def _text(self, key: str, **values: Any) -> str:
         templates = _TEXT[key]
         return templates.get(self.language, templates["en"]).format(**values)
+
+    @property
+    def _taint_enabled(self) -> bool:
+        return bool(self.compiled.untrusted or self.compiled.sensitive)
+
+    def _taint_sources(self) -> set[str] | None:
+        """What tainted this session, or None when the session is unknown (treated as tainted)."""
+        key = self._session_id()
+        if key is None:
+            return None
+        with self._taint_lock:
+            return set(self._tainted.get(key, ()))
+
+    def _taint_refusal(self, explanation: Explanation) -> Violation | None:
+        """The ``tainted_session`` violation when the query must be refused, else None.
+
+        Refused: a sensitive table in a tainted or unknown session, and a query that reads an
+        untrusted column and a sensitive table at once (the result would carry both).
+        """
+        sensitive = touches_sensitive(explanation, self.compiled)
+        if not sensitive:
+            return None
+        reading = reads_untrusted(explanation, self.compiled)
+        previous = self._taint_sources()
+        tables = ", ".join(sorted(sensitive))
+        if previous is None:
+            detail = f"{tables} can't be read: the session is unknown, so it is treated as tainted"
+        elif previous or reading:
+            origin = ", ".join(sorted(previous | reading))
+            detail = f"{tables} can't be read after reading untrusted data from {origin}"
+        else:
+            return None
+        return violation(ViolationCode.TAINTED_SESSION, detail, self.language)
+
+    def _taint(self, sources: Iterable[str]) -> None:
+        key = self._session_id()
+        if key is not None:
+            with self._taint_lock:
+                self._tainted.setdefault(key, set()).update(sources)
 
     def _hidden(self, table: TableName) -> frozenset[str]:
         """Hidden columns of a table, casefolded. Matching by name alone hides more, never less."""
@@ -479,10 +530,22 @@ class _Tools:
         # each filter as written in the policy, with its {user.…} placeholders.
         templates = self.guard.policy.row_filters
         report = self._estimate_report(sql) if explanation.ok and self.cost_guard else None
-        extra = {"estimate": report} if report is not None else {}
+        extra: dict[str, Any] = {"estimate": report} if report is not None else {}
+        violations = list(explanation.violations)
+        allowed = explanation.ok
+        if self._taint_enabled:
+            # Only reports: explaining never changes the session's taint.
+            sources = self._taint_sources()
+            refusal = self._taint_refusal(explanation)
+            if refusal is not None:
+                violations.append(refusal)
+                allowed = False
+            extra["tainted"] = sources is None or bool(sources)
+            extra["taint_sources"] = sorted(sources or ())
+            extra["reads_untrusted"] = sorted(reads_untrusted(explanation, self.compiled))
         return {
             **extra,
-            "ok": explanation.ok,
+            "ok": allowed,
             "tables": sorted(explanation.tables),
             "columns": {
                 table: sorted(columns) for table, columns in sorted(explanation.columns.items())
@@ -497,7 +560,7 @@ class _Tools:
             "limit": explanation.limit,
             "violations": [
                 {"code": item.code.value, "message": item.message, "detail": item.detail}
-                for item in explanation.violations
+                for item in violations
             ],
         }
 
@@ -571,6 +634,14 @@ class _Tools:
         except GuardViolation as exc:
             raise ToolError(_violation_text(exc.violations)) from None
 
+        reading: frozenset[str] = frozenset()
+        if self._taint_enabled:
+            explanation = self.guard.explain(sql, self._context)
+            refusal = self._taint_refusal(explanation)
+            if refusal is not None:
+                raise ToolError(_violation_text([refusal]))
+            reading = reads_untrusted(explanation, self.compiled)
+
         try:
             conn = self.engine.connect()
         except SQLAlchemyError as exc:
@@ -606,6 +677,8 @@ class _Tools:
         finally:
             conn.close()
 
+        if reading and rows:  # a rejected or empty query read no data
+            self._taint(reading)
         return {
             "columns": columns,
             "rows": [[_jsonable(value) for value in row] for row in rows],
@@ -644,6 +717,7 @@ def create_server(
     audit: AuditLog | Callable[[AuditEvent], None] | None = None,
     role: str | None = None,
     demo: bool = False,
+    session_id: Callable[[], str | None] | None = None,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
 
@@ -663,6 +737,10 @@ def create_server(
         role: Role name for the audit events.
         demo: Say in the instructions and tool descriptions that the data is fictional
             (used by ``sqlguardllm mcp --demo``).
+        session_id: Returns the id of the MCP session making the current call, for taint
+            tracking (``untrusted_columns``). The default is one session per process, which is
+            what stdio is. Return ``None`` when the session can't be told: it is then treated
+            as tainted.
 
     Raises:
         PolicyError: If the policy is invalid.
@@ -708,6 +786,7 @@ def create_server(
         max_cost=None if max_cost is None else float(max_cost),
         max_plan_rows=None if max_plan_rows is None else float(max_plan_rows),
         estimator=estimator,
+        session_id=session_id,
     )
 
     @asynccontextmanager

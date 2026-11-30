@@ -115,7 +115,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
     for entry in sorted(policy.untrusted_columns):
         table, column = parse_column_entry(entry, dialect, dialect_name)
         if tables is not None and find(tables, table, default_schema) is None:
-            raise PolicyError(f"untrusted column {entry!r} is on a table outside the allowed tables")
+            raise PolicyError(f"untrusted column {entry!r} is outside the allowed tables")
         untrusted.setdefault(table, set()).add(column)
     sensitive = tuple(
         parse_table_entry(key, dialect, dialect_name) for key in sorted(policy.sensitive_tables)
