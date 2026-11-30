@@ -1,0 +1,12 @@
+# sqlguardllm proxy map for Postgres MCP Pro (https://github.com/crystaldba/postgres-mcp).
+#   sqlguardllm proxy --policy policy.yaml --map examples/proxy/postgres-mcp-pro.yaml \
+#     -- uvx postgres-mcp --access-mode=restricted "postgres://reader@host/db"
+# Run `tools/list` against your version and compare: tool names change between releases.
+# explain_query also takes SQL, so it is mapped (guarded), never passed through.
+dialect: postgres
+sql_tools:
+  execute_sql: {sql_arg: sql}
+  explain_query: {sql_arg: sql}
+# Metadata tools are unfiltered: they show tables and columns your policy hides. Remove them if the
+# upstream credential sees more than the model may.
+passthrough: [list_schemas, list_objects, get_object_details]
