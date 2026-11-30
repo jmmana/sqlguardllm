@@ -16,19 +16,31 @@ Use a trusted local policy, context supplied by the operator, and a read-only da
 
 ## Distribution tracker
 
-| Channel | Issue | Status |
-| --- | --- | --- |
-| Official MCP Registry | #135 | Not submitted |
-| Awesome MCP Servers | #137 | Not submitted |
-| Glama | #138 | Not verified |
-| MCP.so | #139 | Not verified |
-| Smithery | #140 | Not verified |
-| PulseMCP | #141 | Not verified |
-| Additional directories | #142 | Not verified |
-| M8ven | #143 | Not verified |
-| AI security directories | #144 | Not verified |
+The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks current status and evidence. Listing status below was verified on November 29, 2026 (Bogotá).
 
-For each channel record the public listing URL, submission date, acceptance date, tested installation command, and evidence. Check existing listings and current contribution rules before submitting. Do not add badges for unverified listings.
+| Channel | Issue | Status | Evidence |
+| --- | --- | --- | --- |
+| Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Awaiting a release with the PyPI ownership marker | [Public registry lookup](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jmmana%2Fsqlguardllm) |
+| Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted for review | [Open PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
+| Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Published with a public badge; tool inspection pending | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Paid submission shown in the live form | [Submission form](https://mcp.so/submit) |
+| Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local stdio submission route unverified | [Platform announcement](https://smithery.ai/future) |
+| PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Submissions paused | [Directory](https://www.pulsemcp.com/servers) |
+| Additional directories | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Existing listing verified | [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm) |
+| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Ownership claim unverified | [Account access details](https://m8ven.ai/pricing) |
+| OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted for review | [Open PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
+
+Check existing listings and current contribution rules before submitting. Record the submission and acceptance separately in the corresponding issue.
+
+## Published package verification
+
+Run the CLI check before configuring a client:
+
+```sh
+uvx --from "sqlguardllm[mcp]==0.5.0a7" sqlguardllm mcp --help
+```
+
+Use the [synthetic SQLite demo](MCP.md#2-try-it-with-the-demo-database) to initialize a client over stdio. Pin the package as above and supply the manager role and trusted branch context from the example. A successful check discovers four tools, counts three allowed invoices and denies the example hidden-column read and write. These checks passed against the PyPI artifact on Linux. The [installation matrix](https://github.com/jmmana/sqlguardllm/actions/runs/46308681155) tested source installations on Linux, macOS and Windows. Track published-artifact checks on macOS and Windows in [#148](https://github.com/jmmana/sqlguardllm/issues/148).
 
 ## Automation
 
