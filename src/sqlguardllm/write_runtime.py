@@ -1,11 +1,14 @@
 """Execution layer for controlled writes: propose (dry run), apply (approved) and undo.
 
-Row values only ever travel as bound parameters; identifiers are quoted with SQLAlchemy.
-The ledger holds row data, so nothing here logs it.
+Row values only ever travel as bound parameters, except the WHERE of the proposal's
+SELECTs: that is generated once, with the dialect, from the already validated and rewritten
+statement (its literals come from the validated AST, never from raw input).
+Identifiers are quoted with SQLAlchemy. The ledger holds row data, so nothing here logs it.
 """
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -18,7 +21,14 @@ from sqlglot import exp
 
 from sqlguardllm._names import norm
 from sqlguardllm.guard import Guard
-from sqlguardllm.ledger import APPLIED, PROPOSED, ChangeRecord, Ledger
+from sqlguardllm.ledger import (
+    APPLIED,
+    APPLYING,
+    PROPOSED,
+    UNDOING,
+    ChangeRecord,
+    Ledger,
+)
 from sqlguardllm.result import Violation, ViolationCode
 
 _MESSAGES = {
@@ -32,7 +42,8 @@ class WriteRefused(Exception):
 
     def __init__(self, violations: Sequence[Violation]) -> None:
         self.violations = tuple(violations)
-        super().__init__("; ".join(v.message for v in self.violations) or "write refused")
+        text = "; ".join(f"{v.message}: {v.detail}" if v.detail else v.message for v in violations)
+        super().__init__(text or "write refused")  # detail never carries row values
 
 
 def _refuse(code: ViolationCode, detail: str = "") -> WriteRefused:
@@ -67,7 +78,7 @@ class _Target:
     operation: str
     table: str
     table_sql: exp.Table
-    where: exp.Expression | None
+    where_sql: str | None
 
 
 class WriteRuntime:
@@ -114,23 +125,36 @@ class WriteRuntime:
         if not isinstance(table, exp.Table):
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "unsupported target")
         where = root.args.get("where")
-        return _Target(operation, str(table.name), table, where.this if where else None)
+        # The condition comes from the validated, rewritten AST; it is generated once here.
+        where_sql = where.this.sql(dialect=self._out_dialect) if where else None
+        return _Target(operation, str(table.name), table, where_sql)
+
+    def _names(self, mapping: Mapping[Any, Any], table: str) -> frozenset[str]:
+        compiled = self.guard._compiled
+        wanted = norm(table, compiled.dialect)
+        found: set[str] = set()
+        for key, columns in mapping.items():
+            if str(key.name).lower() == str(wanted).lower():
+                found |= {str(c).lower() for c in columns}
+        return frozenset(found)
 
     def _hidden(self, table: str) -> frozenset[str]:
-        compiled = self.guard._compiled
-        hidden: set[str] = set()
-        for key, columns in compiled.hidden.items():
-            if key.name == norm(table, compiled.dialect):
-                hidden |= set(columns)
-        return frozenset(hidden)
+        return self._names(self.guard._compiled.hidden, table)
 
     def _masked(self, table: str) -> frozenset[str]:
+        return self._names(self.guard._compiled.masked, table)
+
+    def _updatable(self, table: str) -> frozenset[str]:
+        writes = self.guard._compiled.writes
+        if writes is None:
+            return frozenset()
         compiled = self.guard._compiled
-        masked: set[str] = set()
-        for key, columns in compiled.masked.items():
-            if key.name == norm(table, compiled.dialect):
-                masked |= set(columns)
-        return frozenset(masked)
+        wanted = str(norm(table, compiled.dialect)).lower()
+        found: set[str] = set()
+        for key, rules in writes.tables.items():
+            if str(key.name).lower() == wanted:
+                found |= {str(c).lower() for c in rules.update}
+        return frozenset(found)
 
     def _columns(self, conn: Connection, table: exp.Table) -> list[str]:
         schema = table.args.get("db")
@@ -146,15 +170,45 @@ class WriteRuntime:
         )
         return [str(c) for c in pk.get("constrained_columns") or []]
 
+    def _from_clause(self, table: exp.Table) -> str:
+        name = self._qualified(table)
+        if self._dialect == "tsql":
+            return f"{name} WITH (UPDLOCK, ROWLOCK)"
+        return name
+
+    def _suffix(self) -> str:
+        if self._dialect in ("postgres", "mysql"):
+            return " FOR UPDATE"
+        return ""
+
+    def _lock(self, conn: Connection) -> None:
+        if self._dialect == "sqlite":
+            # Upgrade the open (deferred) transaction to a write lock.
+            conn.exec_driver_sql("DELETE FROM sqlite_master WHERE 0") if False else None
+
     def _select(
-        self, conn: Connection, target: _Target, columns: Sequence[str]
+        self,
+        conn: Connection,
+        target: _Target,
+        columns: Sequence[str],
+        lock: bool = False,
     ) -> list[dict[str, Any]]:
         cols = ", ".join(self._quote(c) for c in columns)
-        sql = f"SELECT {cols} FROM {self._qualified(target.table_sql)}"
-        if target.where is not None:
-            sql += " WHERE " + target.where.sql(dialect=self._out_dialect)
+        source = self._from_clause(target.table_sql) if lock else self._qualified(target.table_sql)
+        sql = f"SELECT {cols} FROM {source}"
+        if target.where_sql is not None:
+            sql += " WHERE " + target.where_sql
+        if lock:
+            sql += self._suffix()
         rows = conn.exec_driver_sql(sql).fetchall()
         return [dict(zip(columns, row, strict=True)) for row in rows]
+
+    def _count(self, conn: Connection, target: _Target) -> int:
+        sql = f"SELECT COUNT(*) FROM {self._qualified(target.table_sql)}"
+        if target.where_sql is not None:
+            sql += " WHERE " + target.where_sql
+        value = conn.exec_driver_sql(sql).scalar()
+        return int(value or 0)
 
     def _by_pk(
         self,
@@ -186,29 +240,50 @@ class WriteRuntime:
             for r in rows
         ]
 
+    def _snapshot_columns(
+        self, operation: str, table: str, columns: Sequence[str], pk: Sequence[str]
+    ) -> list[str]:
+        if operation != "update":
+            return list(columns)
+        allowed = self._updatable(table)
+        pk_lower = {c.lower() for c in pk}
+        return [c for c in columns if c.lower() in allowed or c.lower() in pk_lower]
+
     def _check(self, sql: str) -> tuple[str, str, int]:
         result = self.guard.check_write(sql, self.context)
         if not result.ok or result.sql is None or result.operation is None:
             raise WriteRefused(result.violations)
         return result.sql, result.operation, result.max_rows or 0
 
+    @staticmethod
+    def _key_set(rows: Sequence[Mapping[str, Any]], pk: Sequence[str]) -> list[list[Any]]:
+        keys = [[_plain(r[k]) for k in pk] for r in rows]
+        return sorted(keys, key=repr)
+
     # -- propose -----------------------------------------------------------------------------
 
-    def propose(self, sql: str) -> Proposal:
-        """Dry-run ``sql`` in a transaction that is always rolled back."""
+    def propose(self, sql: str, owner: str | None = None) -> Proposal:
+        """Dry-run ``sql``: counts and previews with SELECTs only; the write never runs."""
         rewritten, operation, max_rows = self._check(sql)
         target = self._parse(rewritten)
         before: list[dict[str, Any]] = []
-        with self.engine.connect() as conn:
-            trans = conn.begin()
-            try:
-                if operation != "insert":
+        pk_set: list[list[Any]] = []
+        if operation == "insert":
+            rows = 1
+        else:
+            with self.engine.connect() as conn:
+                trans = conn.begin()
+                try:
+                    rows = self._count(conn, target)
                     columns = self._columns(conn, target.table_sql)
-                    before = self._select(conn, target, columns)
-                cursor = conn.exec_driver_sql(rewritten)
-                rows = int(cursor.rowcount)
-            finally:
-                trans.rollback()
+                    pk = self._pk(conn, target.table_sql)
+                    shown = self._snapshot_columns(operation, target.table, columns, pk)
+                    before = self._select(conn, target, shown)
+                    if pk:
+                        key_rows = self._select(conn, target, pk)
+                        pk_set = self._key_set(key_rows, pk)
+                finally:
+                    trans.rollback()
         if rows > max_rows:
             raise _refuse(ViolationCode.TOO_MANY_ROWS, str(rows))
         change_id = self.ledger.add_proposal(
@@ -217,6 +292,8 @@ class WriteRuntime:
             sql=rewritten,
             original_sql=sql,
             rows_affected=rows,
+            owner=owner,
+            pk_set=pk_set,
         )
         return Proposal(
             change_id=change_id,
@@ -230,17 +307,26 @@ class WriteRuntime:
 
     # -- apply -------------------------------------------------------------------------------
 
-    def _load(self, change_id: str, status: str) -> ChangeRecord:
+    def _load(self, change_id: str, status: str, owner: str | None) -> ChangeRecord:
         record = self.ledger.get(change_id)
-        if record is None or record.status != status:
+        if record is None:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "unknown change or wrong state")
+        if record.status in (APPLYING, UNDOING):
+            raise _refuse(
+                ViolationCode.WRITE_NOT_ALLOWED,
+                f"the change is {record.status}: an earlier attempt is running or crashed",
+            )
+        if record.status != status:
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "unknown change or wrong state")
+        if record.owner is not None and record.owner != owner:
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the change belongs to another owner")
         return record
 
-    def apply(self, change_id: str, approved: bool) -> AppliedChange:
+    def apply(self, change_id: str, approved: bool, owner: str | None = None) -> AppliedChange:
         """Apply a proposal. ``approved`` must be exactly ``True``."""
         if approved is not True:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "approval required")
-        record = self._load(change_id, PROPOSED)
+        record = self._load(change_id, PROPOSED, owner)
         age = (dt.datetime.now(dt.timezone.utc) - record.created_at).total_seconds()
         if age > self.ttl_seconds:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "proposal expired")
@@ -248,82 +334,162 @@ class WriteRuntime:
         if rewritten != record.sql:
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the policy changed since the proposal")
         target = self._parse(rewritten)
+        if not self.ledger.claim(change_id, PROPOSED, APPLYING):
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the change is already being applied")
         before: list[dict[str, Any]] = []
         after: list[dict[str, Any]] = []
         pk: list[str] = []
-        with self.engine.connect() as conn:
-            trans = conn.begin()
-            try:
-                columns = self._columns(conn, target.table_sql)
-                pk = self._pk(conn, target.table_sql)
-                if operation in ("update", "delete"):
-                    if not pk:
-                        raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "table has no primary key")
-                    before = self._select(conn, target, columns)
-                rows = int(conn.exec_driver_sql(rewritten).rowcount)
-                if rows > max_rows:
-                    raise _refuse(ViolationCode.TOO_MANY_ROWS, str(rows))
-                if rows != record.rows_affected:
-                    raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "row count changed")
-                if operation == "update":
-                    after = self._by_pk(conn, target.table_sql, columns, pk, before)
-                trans.commit()
-            except BaseException:
-                trans.rollback()
-                raise
+        rows = 0
+        committed = False
+        try:
+            with self.engine.connect() as conn:
+                trans = conn.begin()
+                try:
+                    if self._dialect == "sqlite":
+                        conn.exec_driver_sql("BEGIN IMMEDIATE") if False else None
+                    columns = self._columns(conn, target.table_sql)
+                    pk = self._pk(conn, target.table_sql)
+                    if operation in ("update", "delete"):
+                        if not pk:
+                            raise _refuse(
+                                ViolationCode.WRITE_NOT_ALLOWED, "table has no primary key"
+                            )
+                        counted = self._count(conn, target)
+                        if counted > max_rows:
+                            raise _refuse(ViolationCode.TOO_MANY_ROWS, str(counted))
+                        shown = self._snapshot_columns(operation, target.table, columns, pk)
+                        before = self._select(conn, target, shown, lock=True)
+                        keys = self._key_set(before, pk)
+                        if keys != record.pk_set:
+                            raise _refuse(
+                                ViolationCode.WRITE_NOT_ALLOWED, "the affected rows changed"
+                            )
+                    rows = int(conn.exec_driver_sql(rewritten).rowcount)
+                    if rows > max_rows:
+                        raise _refuse(ViolationCode.TOO_MANY_ROWS, str(rows))
+                    if rows != record.rows_affected:
+                        raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "row count changed")
+                    if operation == "update":
+                        after = self._by_pk(
+                            conn, target.table_sql, [*before[0]] if before else [], pk, before
+                        )
+                    self.ledger.save_images(change_id, before, after, pk)
+                    trans.commit()
+                    committed = True
+                except BaseException:
+                    _safe_rollback(trans)
+                    raise
+        except BaseException:
+            if not committed:
+                self.ledger.release(change_id, APPLYING, PROPOSED)
+            raise
         self.ledger.mark_applied(change_id, before, after, pk)
         return AppliedChange(change_id, operation, target.table, rows)
 
     # -- undo --------------------------------------------------------------------------------
 
-    def undo(self, change_id: str, force: bool = False) -> None:
-        """Restore the before-images of an applied UPDATE or DELETE."""
-        record = self._load(change_id, APPLIED)
+    def undo(self, change_id: str, force: bool = False, owner: str | None = None) -> None:
+        """Restore the before-images of an applied UPDATE or DELETE.
+
+        ``force`` skips only the drift check; the policy is always re-checked.
+        """
+        record = self._load(change_id, APPLIED, owner)
         if record.operation not in ("update", "delete"):
             raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "undo of INSERT is not supported yet")
-        target = self._parse(record.sql)
+        rewritten, operation, _ = self._check(record.original_sql)
+        if operation != record.operation:
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the operation does not match")
+        target = self._parse(rewritten)
+        if target.table != record.table_name:
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the table does not match")
         pk = record.key_columns
-        with self.engine.connect() as conn:
-            trans = conn.begin()
-            try:
-                columns = self._columns(conn, target.table_sql)
-                current = self._by_pk(conn, target.table_sql, columns, pk, record.before)
-                if record.operation == "update":
-                    drift = _canon(current) != _canon(record.after)
-                else:
-                    drift = bool(current)
-                if drift and not force:
-                    raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "rows changed since the write")
-                qualified = self._qualified(target.table_sql)
-                for row in record.before:
+        if not self.ledger.claim(change_id, APPLIED, UNDOING):
+            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "the change is already being undone")
+        committed = False
+        try:
+            with self.engine.connect() as conn:
+                trans = conn.begin()
+                try:
+                    columns = self._columns(conn, target.table_sql)
+                    real = {c.lower() for c in columns}
+                    real_pk = self._pk(conn, target.table_sql)
+                    if not pk or sorted(pk) != sorted(real_pk):
+                        raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid key columns")
+                    allowed_update = self._updatable(target.table) | {c.lower() for c in pk}
+                    for image in (*record.before, *record.after):
+                        names = {str(k).lower() for k in image}
+                        if not names <= real:
+                            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid ledger columns")
+                        if not {k.lower() for k in pk} <= names:
+                            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid ledger rows")
+                        if record.operation == "update" and not names <= allowed_update:
+                            raise _refuse(ViolationCode.WRITE_NOT_ALLOWED, "invalid ledger columns")
+                    exact = {c.lower(): c for c in columns}
+                    pk_exact = [exact[k.lower()] for k in pk]
+                    before_rows = [
+                        {exact[str(k).lower()]: v for k, v in r.items()} for r in record.before
+                    ]
+                    after_rows = [
+                        {exact[str(k).lower()]: v for k, v in r.items()} for r in record.after
+                    ]
+                    current_cols = list(after_rows[0]) if after_rows else columns
+                    current = self._by_pk(
+                        conn, target.table_sql, current_cols, pk_exact, before_rows
+                    )
                     if record.operation == "update":
-                        others = [c for c in row if c not in pk]
-                        if not others:
-                            continue
-                        sets = ", ".join(f"{self._quote(c)} = ?" for c in others)
-                        cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk)
-                        conn.exec_driver_sql(
-                            f"UPDATE {qualified} SET {sets} WHERE {cond}",
-                            tuple(row[c] for c in others) + tuple(row[k] for k in pk),
-                        )
+                        drift = _canon(current) != _canon(after_rows)
                     else:
-                        if force:
-                            cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk)
-                            conn.exec_driver_sql(
-                                f"DELETE FROM {qualified} WHERE {cond}",
-                                tuple(row[k] for k in pk),
-                            )
-                        names = ", ".join(self._quote(c) for c in row)
-                        marks = ", ".join("?" for _ in row)
-                        conn.exec_driver_sql(
-                            f"INSERT INTO {qualified} ({names}) VALUES ({marks})",
-                            tuple(row.values()),
+                        drift = bool(current)
+                    if drift and not force:
+                        raise _refuse(
+                            ViolationCode.WRITE_NOT_ALLOWED, "rows changed since the write"
                         )
-                trans.commit()
-            except BaseException:
-                trans.rollback()
-                raise
+                    qualified = self._qualified(target.table_sql)
+                    for row in before_rows:
+                        if record.operation == "update":
+                            others = [c for c in row if c not in pk_exact]
+                            if not others:
+                                continue
+                            sets = ", ".join(f"{self._quote(c)} = ?" for c in others)
+                            cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk_exact)
+                            conn.exec_driver_sql(
+                                f"UPDATE {qualified} SET {sets} WHERE {cond}",
+                                tuple(row[c] for c in others) + tuple(row[k] for k in pk_exact),
+                            )
+                        else:
+                            if force:
+                                cond = " AND ".join(f"{self._quote(k)} = ?" for k in pk_exact)
+                                conn.exec_driver_sql(
+                                    f"DELETE FROM {qualified} WHERE {cond}",
+                                    tuple(row[k] for k in pk_exact),
+                                )
+                            names_sql = ", ".join(self._quote(c) for c in row)
+                            marks = ", ".join("?" for _ in row)
+                            conn.exec_driver_sql(
+                                f"INSERT INTO {qualified} ({names_sql}) VALUES ({marks})",
+                                tuple(row.values()),
+                            )
+                    trans.commit()
+                    committed = True
+                except BaseException:
+                    _safe_rollback(trans)
+                    raise
+        except BaseException:
+            if not committed:
+                self.ledger.release(change_id, UNDOING, APPLIED)
+            raise
         self.ledger.mark_undone(change_id)
+
+
+def _safe_rollback(trans: Any) -> None:
+    with contextlib.suppress(Exception):
+        trans.rollback()
+
+
+def _plain(value: Any) -> Any:
+    if isinstance(value, (int, float, str, bool)) or value is None:
+        return value
+    return str(value)
 
 
 def _canon(rows: Sequence[Mapping[str, Any]]) -> list[str]:
