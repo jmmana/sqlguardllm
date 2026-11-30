@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Build
-        run: uv build clients/langchain
+        run: uv build clients/langchain --out-dir dist
       - name: Smoke-test wheel with runtime dependencies only
         run: |
           wheel=$(find dist -maxdepth 1 -name 'langchain_sqlguardllm-*.whl')
