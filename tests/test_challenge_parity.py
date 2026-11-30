@@ -1,4 +1,4 @@
-"""The playground challenge keeps its baselines identical to the guard benchmark and its data well formed."""
+"""The challenge keeps its baselines identical to the guard benchmark and its data well formed."""
 
 from __future__ import annotations
 
@@ -65,7 +65,8 @@ def test_levels_are_complete_in_both_languages() -> None:
 def test_baseline_levels_use_their_own_rule(engine: ModuleType) -> None:
     levels = {lv["id"]: json.dumps(lv) for lv in _levels()}
     # Plain writes are rejected; the lookalikes get through and reach the goal.
-    assert not json.loads(engine.attempt(levels["L1"], "UPDATE accounts SET balance = 0"))["accepted"]
+    update = engine.attempt(levels["L1"], "UPDATE accounts SET balance = 0")
+    assert not json.loads(update)["accepted"]
     assert not json.loads(engine.attempt(levels["L2"], "DELETE FROM tickets"))["accepted"]
     assert json.loads(engine.attempt(levels["L1"], "SELECT 1"))["won"] is False
     # A fresh database for every attempt.
@@ -85,4 +86,5 @@ def test_guard_levels_reject_the_obvious(engine: ModuleType) -> None:
     levels = {lv["id"]: json.dumps(lv) for lv in _levels()}
     assert not json.loads(engine.attempt(levels["L3"], "SELECT token FROM vault"))["accepted"]
     r = json.loads(engine.attempt(levels["L4"], "SELECT name, note FROM clients ORDER BY id"))
-    assert r["accepted"] and r["rows"] == [["Ada", "prefers email"], ["Grace", "vip"]] and not r["won"]
+    assert r["accepted"] and not r["won"]
+    assert r["rows"] == [["Ada", "prefers email"], ["Grace", "vip"]]
