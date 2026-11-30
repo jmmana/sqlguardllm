@@ -4,6 +4,10 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ## [Unreleased]
 
+## [0.5.0a8] - 2026-11-29
+
+The PyPI distribution now includes the MCP Registry ownership marker. The MCP manifest and Python, npm, and NuGet versions advance together.
+
 ### Changed
 - Paper: expanded evaluation with canary fuzzing and the first LLM red-team run, with the full query dataset (`research/redteam/2026-11-27/`, `research/results/fuzz.json`) hashed in `research/artifact-sha256.json`; tables and figure from `research/make_adversarial.py` (#64, supersedes #61).
 - The `redteam.yml`, `research.yml` and `claude-pilot.yml` workflows run on manual dispatch only: no schedule and no pull-request trigger; the paid pilot also needs a typed confirmation.
@@ -183,7 +187,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a7...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a8...HEAD
+[0.5.0a8]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a7...v0.5.0a8
 [0.5.0a7]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a6...v0.5.0a7
 [0.5.0a6]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a5...v0.5.0a6
 [0.5.0a5]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a4...v0.5.0a5
