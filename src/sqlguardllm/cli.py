@@ -351,7 +351,7 @@ def _mcp(args: argparse.Namespace) -> int:
     url = args.db or os.environ.get("DATABASE_URL")
     if not url:
         raise _UsageError("no database: pass --db URL or set DATABASE_URL")
-    return _run_mcp(create_server, args, policy, url, context, audit)
+    return _run_mcp(create_server, args, policy, url, context, audit=audit)
 
 
 def _run_mcp(
@@ -360,6 +360,7 @@ def _run_mcp(
     policy: Policy,
     url: str,
     context: dict[str, Any] | None,
+    *,
     audit: AuditLog | None = None,
 ) -> int:
     try:
