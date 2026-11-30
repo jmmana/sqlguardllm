@@ -100,6 +100,19 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "additionalProperties": {**_STRINGS, "minItems": 1},
         "description": "Table → columns. Lets * over a table with masked columns be expanded.",
     },
+    "untrusted_columns": {
+        **_STRINGS,
+        "description": "Columns whose values may carry instructions, as table.column. "
+        "Reading one taints the MCP session.",
+    },
+    "sensitive_tables": {
+        **_STRINGS,
+        "description": "Tables a tainted session can't read.",
+    },
+    "on_tainted": {
+        "enum": ["deny"],
+        "description": "What happens to a sensitive-table query in a tainted session: deny.",
+    },
     "lint_suppress": {
         "type": "object",
         "propertyNames": {"enum": [code.value for code in LintCode]},

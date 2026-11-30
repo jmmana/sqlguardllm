@@ -43,3 +43,5 @@ class Compiled:
     masked: Mapping[TableName, Mapping[str, str]] = field(default_factory=dict)
     aggregate_only: Mapping[TableName, int] = field(default_factory=dict)
     schema: Mapping[TableName, tuple[str, ...]] = field(default_factory=dict)
+    untrusted: Mapping[TableName, frozenset[str]] = field(default_factory=dict)
+    sensitive: tuple[TableName, ...] = ()

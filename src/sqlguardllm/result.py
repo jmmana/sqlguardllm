@@ -24,6 +24,7 @@ class ViolationCode(str, Enum):
     MISSING_REQUIRED_FILTER = "missing_required_filter"
     AGGREGATE_REQUIRED = "aggregate_required"
     AUDIT_FAILURE = "audit_failure"
+    TAINTED_SESSION = "tainted_session"
 
 
 @dataclass(frozen=True)

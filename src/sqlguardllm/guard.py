@@ -111,6 +111,23 @@ def _compile(policy: Policy, language: str) -> Compiled:
             norm(column, dialect) for column in columns
         )
 
+    untrusted: dict[TableName, set[str]] = {}
+    for entry in sorted(policy.untrusted_columns):
+        table, column = parse_column_entry(entry, dialect, dialect_name)
+        if tables is not None and find(tables, table, default_schema) is None:
+            raise PolicyError(f"untrusted column {entry!r} is outside the allowed tables")
+        untrusted.setdefault(table, set()).add(column)
+    sensitive = tuple(
+        parse_table_entry(key, dialect, dialect_name) for key in sorted(policy.sensitive_tables)
+    )
+    for table in sensitive:
+        if tables is not None and find(tables, table, default_schema) is None:
+            raise PolicyError(f"sensitive table {str(table)!r} is outside the allowed tables")
+        if any(entry.name == table.name for entry in untrusted):
+            raise PolicyError(
+                f"a table can't be both sensitive and hold untrusted columns: {str(table)!r}"
+            )
+
     base = (
         policy.denied_functions
         if policy.denied_functions is not None
@@ -141,6 +158,8 @@ def _compile(policy: Policy, language: str) -> Compiled:
         masked=masked,
         aggregate_only=aggregate_only,
         schema=schema,
+        untrusted={table: frozenset(columns) for table, columns in untrusted.items()},
+        sensitive=sensitive,
     )
 
 
