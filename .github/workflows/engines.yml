@@ -78,6 +78,34 @@ jobs:
           SQLGUARD_MSSQL_URL: mssql+pymssql://sa:Test-only-1234@localhost:1433/master
         run: uv run pytest tests/engines -v
 
+  postgres18:
+    name: Real engines (PostgreSQL 18, writes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+          enable-cache: true
+      - name: Dependencies
+        run: uv sync --locked --extra db
+      - name: Driver
+        run: uv pip install "psycopg[binary]"
+      - name: Write tests on PostgreSQL 18
+        env:
+          SQLGUARD_PG_URL: postgresql+psycopg://postgres:test-only@localhost:5432/postgres
+        run: uv run pytest tests/engines/test_write_runtime_engines.py -k postgres -v
+
   fuzz:
     name: Deep fuzzing on real engines
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
