@@ -26,7 +26,7 @@ from datetime import time as clock_time
 from decimal import Decimal
 from typing import Annotated, Any
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
@@ -53,7 +53,7 @@ from sqlguardllm.guard import Guard
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
-from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive
+from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
 
 __all__ = ["DEFAULT_MAX_ROWS", "DEFAULT_TIMEOUT", "create_server"]
 
@@ -63,6 +63,7 @@ DEFAULT_TIMEOUT = 30.0
 """Seconds a query may run before it is cancelled."""
 
 _STDIO_SESSION = "stdio"
+_MAX_SESSIONS = 10_000  # taint state kept for at most this many sessions
 """The one session of a stdio process."""
 
 DEFAULT_MAX_ROWS = 1000
@@ -246,6 +247,15 @@ class _CostRefused(Exception):
     """The cost guard refused the query; the message is for the model."""
 
 
+class _SessionState:
+    """Taint sources of one MCP session."""
+
+    __slots__ = ("sources",)
+
+    def __init__(self) -> None:
+        self.sources: set[str] = set()
+
+
 class _Tools:
     """The four tools, bound to one guard, one database and one caller's context."""
 
@@ -263,9 +273,10 @@ class _Tools:
         session_id: Callable[[], str | None] | None = None,
         single_session: bool = False,
     ) -> None:
-        # Taint per session: sources by session id. Only a stdio process is known to be one
-        # session (single_session); otherwise, without a resolver, the session is unknown (None)
-        # and counts as tainted.
+        # Taint per session. An explicit resolver wins; then single_session (stdio); otherwise the
+        # state is keyed by the transport's mcp-session-id header, and a call without one counts as
+        # tainted (fail closed).
+        self._explicit_resolver = session_id is not None or single_session
         self._session_id: Callable[[], str | None]
         if session_id is not None:
             self._session_id = session_id
@@ -274,7 +285,13 @@ class _Tools:
         else:
             self._session_id = lambda: None
         self._tainted: dict[str, set[str]] = {}
+        self._sessions: dict[
+            str, _SessionState
+        ] = {}  # bounded by _MAX_SESSIONS, oldest dropped first
         self._taint_lock = threading.Lock()
+        # Views resolved at startup: base names (casefolded) that count as sensitive/untrusted.
+        self.extra_sensitive: frozenset[str] = frozenset()
+        self.extra_untrusted: frozenset[str] = frozenset()
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
         self.estimator = estimator
@@ -300,25 +317,71 @@ class _Tools:
     def _taint_enabled(self) -> bool:
         return bool(self.compiled.untrusted or self.compiled.sensitive)
 
-    def _taint_sources(self) -> set[str] | None:
+    @staticmethod
+    def _session_object(ctx: Context | None) -> str | None:
+        """The server-assigned MCP session id of a call (the ``mcp-session-id`` header), or None.
+
+        The SDK builds a new session object for every request, so only the id the transport
+        assigned identifies a client over several calls. Without it (stdio, in-process, a
+        stateless server) the session can't be told, and an unknown session counts as tainted.
+        """
+        if ctx is None:
+            return None
+        try:
+            headers = ctx.headers
+        except Exception:  # no request headers: unknown session
+            return None
+        value = headers.get("mcp-session-id") if headers is not None else None
+        return value if isinstance(value, str) and value else None
+
+    def _taint_sources(self, ctx: Context | None = None) -> set[str] | None:
         """What tainted this session, or None when the session is unknown (treated as tainted)."""
-        key = self._session_id()
-        if key is None:
+        if self._explicit_resolver:
+            key = self._session_id()
+            if key is None:
+                return None
+            with self._taint_lock:
+                return set(self._tainted.get(key, ()))
+        session = self._session_object(ctx)
+        if session is None:
             return None
         with self._taint_lock:
-            return set(self._tainted.get(key, ()))
+            state = self._sessions.get(session)
+            return set(state.sources) if state is not None else set()
 
-    def _taint_refusal(self, explanation: Explanation, sql: str | None = None) -> Violation | None:
+    def _sensitive_in(self, explanation: Explanation) -> frozenset[str]:
+        """Sensitive tables the query reads, including views that read a sensitive table."""
+        found = set(touches_sensitive(explanation, self.compiled))
+        found.update(
+            table
+            for table in explanation.tables
+            if table.rsplit(".", 1)[-1].casefold() in self.extra_sensitive
+        )
+        return frozenset(found)
+
+    def _untrusted_in(self, explanation: Explanation, sql: str | None = None) -> frozenset[str]:
+        """Untrusted columns the query reads, including views that read an untrusted column."""
+        found = set(reads_untrusted(explanation, self.compiled, sql))
+        found.update(
+            f"{table}.*"
+            for table in explanation.tables
+            if table.rsplit(".", 1)[-1].casefold() in self.extra_untrusted
+        )
+        return frozenset(found)
+
+    def _taint_refusal(
+        self, explanation: Explanation, sql: str | None = None, ctx: Context | None = None
+    ) -> Violation | None:
         """The ``tainted_session`` violation when the query must be refused, else None.
 
         Refused: a sensitive table in a tainted or unknown session, and a query that reads an
         untrusted column and a sensitive table at once (the result would carry both).
         """
-        sensitive = touches_sensitive(explanation, self.compiled)
+        sensitive = self._sensitive_in(explanation)
         if not sensitive:
             return None
-        reading = reads_untrusted(explanation, self.compiled, sql)
-        previous = self._taint_sources()
+        reading = self._untrusted_in(explanation, sql)
+        previous = self._taint_sources(ctx)
         tables = ", ".join(sorted(sensitive))
         if previous is None:
             detail = f"{tables} can't be read: the session is unknown, so it is treated as tainted"
@@ -329,11 +392,44 @@ class _Tools:
             return None
         return violation(ViolationCode.TAINTED_SESSION, detail, self.language)
 
-    def _taint(self, sources: Iterable[str]) -> None:
-        key = self._session_id()
-        if key is not None:
-            with self._taint_lock:
-                self._tainted.setdefault(key, set()).update(sources)
+    def _taint(self, sources: Iterable[str], ctx: Context | None = None) -> None:
+        if self._explicit_resolver:
+            key = self._session_id()
+            if key is not None:
+                with self._taint_lock:
+                    self._tainted.setdefault(key, set()).update(sources)
+            return
+        session = self._session_object(ctx)
+        if session is None:
+            return
+        with self._taint_lock:
+            state = self._sessions.get(session)
+            if state is None:
+                while len(self._sessions) >= _MAX_SESSIONS:
+                    del self._sessions[next(iter(self._sessions))]  # the oldest session
+                state = _SessionState()
+                self._sessions[session] = state
+            state.sources.update(sources)
+
+    def _audit_taint_refusal(self, sql: str, refusal: Violation) -> None:
+        """Record that the taint refusal blocked a query the guard had allowed."""
+        audit = getattr(self.guard, "_audit", None)
+        if audit is None:
+            return
+        try:
+            audit.record(
+                sql=sql,
+                dialect=self.guard.policy.dialect,
+                policy_fingerprint=getattr(self.guard, "_fingerprint", ""),
+                role=getattr(self.guard, "_role", None),
+                allowed=False,
+                violation_codes=[refusal.code.value],
+                tables=self.guard.explain(sql, self._context).tables,
+                duration_ms=0.0,
+                context=self._context,
+            )
+        except Exception:  # auditing must never turn a refusal into an allowance
+            logger.warning("audit of a taint refusal failed")
 
     def _hidden(self, table: TableName) -> frozenset[str]:
         """Hidden columns of a table, casefolded. Matching by name alone hides more, never less."""
@@ -530,7 +626,7 @@ class _Tools:
             )
         return found
 
-    def explain_query(self, sql: _SqlArg) -> dict[str, Any]:
+    def explain_query(self, sql: _SqlArg, ctx: Context | None = None) -> dict[str, Any]:
         """Check a query against the policy without running it."""
         explanation = self.guard.explain(sql, self._context)
         # Not explanation.text (meant for people and audit logs), and not explanation.sql: the
@@ -543,14 +639,14 @@ class _Tools:
         allowed = explanation.ok
         if self._taint_enabled:
             # Only reports: explaining never changes the session's taint.
-            sources = self._taint_sources()
-            refusal = self._taint_refusal(explanation, sql)
+            sources = self._taint_sources(ctx)
+            refusal = self._taint_refusal(explanation, sql, ctx)
             if refusal is not None:
                 violations.append(refusal)
                 allowed = False
             extra["tainted"] = sources is None or bool(sources)
             extra["taint_sources"] = sorted(sources or ())
-            extra["reads_untrusted"] = sorted(reads_untrusted(explanation, self.compiled, sql))
+            extra["reads_untrusted"] = sorted(self._untrusted_in(explanation, sql))
         return {
             **extra,
             "ok": allowed,
@@ -635,20 +731,24 @@ class _Tools:
             report["max_plan_rows"] = self.max_plan_rows
         return report
 
-    def query(self, sql: _SqlArg) -> dict[str, Any]:
+    def query(self, sql: _SqlArg, ctx: Context | None = None) -> dict[str, Any]:
         """Run a read-only query and return its rows."""
+        # The taint check comes first, so a query it refuses is recorded once, as a refusal, and
+        # never as an allowed query.
+        reading: frozenset[str] = frozenset()
+        explanation = None
+        if self._taint_enabled:
+            explanation = self.guard.explain(sql, self._context)
+            refusal = self._taint_refusal(explanation, sql, ctx)
+            if refusal is not None:
+                self._audit_taint_refusal(sql, refusal)
+                raise ToolError(_violation_text([refusal]))
         try:
             safe_sql = self.guard.enforce(sql, self._context)
         except GuardViolation as exc:
             raise ToolError(_violation_text(exc.violations)) from None
-
-        reading: frozenset[str] = frozenset()
-        if self._taint_enabled:
-            explanation = self.guard.explain(sql, self._context)
-            refusal = self._taint_refusal(explanation, sql)
-            if refusal is not None:
-                raise ToolError(_violation_text([refusal]))
-            reading = reads_untrusted(explanation, self.compiled, sql)
+        if explanation is not None:
+            reading = self._untrusted_in(explanation, sql)
 
         try:
             conn = self.engine.connect()
@@ -686,13 +786,77 @@ class _Tools:
             conn.close()
 
         if reading and rows:  # a rejected or empty query read no data
-            self._taint(reading)
+            self._taint(reading, ctx)
         return {
             "columns": columns,
             "rows": [[_jsonable(value) for value in row] for row in rows],
             "row_count": len(rows),
             "limit_reached": len(rows) >= self.max_rows,
         }
+
+
+def _validate_taint_settings(tools: _Tools) -> None:
+    """Check that the taint settings name real tables and columns; resolve views.
+
+    When the database can't be reached nothing is checked (current behavior). A missing entry
+    stops the server: a typo must not silently disable the protection.
+    """
+    compiled = tools.compiled
+    if not (compiled.sensitive or compiled.untrusted):
+        return
+    try:
+        inspector = inspect(tools.engine)
+        schema = tools.guard.policy.default_schema
+        tables = {name.casefold() for name in inspector.get_table_names(schema=schema)}
+        views = {name.casefold() for name in inspector.get_view_names(schema=schema)}
+    except SQLAlchemyError:
+        return
+    existing = tables | views
+
+    for entry in sorted(compiled.sensitive, key=str):
+        if entry.name.casefold() not in existing:
+            raise ValueError(f"sensitive_tables names a table that does not exist: {entry}")
+    for entry, columns in sorted(compiled.untrusted.items(), key=lambda item: str(item[0])):
+        location, owner = tools._location(entry)
+        if entry.name.casefold() not in existing:
+            raise ValueError(f"untrusted_columns names a table that does not exist: {entry}")
+        try:
+            present = {
+                str(column["name"]).casefold()
+                for column in inspector.get_columns(location, schema=owner)
+            }
+        except SQLAlchemyError:
+            return
+        for column in sorted(columns):
+            if column.casefold() not in present:
+                raise ValueError(
+                    f"untrusted_columns names a column that does not exist: {entry}.{column}"
+                )
+
+    sensitive_names = {entry.name.casefold() for entry in compiled.sensitive}
+    untrusted_names: dict[str, set[str]] = {}
+    for entry, columns in compiled.untrusted.items():
+        untrusted_names.setdefault(entry.name.casefold(), set()).update(
+            column.casefold() for column in columns
+        )
+    extra_sensitive: set[str] = set()
+    extra_untrusted: set[str] = set()
+    for view in sorted(views):
+        try:
+            definition = inspector.get_view_definition(view, schema=schema)
+        except (SQLAlchemyError, NotImplementedError):
+            definition = None
+        if view in sensitive_names:
+            continue
+        is_sensitive, is_untrusted = view_taint(
+            definition, tools.dialect, sensitive_names | extra_sensitive, untrusted_names
+        )
+        if is_sensitive:
+            extra_sensitive.add(view)
+        if is_untrusted:
+            extra_untrusted.add(view)
+    tools.extra_sensitive = frozenset(extra_sensitive)
+    tools.extra_untrusted = frozenset(extra_untrusted)
 
 
 def _create_engine(url: str) -> Engine:
@@ -746,10 +910,11 @@ def create_server(
         role: Role name for the audit events.
         demo: Say in the instructions and tool descriptions that the data is fictional
             (used by ``sqlguardllm mcp --demo``).
-        session_id: Returns the id of the MCP session making the current call, for taint
-            tracking (``untrusted_columns``). Return ``None`` when the session can't be told:
-            it is then treated as tainted. HTTP embedders (any transport serving several
-            sessions) must pass a server-assigned session id here; never a constant.
+        session_id: Optional. Returns the id of the MCP session making the current call, for
+            taint tracking (``untrusted_columns``). By default taint is kept per MCP session
+            object (one per client session, on stdio and HTTP) and disappears with the session.
+            Pass this to use your own id; return ``None`` when the session can't be told: it is
+            then treated as tainted. Never return a constant on a multi-session server.
         single_session: The server is a single-session process (stdio). Only then, and only when
             no ``session_id`` is given, is every call one session (``"stdio"``). By default the
             session is unknown and counts as tainted (fail closed).
@@ -801,6 +966,12 @@ def create_server(
         session_id=session_id,
         single_session=single_session,
     )
+    try:
+        _validate_taint_settings(tools)
+    except ValueError:
+        if owned:
+            engine.dispose()
+        raise
 
     @asynccontextmanager
     async def lifespan(_: MCPServer[Any]) -> AsyncIterator[None]:
