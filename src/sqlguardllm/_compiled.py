@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from typing import Any
 
 from sqlglot import exp
 from sqlglot.dialects.dialect import Dialect
@@ -39,6 +40,21 @@ class CompiledWrites:
 
 
 @dataclass(frozen=True)
+class ProcedureParam:
+    """One parameter of a listed procedure: a literal type, or a context-bound filter."""
+
+    name: str  # lowercase, without the leading "@"
+    type_name: str | None  # lowercase declared type, None when bound
+    bound: RowFilter | None  # the context placeholder, None when the model supplies the value
+
+
+@dataclass(frozen=True)
+class CompiledProcedure:
+    name: str  # lowercase dotted name, as written in the policy
+    params: Mapping[str, ProcedureParam]
+
+
+@dataclass(frozen=True)
 class Compiled:
     """Everything the rules need, normalized for the dialect."""
 
@@ -63,3 +79,4 @@ class Compiled:
     untrusted: Mapping[TableName, frozenset[str]] = field(default_factory=dict)
     sensitive: tuple[TableName, ...] = ()
     writes: CompiledWrites | None = None
+    procedures: Mapping[str, Any] | None = None  # name -> rules.procedures.ProcRules
