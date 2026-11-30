@@ -5,7 +5,7 @@
 [![NuGet](https://img.shields.io/badge/NuGet-dotnet_add-004880)](https://www.nuget.org/packages/SqlGuardLlm)
 [![Docs](https://img.shields.io/badge/docs-jmmana.github.io%2Fsqlguardllm-3B82F6)](https://jmmana.github.io/sqlguardllm/)
 
-[MCP server on Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
+[![SQLGuardLLM on Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
 
 [![English](https://img.shields.io/badge/English-10B981?style=for-the-badge)](README.md)
 [![Leer en español](https://img.shields.io/badge/Leer_en_espa%C3%B1ol-1F2937?style=for-the-badge)](README.es.md)
