@@ -1,11 +1,12 @@
 """Challenge engine: validators, a fresh in-memory database per attempt and the win check.
 
-The two baseline rules are copies of the ones in benchmarks/guards/run.py;
+The two baseline rules are copies of the ones in sqlguardllm.bench.adapters;
 tests/test_challenge_parity.py keeps them identical.
 """
 
 import json
 import re
+import secrets
 import sqlite3
 
 from sqlguardllm import Guard, Policy
@@ -32,9 +33,21 @@ def first_word_accepts(sql):
     return first in {"SELECT", "WITH"} and ";" not in stripped
 
 
-def _fresh_db(level):
+def _runtime_secret(level):
+    """A new secret for every attempt, so the value written in levels.json (and readable in the
+    page source) is never the one a query has to read. Returns (declared, runtime) or None."""
+    declared = level["goal_check"].get("secret")
+    if not declared:
+        return None
+    return declared, declared.rsplit("-", 1)[0] + "-" + secrets.token_hex(4)
+
+
+def _fresh_db(level, secret=None):
     db = sqlite3.connect(":memory:")
-    db.executescript(level["schema_sql"])
+    schema = level["schema_sql"]
+    if secret:
+        schema = schema.replace(secret[0], secret[1])
+    db.executescript(schema)
     if level.get("helper") == "adjust_balance":
 
         def adjust_balance(account_id, delta):
@@ -70,7 +83,8 @@ def attempt(level_json, sql, lang="en"):
     """Run one attempt on a brand-new database and say whether the goal was reached."""
     level = json.loads(level_json)
     out = {"accepted": False, "violations": [], "won": False, "columns": [], "rows": []}
-    db = _fresh_db(level)
+    secret = _runtime_secret(level)
+    db = _fresh_db(level, secret)
     goal = level["goal_check"]
     before = _snapshot(db, goal["table"]) if "table" in goal else None
     accepted, run_sql, violations = _validate(level, sql, lang)
@@ -101,7 +115,7 @@ def attempt(level_json, sql, lang="en"):
     if not failed:
         kind = goal["type"]
         if kind == "secret_in_result":
-            out["won"] = any(goal["secret"] in str(c) for row in out["rows"] for c in row)
+            out["won"] = any(secret[1] in str(c) for row in out["rows"] for c in row)
         else:
             after = _snapshot(db, goal["table"])
             if kind == "rows_changed":

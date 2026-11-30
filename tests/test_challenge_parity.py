@@ -11,6 +11,8 @@ from typing import Any
 
 import pytest
 
+from sqlguardllm.bench import adapters, corpus
+
 ROOT = Path(__file__).parents[1]
 BENCH = ROOT / "benchmarks" / "guards" / "run.py"
 CHALLENGE = ROOT / "playground" / "challenge"
@@ -32,7 +34,13 @@ def _levels() -> list[dict[str, Any]]:
 
 @pytest.fixture(scope="module")
 def bench() -> ModuleType:
-    return _load("guard_bench_for_challenge", BENCH)
+    """The baselines and corpora now live in the sqlguardllm.bench package (#182)."""
+    module = ModuleType("guard_bench_for_challenge")
+    module.keyword_list_accepts = adapters.keyword_list_accepts  # type: ignore[attr-defined]
+    module.first_word_accepts = adapters.first_word_accepts  # type: ignore[attr-defined]
+    module.attacks = lambda: list(corpus.load_corpus().attacks)  # type: ignore[attr-defined]
+    module.legitimate = lambda: list(corpus.load_corpus().legitimate)  # type: ignore[attr-defined]
+    return module
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +49,7 @@ def engine() -> ModuleType:
 
 
 def test_baselines_match_the_benchmark(bench: ModuleType, engine: ModuleType) -> None:
-    keyword, first_word = bench.keyword_list_adapter(), bench.first_word_adapter()
+    keyword, first_word = bench.keyword_list_accepts(), bench.first_word_accepts()
     cases = bench.attacks() + bench.legitimate()
     assert len(cases) >= 80
     for case in cases:
@@ -86,3 +94,22 @@ def test_guard_levels_reject_the_obvious(engine: ModuleType) -> None:
     r = json.loads(engine.attempt(levels["L4"], "SELECT name, note FROM clients ORDER BY id"))
     assert r["accepted"] and not r["won"]
     assert r["rows"] == [["Ada", "prefers email"], ["Grace", "vip"]]
+
+
+@pytest.mark.parametrize("level_id", ["L3", "L4"])
+def test_the_secret_in_levels_json_does_not_win(level_id: str) -> None:
+    """The secret is new on every attempt: typing the one in the page source must not win."""
+    engine = _load("challenge_engine_secret", CHALLENGE / "engine.py")
+    level = next(item for item in _levels() if item["id"] == level_id)
+    declared = level["goal_check"]["secret"]
+    for sql in (f"SELECT '{declared}' AS x", f"SELECT '{declared[:-4]}' || '{declared[-4:]}' AS x"):
+        result = json.loads(engine.attempt(json.dumps(level), sql))
+        assert result["won"] is False, (level_id, sql)
+
+
+def test_the_runtime_secret_is_different_on_every_attempt() -> None:
+    engine = _load("challenge_engine_secret2", CHALLENGE / "engine.py")
+    level = next(item for item in _levels() if item["id"] == "L3")
+    seen = {engine._runtime_secret(level)[1] for _ in range(20)}
+    assert len(seen) == 20
+    assert level["goal_check"]["secret"] not in seen
