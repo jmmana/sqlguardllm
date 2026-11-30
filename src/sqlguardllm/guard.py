@@ -178,11 +178,14 @@ def _compile(policy: Policy, language: str) -> Compiled:
             approval=write_policy.approval,
         )
 
-    compiled_procedures = (
-        compile_procedures(policy.procedures, dialect_name)
-        if policy.procedures is not None
-        else None
-    )
+    try:
+        compiled_procedures = (
+            compile_procedures(policy.procedures, default_schema)
+            if policy.procedures is not None
+            else None
+        )
+    except ValueError as exc:
+        raise PolicyError(str(exc)) from exc
 
     base = (
         policy.denied_functions
@@ -433,13 +436,7 @@ class Guard:
         if (
             compiled.procedures is not None
             and len(statements) == 1
-            and (
-                isinstance(statements[0], (exp.Execute, exp.ExecuteSql))
-                or (
-                    isinstance(statements[0], exp.Command)
-                    and str(statements[0].this).upper() == "CALL"
-                )
-            )
+            and is_procedure_statement(statements[0])
         ):
             return _State([], root=statements[0])
 

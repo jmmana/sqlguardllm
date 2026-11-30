@@ -16,6 +16,9 @@ from sqlguardllm.result import Violation, ViolationCode
 from sqlguardllm.rules import row_filters
 from sqlguardllm.rules.row_filters import ContextError
 
+_MAX_BOUND_TEXT = 4096
+_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_DATETIME_RE = re.compile(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2}(\.\d{1,7})?)?")
 _IDENT = r"[A-Za-z_][A-Za-z0-9_$#]*"
 _QUALIFIED = re.compile(rf"^\s*({_IDENT}(?:\s*\.\s*{_IDENT}){{0,2}})\s*\(")
 _NAMED_ARG = re.compile(rf"^\s*(@?{_IDENT})\s*=>?\s*")
@@ -56,6 +59,7 @@ class ProcParam:
 @dataclass(frozen=True)
 class ProcRules:
     params: Mapping[str, ProcParam]
+    name: str = ""
 
 
 def _kind_of(type_name: str) -> str | None:
@@ -69,9 +73,9 @@ def _norm_param(name: str) -> str:
     return name.lstrip("@").lower()
 
 
-def _norm_proc(name: str, default_schema: str | None) -> str:
-    parts = [part.strip().strip('"[]`').lower() for part in name.split(".")]
-    return ".".join(parts)
+def _norm_proc(name: str) -> str:
+    """Case-folded policy key; the canonical spelling is kept in ``ProcRules.name``."""
+    return ".".join(part.strip().lower() for part in name.split("."))
 
 
 def compile_procedures(
@@ -84,6 +88,8 @@ def compile_procedures(
         declared = spec.get("params", {}) if isinstance(spec, Mapping) else {}
         for pname, pspec in declared.items():
             key = _norm_param(pname)
+            if key in params:
+                raise ValueError(f"procedures[{proc_name!r}].{pname}: duplicate parameter")
             if isinstance(pspec, Mapping):
                 template = pspec.get("bind")
                 if not isinstance(template, str) or not _BIND.search(template):
@@ -96,7 +102,10 @@ def compile_procedures(
                 params[key] = ProcParam(key, kind)
             else:
                 raise ValueError(f"procedures[{proc_name!r}].{pname}: invalid parameter spec")
-        out[_norm_proc(proc_name, default_schema)] = ProcRules(params)
+        key = _norm_proc(proc_name)
+        if key in out:
+            raise ValueError(f"procedures[{proc_name!r}]: duplicate procedure")
+        out[key] = ProcRules(params, proc_name.strip())
     return out
 
 
@@ -107,26 +116,11 @@ def _bad(detail: str, language: str) -> list[Violation]:
 def _lookup(
     name: str, procedures: Mapping[str, ProcRules], default_schema: str | None
 ) -> ProcRules | None:
-    key = _norm_proc(name, default_schema)
+    key = _norm_proc(name)
     if key in procedures:
         return procedures[key]
     if "." not in key and default_schema:
         return procedures.get(f"{default_schema.lower()}.{key}")
-    if "." in key:
-        short = key.split(".")[-1]
-        if default_schema and key == f"{default_schema.lower()}.{short}":
-            return procedures.get(short)
-    return None
-
-
-def _literal_node(value: str, kind: str) -> exp.Expression | None:
-    """A typed literal node for ``value`` given as SQL text, or ``None`` if it doesn't fit."""
-    if kind in ("int", "float"):
-        if not _NUMBER.fullmatch(value):
-            return None
-        if kind == "int" and "." in value:
-            return None
-        return exp.Literal.number(value)
     return None
 
 
@@ -139,21 +133,34 @@ def _check_value(node: exp.Expression, param: ProcParam) -> exp.Expression | Non
             return None
         if kind == "int" and not re.fullmatch(r"\d+", inner.name):
             return None
+        if kind == "float" and not _NUMBER.fullmatch(inner.name):
+            return None
         return exp.Literal.number(f"-{inner.name}")
     if isinstance(node, exp.Literal):
         if node.is_string:
             if kind == "text":
-                return exp.Literal.string(node.name)
-            if kind == "date":
-                try:
-                    datetime.date.fromisoformat(node.name[:10])
-                except ValueError:
+                if len(node.name) > _MAX_BOUND_TEXT:
                     return None
                 return exp.Literal.string(node.name)
+            if kind == "date":
+                if _DATE_RE.fullmatch(node.name):
+                    try:
+                        parsed = datetime.date.fromisoformat(node.name)
+                    except ValueError:
+                        return None
+                    return exp.Literal.string(parsed.isoformat())
+                if _DATETIME_RE.fullmatch(node.name):
+                    try:
+                        datetime.date.fromisoformat(node.name[:10])
+                    except ValueError:
+                        return None
+                    return exp.Literal.string(node.name)
             return None
         if kind == "int":
             return node.copy() if re.fullmatch(r"\d+", node.name) else None
         if kind == "float":
+            if not _NUMBER.fullmatch(node.name):
+                return None
             try:
                 Decimal(node.name)
             except InvalidOperation:
@@ -180,6 +187,10 @@ def _bound_literal(param: ProcParam, context: Any) -> exp.Expression:
     value = row_filters._resolve(context, path)
     if value is row_filters._MISSING:
         raise ContextError(ViolationCode.MISSING_CONTEXT, f"{{{path}}}")
+    if value is None or not isinstance(value, (bool, int, float, str)):
+        raise ContextError(ViolationCode.INVALID_CONTEXT, f"{{{path}}} (not a scalar)")
+    if isinstance(value, str) and len(value) > _MAX_BOUND_TEXT:
+        raise ContextError(ViolationCode.INVALID_CONTEXT, f"{{{path}}} (too long)")
     return row_filters._literal(value, path)
 
 
@@ -194,6 +205,7 @@ def _finish(  # noqa: PLR0917
 ) -> tuple[str | None, list[Violation]]:
     problems: list[Violation] = []
     final: dict[str, exp.Expression] = {}
+    proc_name = rules.name or proc_name
     for key, node in given.items():
         param = rules.params.get(key)
         if param is None:
@@ -212,8 +224,11 @@ def _finish(  # noqa: PLR0917
             try:
                 final[key] = _bound_literal(param, context)
             except ContextError as problem:
-                problems.append(violation(problem.code, problem.detail, language))
-        elif key not in final and not problems:
+                if problem.code == ViolationCode.INVALID_CONTEXT:
+                    problems += _bad(f"{key}: {problem.detail}", language)
+                else:
+                    problems.append(violation(problem.code, problem.detail, language))
+        elif key not in final and not any(p.detail.startswith(f"{key}:") for p in problems):
             problems += _bad(f"{key}: required parameter missing", language)
     if problems:
         return None, problems
@@ -234,19 +249,39 @@ def check_execute(  # noqa: PLR0917
     dialect_name: str,
 ) -> tuple[str | None, list[Violation]]:
     """Validate a T-SQL ``EXEC`` against the procedure allowlist."""
+    extra = [
+        key for key, value in node.args.items() if key not in ("this", "expressions") and value
+    ]
+    if extra:
+        return None, [
+            violation(
+                ViolationCode.PROCEDURE_NOT_ALLOWED,
+                f"unsupported EXEC clause: {extra[0]}",
+                language,
+            )
+        ]
     target = node.this
     if not isinstance(target, exp.Table) or isinstance(target.this, exp.Parameter):
         return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, "dynamic SQL", language)]
     if not isinstance(target.this, exp.Identifier) or target.args.get("catalog"):
         return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, target.sql(), language)]
-    proc_name = ".".join(
-        part.name for part in (target.args.get("db"), target.this) if part is not None
-    )
+    parts = [part for part in (target.args.get("db"), target.this) if part is not None]
+    if not all(isinstance(part, exp.Identifier) for part in parts):
+        return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, target.sql(), language)]
+    proc_name = ".".join(part.name for part in parts)
     if proc_name.lower() in ("sp_executesql", "sp_execute", "xp_cmdshell"):
         return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, proc_name, language)]
     rules = _lookup(proc_name, procedures, default_schema)
     if rules is None:
         return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, proc_name, language)]
+    canon = rules.name.split(".")
+    flags = [bool(part.args.get("quoted")) for part in parts]
+    spelled = [part.name for part in parts]
+    # a quoted part must match the policy spelling exactly; unquoted ones case-insensitively
+    for index, (text, quoted) in enumerate(zip(reversed(spelled), reversed(flags), strict=False)):
+        expected = canon[-1 - index] if index < len(canon) else None
+        if expected is not None and quoted and text != expected:
+            return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, proc_name, language)]
     given: dict[str, exp.Expression] = {}
     for arg in node.expressions:
         if not (
@@ -308,10 +343,12 @@ def check_call(  # noqa: PLR0917
     """Validate a PostgreSQL-style ``CALL schema.proc(name => value, ...)``."""
     body = node.expression
     text = body.name if isinstance(body, exp.Expression) else str(body or "")
+    if any(token in text for token in ("\\", "$", "--", "/*")):
+        return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, "ambiguous syntax", language)]
     match = _QUALIFIED.match(text)
     stripped = text.rstrip()
     if match is None or not stripped.endswith(")"):
-        return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, text[:60], language)]
+        return None, [violation(ViolationCode.PROCEDURE_NOT_ALLOWED, "malformed CALL", language)]
     proc_name = re.sub(r"\s+", "", match.group(1))
     rules = _lookup(proc_name, procedures, default_schema)
     if rules is None:
