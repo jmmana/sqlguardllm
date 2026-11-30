@@ -7,7 +7,7 @@
 # explain_query also takes SQL, so it is mapped (guarded), never passed through.
 dialect: postgres
 sql_tools:
-  execute_sql: {sql_arg: sql}
+  query: {sql_arg: sql}
   explain_query: {sql_arg: sql}
 # Metadata tools are unfiltered: they show tables and columns your policy hides. Remove them if the
 # upstream credential sees more than the model may.

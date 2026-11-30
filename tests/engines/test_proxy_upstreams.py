@@ -55,7 +55,7 @@ def upstreams() -> list[Any]:
                 "name": "postgres-mcp-pro",
                 "dialect": "postgres",
                 "url": pg,
-                "tool": "execute_sql",
+                "tool": "query",  # 0.3.0 names it `query`
                 "arg": "sql",
                 "command": [  # 0.3.0 takes the URL as its only argument (no flag, no env var)
                     "uvx",
