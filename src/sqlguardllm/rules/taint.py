@@ -25,8 +25,8 @@ def reads_untrusted(explanation: Explanation, compiled: Compiled) -> frozenset[s
     taints more.
     """
     untrusted: dict[str, set[str]] = {}
-    for table, columns in compiled.untrusted.items():
-        untrusted.setdefault(table.name.casefold(), set()).update(c.casefold() for c in columns)
+    for entry, columns in compiled.untrusted.items():
+        untrusted.setdefault(entry.name.casefold(), set()).update(c.casefold() for c in columns)
     found: set[str] = set()
     unresolved = {name.casefold() for name in explanation.unresolved_columns}
     for table in explanation.tables:
