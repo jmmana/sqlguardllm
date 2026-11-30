@@ -42,6 +42,13 @@ The policy, `--role`, `--context`, `--language`, `--audit-log` and `--audit-sql`
 - Authorization comes from the map, never from what the upstream lists: a changed or compromised upstream can't add tools. Tool descriptions are the upstream's text and reach the model unchanged.
 - The upstream command line is never printed: it often holds a password. Prefer environment variables to put secrets in it.
 
+## Verified against real servers
+
+| Upstream server | Version | Result |
+| --- | --- | --- |
+| [dbhub](https://github.com/bytebase/dbhub) | 2.1.0 (`npx -y @bytebase/dbhub --transport stdio`, SQLite) | Checked 2026-11-30 through `sqlguardllm proxy` with `examples/proxy/dbhub.yaml` (dialect changed to `sqlite`): `tools/list` shows `execute_sql` and `search_objects`; a row-filtered `SUM` returns only the user's branches; `invoices.secret` is refused as `hidden_column`, another table as `table_not_allowed`, `DELETE` as `not_a_query`; an unmapped tool is refused as `tool_not_allowed`. |
+| Postgres MCP Pro, a SQL Server MCP server | not checked yet | The example maps are untested against the real servers. |
+
 ## What the proxy does not do (yet)
 
 - Only stdio. Streamable HTTP is planned as a follow-up.
