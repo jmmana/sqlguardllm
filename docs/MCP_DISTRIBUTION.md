@@ -20,7 +20,7 @@ The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks
 
 | Channel | Issue | Status | Evidence |
 | --- | --- | --- | --- |
-| Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Awaiting a release with the PyPI ownership marker | [Public registry lookup](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.jmmana%2Fsqlguardllm) |
+| Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `0.5.0a8` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8) |
 | Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted for review | [Open PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
 | Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Published with a public badge; tool inspection pending | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Paid submission shown in the live form | [Submission form](https://mcp.so/submit) |
@@ -37,10 +37,10 @@ Check existing listings and current contribution rules before submitting. Record
 Run the CLI check before configuring a client:
 
 ```sh
-uvx --from "sqlguardllm[mcp]==0.5.0a7" sqlguardllm mcp --help
+uvx --from "sqlguardllm[mcp]==0.5.0a8" sqlguardllm mcp --help
 ```
 
-Use the [synthetic SQLite demo](MCP.md#2-try-it-with-the-demo-database) to initialize a client over stdio. Pin the package as above and supply the manager role and trusted branch context from the example. A successful check discovers four tools, counts three allowed invoices and denies the example hidden-column read and write. These checks passed against the PyPI artifact on Linux. The [installation matrix](https://github.com/jmmana/sqlguardllm/actions/runs/46308681155) tested source installations on Linux, macOS and Windows. Track published-artifact checks on macOS and Windows in [#148](https://github.com/jmmana/sqlguardllm/issues/148).
+Use the [synthetic SQLite demo](MCP.md#2-try-it-with-the-demo-database) to initialize a client over stdio. Pin the package as above and supply the manager role and trusted branch context from the example. A successful check discovers four tools, counts three allowed invoices and denies the example hidden-column read and write. The [published-package matrix](https://github.com/jmmana/sqlguardllm/actions/runs/46343426666) passed against PyPI `0.5.0a8` on Linux, macOS and Windows.
 
 To run the published-package smoke test on all three operating systems, dispatch
 [MCP registry checks](https://github.com/jmmana/sqlguardllm/actions/workflows/mcp-registry-check.yml)
@@ -48,7 +48,7 @@ from `main` with the exact PyPI version in `published_version`. To reproduce one
 matrix leg locally from this repository, run:
 
 ```sh
-uv run --no-project --with "sqlguardllm[mcp]==0.5.0a7" python scripts/verify-published-mcp.py 0.5.0a7
+uv run --no-project --with "sqlguardllm[mcp]==0.5.0a8" python scripts/verify-published-mcp.py 0.5.0a8
 ```
 
 ## Automation
