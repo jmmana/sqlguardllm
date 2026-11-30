@@ -1,40 +1,18 @@
 # Changelog
 
-## Unreleased
-
-- MCP write tools `propose_write`, `apply_write` and `undo` (issue #170, stage B): registered
-  only when the policy has `writes` and a separate write database is given
-  (`create_server(write_database=, ledger_path=)`, `sqlguardllm mcp --write-db --ledger`).
-  Approval is asked through MCP elicitation and fails closed. See docs/WRITES.md.
-
-- Controlled writes runtime (#170, stage A): `Ledger` and `WriteRuntime` with propose (dry run), approved apply and undo, on any SQLAlchemy engine.
-
-- Controlled writes, engine runtime: `WriteRuntime` (propose, apply, undo) and the `Ledger`
-  before-image store, tested on SQLite (#170, stage A).
-
-- Controlled writes, stage A (#170): `WriteRuntime` (propose, apply, undo with before-images on SQLite-tested engines) and the `Ledger`; no MCP wiring yet.
-## Unreleased
-
-- MCP: by default taint is kept per server-assigned `mcp-session-id` (streamable HTTP), in a map
-  bounded to 10,000 sessions. A call without that header (stdio, in-process, a stateless server)
-  has an unknown session and counts as tainted; stdio passes `single_session=True` (the `mcp`
-  command does). An explicit `session_id` callable still wins.
-- MCP: `create_server` fails to start when a table in `sensitive_tables` or a `table.column` in
-  `untrusted_columns` does not exist in the database (nothing is checked if the database can't
-  be reached).
-- MCP: views are resolved at startup; a view over a sensitive table is sensitive, a view over
-  an untrusted column is untrusted, and an unparseable view is both (fail closed).
-- Audit: a query refused by the taint check is recorded as a refusal (`tainted_session`).
-
 All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Violation codes are stable across minor versions.
 
 ## [Unreleased]
 
 ### Added
-- Controlled writes, first part (#170): `Policy.writes` (`WritePolicy`) and `Guard.check_write()` for single-table `INSERT`, `UPDATE` and `DELETE`, with row filters ANDed into the write and the new violation codes `write_not_allowed`, `write_column_not_allowed`, `missing_where` and `too_many_rows` (EN/ES). `check()` still rejects every write. MCP tools, ledger and engine capture are not included yet ([writes](docs/WRITES.md)).
-- Tainted sessions in the MCP server: `untrusted_columns`, `sensitive_tables` and `on_tainted` (`deny`) in the policy. Reading an untrusted column taints the session and queries on sensitive tables are refused with the new violation code `tainted_session` (EN/ES). `explain_query` reports `tainted`, `taint_sources` and `reads_untrusted`; an unknown session fails closed. `on_tainted: approve` and data delimiters are not included yet (#171).
-- Playground challenge, "break the firewall" (`playground/challenge/`): two beatable baseline levels and two sqlguardllm levels, all in the browser. Bypasses of sqlguardllm are reported privately and credited in `docs/HALL_OF_FAME.md` after the fix (#181).
-- `sqlguardllm proxy`: guards an existing database MCP server (dbhub, Postgres MCP Pro, SQL Server…) over stdio. Mapped SQL tools go through `Guard.check()` and receive the rewritten SQL; tools that are neither mapped nor in `passthrough` are hidden and refused. Docs in `docs/PROXY.md` (EN/ES), maps in `examples/proxy/` (#172).
+- **Controlled writes** (#170, [writes](docs/WRITES.md)), off by default. `Policy.writes` (`WritePolicy`) and `Guard.check_write()` for single-table `INSERT`, `UPDATE` and `DELETE`, with row filters ANDed into the write and the violation codes `write_not_allowed`, `write_column_not_allowed`, `missing_where` and `too_many_rows` (EN/ES); `check()` still rejects every write. `WriteRuntime` (propose as a dry run, approved apply, undo with before-images, drift check) and a signed `Ledger`, tested on SQLite, PostgreSQL 16 and 18, MySQL 8 and SQL Server 2022. MCP tools `propose_write`, `apply_write` and `undo`, registered only when the policy has `writes` and a separate write database is given (`create_server(write_database=, ledger_path=)`, `sqlguardllm mcp --write-db --ledger`); approval is asked through MCP elicitation and fails closed.
+- **Tainted sessions** in the MCP server (#171): `untrusted_columns`, `sensitive_tables` and `on_tainted` (`deny`) in the policy. Reading an untrusted column taints the session and queries on sensitive tables are refused with `tainted_session` (EN/ES); views over sensitive or untrusted data propagate; listed names must exist in the database or the server does not start. By default taint is kept per server-assigned `mcp-session-id` (bounded to 10,000 sessions); a call without one (stdio, in-process, the stateless protocol) has an unknown session and counts as tainted; stdio passes `single_session=True` (the `mcp` command does) and an explicit `session_id` callable still wins. `explain_query` reports `tainted`, `taint_sources` and `reads_untrusted`. A query refused by the taint check is audited once, as a refusal.
+- **Allowlisted stored procedures** (#173, [procedures](docs/PROCEDURES.md)): `procedures` in the policy allows T-SQL `EXEC` and PostgreSQL `CALL` with named, type-checked parameters and context-bound values; dynamic SQL, `sp_executesql`, linked servers, positional arguments and extra clauses are refused (`procedure_not_allowed`, `procedure_param_invalid`).
+- `sqlguardllm proxy`: guards an existing database MCP server over stdio. Mapped SQL tools go through `Guard.check()` and receive the rewritten SQL; tools that are neither mapped nor in `passthrough` are hidden and refused. Checked against dbhub 2.1.0. Docs in `docs/PROXY.md` (EN/ES), maps in `examples/proxy/` (#172).
+- `sqlguardllm mcp --demo`: a fictional read-only sample database and a built-in policy, with one-click install links for Cursor and VS Code (#180).
+- **Guard benchmark** (#174, #182, [benchmark](docs/BENCHMARK.md)): `python -m sqlguardllm.bench` runs a versioned corpus (69 attacks, 34 legitimate queries) against sqlguardllm, two baselines or any validator through a JSON-lines adapter; published corpus at `docs/assets/corpus-v1.json`.
+- **Playground challenge**, "break the firewall" (`playground/challenge/`, #181): two beatable baseline levels and two sqlguardllm levels, all in the browser. Bypasses of sqlguardllm are reported privately and credited in `docs/HALL_OF_FAME.md` after the fix.
+- Compatibility check with the latest release of crewai-tools, agno, mcp-alchemy, langchain-community and pandasai, a weekly workflow and `docs/COMPATIBILITY.md` with the sqlglot support policy (#166); a guide to embed the core package in a library (`docs/embedding.md`).
 
 ## [0.5.0a8] - 2026-11-29
 
