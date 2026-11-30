@@ -119,3 +119,5 @@ The key is 32 random bytes in `<ledger path>.key`, created with `O_EXCL|O_NOFOLL
 ### Owner and undo rules
 
 The owner is always compared: a record created with an owner can only be applied or undone with that same owner, and a record created without an owner only without one. Undo of an `UPDATE` whose images contain nothing but the primary key is refused (`write_not_allowed`) instead of silently doing nothing.
+
+**Triggers and the row count.** `apply` refuses (and rolls back) when the driver's affected-row count differs from the proposal. A SQL Server trigger that returns a result set, or does not `SET NOCOUNT ON` while writing to other tables, can make the count differ; the write is refused, never applied with a wrong count. Add `SET NOCOUNT ON` to such triggers.
