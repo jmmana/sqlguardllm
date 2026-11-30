@@ -145,8 +145,24 @@ def _compile(policy: Policy, language: str) -> Compiled:
             if tables is not None and find(tables, table, default_schema) is None:
                 raise PolicyError(f"writes for {key!r}, which is not in the allowed tables")
             assert isinstance(rules, TableWrites)  # normalized by WritePolicy
+            if table in write_tables or find(write_tables.keys(), table, default_schema):
+                raise PolicyError(f"writes.tables has more than one entry for {table}: {key!r}")
+            updatable = frozenset(norm(column, dialect) for column in rules.update)
+            table_filter = find(filters.keys(), table, default_schema)
+            if table_filter is not None:
+                used = {
+                    norm(column.this, dialect)
+                    for column in filters[table_filter].condition.find_all(exp.Column)
+                    if isinstance(column.this, exp.Identifier)
+                }
+                clash = sorted(updatable & used)
+                if clash:
+                    raise PolicyError(
+                        f"writes.tables[{key!r}].update lists {', '.join(clash)}, which the "
+                        "row filter of the table uses: an UPDATE could move a row out of it"
+                    )
             write_tables[table] = WriteRules(
-                update=frozenset(norm(column, dialect) for column in rules.update),
+                update=updatable,
                 insert=rules.insert,
                 delete=rules.delete,
             )
@@ -283,15 +299,49 @@ class Guard:
         running the write, so ``too_many_rows`` here covers only the rows an ``INSERT`` lists.
         ``check()`` is unchanged and still rejects every write.
 
+        ``ok`` is not safe to execute without a row-count check: the rows an ``UPDATE`` or
+        ``DELETE`` changes are unknown statically, so run it in a transaction and compare the
+        affected rows with ``max_rows`` (``row_cap_enforced`` is always ``False``). The decision
+        is recorded through the same audit log as :meth:`check` (with ``AuditLog(strict=True)``
+        a decision that can't be recorded is ``audit_failure``); the event's tables hold
+        ``"<operation>:<table>"``.
+
         Args:
             sql: The SQL written by the model, agent or user.
             context: Values for row-filter placeholders, as in :meth:`check`.
         """
         if not isinstance(sql, str):
             raise TypeError("sql must be a string")
-        return check_write_statement(
+        audit = self._audit
+        started = time.perf_counter() if audit is not None else 0.0
+        result = check_write_statement(
             sql, self._compiled, context if context is not None else {}, pretty=self._pretty
         )
+        if audit is None:
+            return result
+        elapsed_ms = (time.perf_counter() - started) * 1000.0
+        touched = {f"{result.operation or 'write'}:{result.table}"} if result.table else set()
+        delivered = audit.record(
+            sql=sql,
+            dialect=self._compiled.dialect_name,
+            policy_fingerprint=self._fingerprint,
+            role=self._role,
+            allowed=result.ok,
+            violation_codes=(v.code.value for v in result.violations),
+            tables=touched,
+            duration_ms=elapsed_ms,
+            context=context,
+        )
+        if not delivered and audit.strict and result.ok:
+            # Fail closed: a decision that can't be recorded is not an allowance.
+            return WriteCheckResult(
+                ok=False,
+                operation=result.operation,
+                table=result.table,
+                max_rows=result.max_rows,
+                violations=(violation(ViolationCode.AUDIT_FAILURE, "", self._compiled.language),),
+            )
+        return result
 
     def explain(self, sql: str, context: Mapping[str, Any] | None = None) -> Explanation:
         """Describe what ``sql`` reads and what the guard does to it, allowed or not.

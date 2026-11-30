@@ -90,7 +90,27 @@ def _equalities(
 def check_write_statement(
     sql: str, compiled: Compiled, context: Any, *, pretty: bool = False
 ) -> WriteCheckResult:
-    """Validate ``sql`` as a controlled write and return it with the row filters applied."""
+    """Validate ``sql`` as a controlled write and return it with the row filters applied.
+
+    Never raises on untrusted input: any unexpected failure is returned as a rejection.
+    """
+    try:
+        return _check_write(sql, compiled, context, pretty=pretty)
+    except Exception:
+        writes = compiled.writes
+        detail = "the statement could not be analyzed"
+        return WriteCheckResult(
+            ok=False,
+            operation=None,
+            table=None,
+            max_rows=writes.max_rows if writes is not None else None,
+            violations=(violation(ViolationCode.WRITE_NOT_ALLOWED, detail, compiled.language),),
+        )
+
+
+def _check_write(
+    sql: str, compiled: Compiled, context: Any, *, pretty: bool = False
+) -> WriteCheckResult:
     lang = compiled.language
     writes = compiled.writes
     dialect = compiled.dialect
@@ -175,6 +195,22 @@ def check_write_statement(
     if target.alias:
         qualifiers.add(norm(target.alias, dialect))
 
+    row_filter = find(compiled.filters.keys(), name, compiled.default_schema)
+    filter_columns: frozenset[str] = frozenset()
+    if row_filter is not None:
+        filter_columns = frozenset(
+            norm(column.this, dialect)
+            for column in compiled.filters[row_filter].condition.find_all(exp.Column)
+            if isinstance(column.this, exp.Identifier)
+        )
+
+    for other in root.find_all(exp.Table):
+        if other is not target:
+            problems.append(not_allowed(f"{label} references another table: {other.sql()[:60]}"))
+    for dotted in root.find_all(exp.Dot):
+        if not isinstance(dotted.this, exp.Column):
+            problems.append(not_allowed(f"field access on {dotted.this.sql()[:40]} is not allowed"))
+
     def protected(column: str) -> bool:
         maps: tuple[Mapping[TableName, Any], ...] = (compiled.hidden, compiled.masked)
         for mapping in maps:
@@ -194,6 +230,10 @@ def check_write_statement(
             or (ref.table and norm(ref.args["table"], dialect) not in qualifiers)
         ):
             problems.append(not_allowed(f"the ref {ref.sql()[:60]} is not in {name}"))
+        elif not ref.table and norm(ref.this, dialect) in qualifiers:
+            problems.append(
+                not_allowed(f"a whole-row reference to {name} ({ref.sql()[:60]}) is not allowed")
+            )
         elif operation == "insert":
             problems.append(not_allowed("INSERT values can't reference columns"))
         elif protected(norm(ref.this, dialect)):
@@ -203,11 +243,21 @@ def check_write_statement(
     rows: list[exp.Expression] = []
     if operation == "update":
         for assignment in root.expressions:
-            target = assignment.this if isinstance(assignment, exp.EQ) else None
-            if not isinstance(target, exp.Column) or not isinstance(target.this, exp.Identifier):
+            assigned = assignment.this if isinstance(assignment, exp.EQ) else None
+            if not isinstance(assigned, exp.Column) or not isinstance(
+                assigned.this, exp.Identifier
+            ):
                 problems.append(not_allowed("UPDATE with an unsupported SET"))
-            elif norm(target.this, dialect) not in rules.update:
-                detail = f"{name}.{norm(target.this, dialect)}"
+                continue
+            column_name = norm(assigned.this, dialect)
+            if column_name in filter_columns:
+                problems.append(
+                    not_allowed(
+                        f"UPDATE can't SET {name}.{column_name}: the row filter depends on it"
+                    )
+                )
+            elif column_name not in rules.update:
+                detail = f"{name}.{column_name}"
                 problems.append(violation(ViolationCode.WRITE_COLUMN_NOT_ALLOWED, detail, lang))
     elif operation == "insert" and isinstance(schema, exp.Schema):
         for identifier in schema.expressions:
@@ -225,14 +275,18 @@ def check_write_statement(
             problems.append(not_allowed("INSERT supports only VALUES rows that match its columns"))
         elif len(rows) > writes.max_rows:
             problems.append(violation(ViolationCode.TOO_MANY_ROWS, str(len(rows)), lang))
-    if operation != "insert" and writes.require_where and not _present(root.args.get("where")):
-        problems.append(violation(ViolationCode.MISSING_WHERE, label, lang))
+    if operation != "insert" and writes.require_where:
+        where_clause = root.args.get("where")
+        if not _present(where_clause):
+            problems.append(violation(ViolationCode.MISSING_WHERE, label, lang))
+        elif not isinstance(where_clause, exp.Expression) or where_clause.find(exp.Column) is None:
+            detail = f"{label} WHERE references no column of {name}"
+            problems.append(violation(ViolationCode.MISSING_WHERE, detail, lang))
     problems += check_functions(root, compiled)
     if problems:
         return reject(problems, operation, name)
 
     applied: list[str] = []
-    row_filter = find(compiled.filters.keys(), name, compiled.default_schema)
     if row_filter is not None:
         try:
             condition = bind(compiled.filters[row_filter], context)

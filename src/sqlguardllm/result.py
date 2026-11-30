@@ -87,6 +87,9 @@ class WriteCheckResult:
         max_rows: Most rows the write may change (the write policy's ``max_rows``).
         applied_filters: Row filters enforced on the write.
         violations: Every reason the write was rejected (empty when ``ok``).
+        row_cap_enforced: Always ``False``: the rows an ``UPDATE`` or ``DELETE`` changes are only
+            known by running it, so ``ok`` is not safe to execute without a row-count check (run it
+            in a transaction and compare the affected rows with ``max_rows``).
     """
 
     ok: bool
@@ -96,6 +99,7 @@ class WriteCheckResult:
     max_rows: int | None = None
     applied_filters: tuple[str, ...] = ()
     violations: tuple[Violation, ...] = field(default_factory=tuple)
+    row_cap_enforced: bool = False
 
     @property
     def codes(self) -> frozenset[ViolationCode]:
