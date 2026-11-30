@@ -63,7 +63,9 @@
               "write_not_allowed",
               "write_column_not_allowed",
               "missing_where",
-              "too_many_rows"
+              "too_many_rows",
+              "procedure_not_allowed",
+              "procedure_param_invalid"
             ]
           },
           "sql_contains": {
