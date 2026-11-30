@@ -139,6 +139,34 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "description": "Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. "
         "null keeps every write rejected.",
     },
+    "procedures": {
+        "type": "object",
+        "minProperties": 1,
+        "description": "Stored procedures a call may target. Each key is a procedure name; params "
+        "maps a parameter name to a SQL type (int, float, bool, date, varchar(n)...) or "
+        '{bind: "{user.x}"} to inject a value from the context. Without it every EXEC and CALL '
+        "is rejected.",
+        "additionalProperties": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "oneOf": [
+                            {"type": "string", "minLength": 1},
+                            {
+                                "type": "object",
+                                "additionalProperties": False,
+                                "required": ["bind"],
+                                "properties": {"bind": {"type": "string", "minLength": 1}},
+                            },
+                        ]
+                    },
+                }
+            },
+        },
+    },
     "lint_suppress": {
         "type": "object",
         "propertyNames": {"enum": [code.value for code in LintCode]},

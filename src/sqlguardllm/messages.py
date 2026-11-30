@@ -93,6 +93,14 @@ _TEMPLATES: dict[ViolationCode, dict[str, str]] = {
         "en": "The write would change {detail} rows, more than the policy allows",
         "es": "La escritura cambiaría {detail} filas, más de las que permite la política",
     },
+    ViolationCode.PROCEDURE_NOT_ALLOWED: {
+        "en": "This procedure call is not allowed: {detail}",
+        "es": "Esta llamada a procedimiento no está permitida: {detail}",
+    },
+    ViolationCode.PROCEDURE_PARAM_INVALID: {
+        "en": "Invalid procedure parameter: {detail}",
+        "es": "Parámetro de procedimiento inválido: {detail}",
+    },
     ViolationCode.AUDIT_FAILURE: {
         "en": "The decision could not be written to the audit log, so the query was rejected",
         "es": "No se pudo registrar la decisión en el log de auditoría, así que se rechazó",

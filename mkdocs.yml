@@ -34,10 +34,12 @@ nav:
       - Español: es/quickstart.md
   - Rules: DESIGN.md
   - Policy reference: policy-reference.md
+  - Stored procedures: PROCEDURES.md
   - API reference: api.md
   - Threat model: THREAT_MODEL.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
+  - Compatibility: COMPATIBILITY.md
   - Audit log:
       - English: AUDIT.md
       - Español: es/AUDIT.md
