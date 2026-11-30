@@ -98,3 +98,13 @@ lint_suppress:
 ```
 
 The command returns 0 when it runs, even with warnings, 1 with `--strict` when there are warnings, and 2 for an unreadable or invalid policy. Codes are stable within a major version.
+
+## Optional agent controls on main
+
+The default policy allows read-only queries. The following controls are available from the repository's `main` branch.
+
+- [Controlled writes](WRITES.md) require an explicit write policy, a separate write connection for MCP and human approval. Run the local demo with `uv run python examples/writes_demo.py`.
+- [Session taint](MCP.md) can block sensitive-table reads after a session reads an untrusted column. Run `uv run python examples/taint_demo.py` for a local trace.
+- [MCP proxy mode](PROXY.md) applies a policy to mapped SQL tools on an existing stdio server. Follow the guide to try a local example.
+- [Allowlisted procedures](PROCEDURES.md) support explicit procedure names and typed, context-bound inputs.
+- [Guard benchmark](BENCHMARK.md) provides a public corpus and commands to compare validators locally.
