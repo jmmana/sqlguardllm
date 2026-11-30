@@ -59,7 +59,7 @@ def test_demo_over_stdio_with_no_other_arguments(tmp_path: Path) -> None:
                 total = await client.call_tool("query", {"sql": "SELECT SUM(total) FROM invoices"})
                 write = await client.call_tool("query", {"sql": "DELETE FROM invoices"})
                 listed = await client.list_tools()
-                return client.initialize_result.instructions, tables, hidden, total, write, listed
+                return client.instructions, tables, hidden, total, write, listed
 
     instructions, tables, hidden, total, write, listed = anyio.run(go)
     assert instructions is not None

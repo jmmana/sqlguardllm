@@ -309,7 +309,7 @@ def _as_json(result: CheckResult) -> str:
     )
 
 
-def _mcp(args: argparse.Namespace) -> int:
+def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
     try:
         from sqlguardllm.mcp_server import create_server  # noqa: PLC0415 - optional extra
     except ImportError as exc:
@@ -337,7 +337,7 @@ def _mcp(args: argparse.Namespace) -> int:
         raise _UsageError("--timeout must be a positive number of seconds")
     if args.demo:
         with tempfile.TemporaryDirectory(prefix="sqlguardllm-demo-") as directory:
-            print(f"sqlguardllm demo: fictional sample data in {directory}", file=sys.stderr)
+            print(f"sqlguardllm demo: fictional sample data in {directory}", file=stderr)
             return _run_mcp(
                 create_server,
                 args,
@@ -466,7 +466,7 @@ def main(
         if args.command == "lint":
             return _lint(args, stdout)
         if args.command == "mcp":
-            return _mcp(args)
+            return _mcp(args, stderr)
         if args.command == "serve":
             return _serve(args, stderr)
         if args.command == "engine":
