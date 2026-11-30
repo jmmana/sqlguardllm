@@ -26,9 +26,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 
 def _levels() -> list[dict[str, Any]]:
-    data: list[dict[str, Any]] = json.loads(
-        (CHALLENGE / "levels.json").read_text(encoding="utf-8")
-    )
+    data: list[dict[str, Any]] = json.loads((CHALLENGE / "levels.json").read_text(encoding="utf-8"))
     return data
 
 
