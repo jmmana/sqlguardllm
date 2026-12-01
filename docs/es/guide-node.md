@@ -95,7 +95,7 @@ Ejecuta `node check.mjs` de nuevo. La segunda línea pasa a ser `true []`: la co
 uvx sqlguardllm serve --policy policy.json --port 8787 --language es
 ```
 
-Con [pipx](https://pipx.pypa.io/) es `pipx run sqlguardllm serve --policy policy.json --port 8787 --language es`. Con pip: `pip install --pre sqlguardllm` y luego `sqlguardllm serve --policy policy.json --port 8787 --language es`. Solo escucha en tu equipo; antes de exponerlo a otros equipos, configura un [token](../SERVER.md#token). En `check.mjs`, reemplaza la primera línea de código por:
+Con [pipx](https://pipx.pypa.io/) es `pipx run sqlguardllm serve --policy policy.json --port 8787 --language es`. Con pip: `pip install sqlguardllm` y luego `sqlguardllm serve --policy policy.json --port 8787 --language es`. Solo escucha en tu equipo; antes de exponerlo a otros equipos, configura un [token](../SERVER.md#token). En `check.mjs`, reemplaza la primera línea de código por:
 
 ```js
 const guard = new SqlGuard({ baseUrl: "http://localhost:8787" });

@@ -41,6 +41,31 @@ export type Policy = {
   schema?: (null | Record<string, string[]>);
   /** sqlguardllm lint warning code → why it doesn't apply to this policy. Only the linter reads it. */
   lint_suppress?: { [K in "no-table-allowlist" | "tenant-without-row-filter" | "sensitive-column-exposed" | "max-rows-disabled" | "max-rows-high" | "aggregate-k-low" | "denied-function-allowed"]?: string };
+  /** Columns whose values may carry instructions, as table.column. Reading one taints the MCP session. */
+  untrusted_columns?: string[];
+  /** Tables a tainted session can't read. */
+  sensitive_tables?: string[];
+  /** What happens to a sensitive-table query in a tainted session: deny. */
+  on_tainted?: "deny";
+  /** Enables Guard.check_write: single-table INSERT, UPDATE and DELETE. null keeps every write rejected. */
+  writes?: (null | {
+    /** Table → the writes it accepts: update (columns), insert, delete. */
+    tables: Record<string, {
+      /** Columns an UPDATE may set. */
+      update?: string[];
+      insert?: boolean;
+      delete?: boolean;
+    }>;
+    max_rows?: number;
+    require_where?: boolean;
+    approval?: "required" | "none";
+  });
+  /** Stored procedures a call may target. Each key is a procedure name; params maps a parameter name to a SQL type (int, float, bool, date, varchar(n)...) or {bind: "{user.x}"} to inject a value from the context. Without it every EXEC and CALL is rejected. */
+  procedures?: Record<string, {
+    params?: Record<string, (string | Record<string, unknown>) | {
+      bind: string;
+    }>;
+  }>;
 };
 
 /** Values for the {context.path} placeholders of the row filters. */

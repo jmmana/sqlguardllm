@@ -100,7 +100,7 @@ public class EngineTests
             #!/bin/sh
             while IFS= read -r line; do
               case "$line" in
-                *'"hello"'*) echo '{"id":1,"type":"hello","protocol":1,"engine_version":"0.5.0a3","dialects":[]}' ;;
+                *'"hello"'*) echo '{"id":1,"type":"hello","protocol":1,"engine_version":"1.0.0","dialects":[]}' ;;
                 *'"load_policy"'*) echo '{"id":2,"type":"load_policy","handle":"p1"}' ;;
                 *'"check"'*) echo '{"id":3,"type":"check","result":{"ok":true,"sql":"SELECT 1 LIMIT 10","tables":[],"applied_filters":[],"violations":[]}}' ;;
               esac

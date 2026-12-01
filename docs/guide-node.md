@@ -95,7 +95,7 @@ Use it when several services share one policy, or on a platform that has no embe
 uvx sqlguardllm serve --policy policy.json --port 8787
 ```
 
-With [pipx](https://pipx.pypa.io/) it is `pipx run sqlguardllm serve --policy policy.json --port 8787`. With plain pip: `pip install --pre sqlguardllm`, then `sqlguardllm serve --policy policy.json --port 8787`. It only listens on your machine; before exposing it to other hosts, set a [token](SERVER.md#token). In `check.mjs`, replace the first line of code with:
+With [pipx](https://pipx.pypa.io/) it is `pipx run sqlguardllm serve --policy policy.json --port 8787`. With plain pip: `pip install sqlguardllm`, then `sqlguardllm serve --policy policy.json --port 8787`. It only listens on your machine; before exposing it to other hosts, set a [token](SERVER.md#token). In `check.mjs`, replace the first line of code with:
 
 ```js
 const guard = new SqlGuard({ baseUrl: "http://localhost:8787" });

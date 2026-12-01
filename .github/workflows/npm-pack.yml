@@ -41,7 +41,7 @@ jobs:
             if grep -qE '^(src|test|npm|scripts)/' "$f"; then echo "unexpected files in $f"; exit 1; fi
           done
           test "$(ls npm/packed/*.tgz | wc -l)" -eq 6
-          grep -q '^dist/index.js$' npm/packed/sqlguardllm-0*.files.txt
+          grep -q '^dist/index.js$' npm/packed/sqlguardllm-[0-9]*.files.txt
           grep -q '^engine/sqlguardllm-engine$' npm/packed/sqlguardllm-engine-linux-x64-*.files.txt
       - uses: actions/upload-artifact@v4
         with:

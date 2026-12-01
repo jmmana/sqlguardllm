@@ -6,9 +6,9 @@ Usa el paquete de Python para ejecutar el guard en tu aplicación. Usa un client
 
 | Lenguaje | Instalación | Modo y entorno |
 | --- | --- | --- |
-| [Python](guide-python.md) | `pip install --pre sqlguardllm` | Motor local en el mismo proceso o servidor HTTP. Python 3.10+ en Linux, macOS y Windows. |
+| [Python](guide-python.md) | `pip install sqlguardllm` | Motor local en el mismo proceso o servidor HTTP. Python 3.10+ en Linux, macOS y Windows. |
 | [Node.js / TypeScript](guide-node.md) | `npm install sqlguardllm` | Local (el motor viene en el paquete: sin Python ni servidor) o remoto por HTTP. Node.js 18+; motor embebido en linux x64/arm64, macOS x64/arm64 y Windows x64. |
-| [.NET](guide-dotnet.md) | `dotnet add package SqlGuardLlm --prerelease` | Local (el motor viene en el paquete: sin Python ni servidor) o remoto por HTTP. .NET 8 y .NET 10; motor embebido en linux-x64, linux-arm64, osx-x64, osx-arm64 y win-x64. |
+| [.NET](guide-dotnet.md) | `dotnet add package SqlGuardLlm` | Local (el motor viene en el paquete: sin Python ni servidor) o remoto por HTTP. .NET 8 y .NET 10; motor embebido en linux-x64, linux-arm64, osx-x64, osx-arm64 y win-x64. |
 
 **Paso a paso**, de la instalación a un programa que revisa una consulta permitida y una rechazada, con su salida exacta: [Python](guide-python.md), [Node.js / TypeScript](guide-node.md), [.NET](guide-dotnet.md).
 
@@ -18,11 +18,11 @@ Para Python, consulta el [inicio rápido](quickstart.md). Instala `sqlguardllm[y
 
 ## Versiones de los paquetes y API de Python
 
-Los paquetes están en fase alfa. Antes de la versión 1.0, la API pública puede cambiar entre versiones. Fija las versiones que despliegues y consulta el [historial de cambios](https://github.com/jmmana/sqlguardllm/blob/main/CHANGELOG.md) antes de actualizar.
+Desde la 1.0.0 la API central y los códigos de violación siguen semver, ver [STABILITY](../STABILITY.md). Consulta el [historial de cambios](https://github.com/jmmana/sqlguardllm/blob/main/CHANGELOG.md) antes de actualizar.
 
 La [referencia de la API de Python](../api.md) define la interfaz prevista para la versión 1.0. Importa sus tipos desde `sqlguardllm`. Las API marcadas como experimentales pueden cambiar durante su desarrollo. Los códigos de infracción documentados se mantienen estables dentro de una versión mayor. Usa los códigos en la lógica de tu aplicación y muestra los mensajes a los usuarios.
 
-A partir de la versión 1.0, los paquetes siguen el [versionado semántico](https://semver.org/lang/es/). Las versiones mayores pueden introducir cambios incompatibles en la API documentada, las menores añaden funciones compatibles y los parches incluyen correcciones compatibles. Python usa la notación de prelanzamientos de [PEP 440](https://peps.python.org/pep-0440/). Por ejemplo, `0.5.0a1` en PyPI corresponde a `0.5.0-alpha.1` en npm, que es también la notación de NuGet.
+Los paquetes siguen el [versionado semántico](https://semver.org/lang/es/). Las versiones mayores pueden introducir cambios incompatibles en la API documentada, las menores añaden funciones compatibles y los parches incluyen correcciones compatibles. Python usa la notación de prelanzamientos de [PEP 440](https://peps.python.org/pep-0440/). Por ejemplo, `0.5.0a1` en PyPI corresponde a `0.5.0-alpha.1` en npm, que es también la notación de NuGet.
 
 ## Versión del protocolo HTTP
 

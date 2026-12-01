@@ -9,10 +9,10 @@ The NuGet package `SqlGuardLlm` carries the engine for linux-x64, linux-arm64, o
 ```bash
 dotnet new console -n GuardDemo
 cd GuardDemo
-dotnet add package SqlGuardLlm --prerelease
+dotnet add package SqlGuardLlm
 ```
 
-`--prerelease` is needed while the package is in alpha. The package is on [NuGet](https://www.nuget.org/packages/SqlGuardLlm).
+The package is on [NuGet](https://www.nuget.org/packages/SqlGuardLlm).
 
 Save this as `policy.json` in the `GuardDemo` folder:
 
@@ -96,7 +96,7 @@ Use it when several services share one policy, or on a platform that has no embe
 uvx sqlguardllm serve --policy policy.json --port 8787
 ```
 
-With [pipx](https://pipx.pypa.io/) it is `pipx run sqlguardllm serve --policy policy.json --port 8787`. With plain pip: `pip install --pre sqlguardllm`, then `sqlguardllm serve --policy policy.json --port 8787`. It only listens on your machine; before exposing it to other hosts, set a [token](SERVER.md#token). In `Program.cs`, replace the `await using var guard = ...` statement with:
+With [pipx](https://pipx.pypa.io/) it is `pipx run sqlguardllm serve --policy policy.json --port 8787`. With plain pip: `pip install sqlguardllm`, then `sqlguardllm serve --policy policy.json --port 8787`. It only listens on your machine; before exposing it to other hosts, set a [token](SERVER.md#token). In `Program.cs`, replace the `await using var guard = ...` statement with:
 
 ```csharp
 using var guard = new SqlGuardClient("http://localhost:8787");
