@@ -7,6 +7,8 @@ on:
     paths:
       - pyproject.toml
       - scripts/compat_check.py
+      - src/**
+      - tests/**
       - .github/workflows/compat.yml
   workflow_dispatch:
   schedule:
@@ -28,3 +30,25 @@ jobs:
           status=$?
           { echo "## Compatibility with the latest releases"; echo; cat compat.md; } >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+  # The declared sqlglot range must really work: run the whole suite (unit tests, adversarial
+  # corpus, fuzz profile, conformance) on both ends of it. 30.18 and older fail the corpus.
+  sqlglot-range:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        sqlglot: ["30.19.0", "latest"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Pin sqlglot
+        run: |
+          if [ "${{ matrix.sqlglot }}" = "latest" ]; then
+            uv pip install -U "sqlglot>=30.19,<31"
+          else
+            uv pip install "sqlglot==${{ matrix.sqlglot }}"
+          fi
+          uv pip list | grep -i '^sqlglot '
+      - run: uv run --no-sync pytest
