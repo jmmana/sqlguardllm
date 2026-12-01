@@ -10,10 +10,10 @@ El paquete de Python es el motor mismo: se ejecuta dentro de tu aplicación, sin
 mkdir guard-demo && cd guard-demo
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install --pre sqlguardllm
+pip install sqlguardllm
 ```
 
-`--pre` hace falta mientras sqlguardllm esté en fase alfa. Para cargar políticas YAML, instala `"sqlguardllm[yaml]"`.
+Para cargar políticas YAML, instala `"sqlguardllm[yaml]"`.
 
 ## 2. Escribe una política
 

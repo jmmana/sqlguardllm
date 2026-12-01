@@ -5,7 +5,7 @@
 Esta página es para Python. Para **Node.js / TypeScript** o **.NET**, sigue las guías paso a paso de [Node.js](guide-node.md) y [.NET](guide-dotnet.md): instalan el paquete, que lleva el motor (sin Python ni servidor), y revisan el mismo tipo de consultas; el modo remoto con `sqlguardllm serve` es la última sección de cada una. La [guía de Python](guide-python.md) hace lo mismo con un archivo de política.
 
 ```bash
-pip install --pre sqlguardllm
+pip install sqlguardllm
 ```
 
 ```python
@@ -32,7 +32,7 @@ Siguiente: las [reglas](../DESIGN.md), la [referencia de políticas](../policy-r
 
 ## Prueba una política en CI
 
-Guarda en YAML o JSON las consultas que tu política debe permitir o rechazar. YAML requiere el extra opcional `pip install --pre "sqlguardllm[yaml]"`.
+Guarda en YAML o JSON las consultas que tu política debe permitir o rechazar. YAML requiere el extra opcional `pip install "sqlguardllm[yaml]"`.
 
 ```yaml
 cases:

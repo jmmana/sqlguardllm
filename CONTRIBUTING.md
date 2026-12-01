@@ -78,9 +78,9 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Be kind; cr
 
 Maintainers only. Every release goes to PyPI, npm and NuGet together, with one version.
 
-1. Set the version in `pyproject.toml` (for example `0.6.0a1`) and the matching one in `clients/node/package.json` and `<Version>` of `clients/dotnet/src/SqlGuardLlm/SqlGuardLlm.csproj` (`0.6.0-alpha.1`; `b1` is `-beta.1`, `rc1` is `-rc.1`), then run `uv lock` and `npm install --package-lock-only` in `clients/node`.
-2. Move the `Unreleased` notes in `CHANGELOG.md` under `## [0.6.0a1] - YYYY-MM-DD`.
-3. Merge to `main`, then tag: `git tag -a v0.6.0a1 -m "sqlguardllm 0.6.0a1" && git push origin v0.6.0a1`.
+1. Set the version in `pyproject.toml` (for example `1.0.0`) and the matching one in `clients/node/package.json` and `<Version>` of `clients/dotnet/src/SqlGuardLlm/SqlGuardLlm.csproj` (`1.0.0`; `b1` is `-beta.1`, `rc1` is `-rc.1`), then run `uv lock` and `npm install --package-lock-only` in `clients/node`.
+2. Move the `Unreleased` notes in `CHANGELOG.md` under `## [1.0.0] - YYYY-MM-DD`.
+3. Merge to `main`, then tag: `git tag -a v1.0.0 -m "sqlguardllm 1.0.0" && git push origin v1.0.0`.
 
 The `Release` workflow checks that tag, versions and changelog agree, runs the tests, and publishes to PyPI, npm and NuGet with Trusted Publishing (no tokens). npm gets the dist-tag from the version: before 1.0 every release is `latest`; from 1.0 on, prereleases get `alpha`, `beta` or `rc` and final releases `latest`. npm publishes six packages per release: `sqlguardllm-engine-{linux-x64,linux-arm64,macos-arm64,macos-x64,windows-x64}` first, then `sqlguardllm` last (its `optionalDependencies` are merged in at publish time and never committed). The engines are the archives of that same run, attested and re-verified (attestation, then SHA-256) before they are unpacked; each package is published with `npm publish --provenance`, and one already on npm is skipped, so a failed release can be re-run. `clients/node/npm/publish.mjs --dry-run` does `npm pack` on all six without publishing; the `npm pack (dry run)` workflow runs it on every pull request (with placeholder engines) and uploads the file list of every tarball, and the release runs it with the real engines just before publishing.
 

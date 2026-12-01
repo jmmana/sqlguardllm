@@ -42,7 +42,7 @@ else:
 - **Row limit** in the dialect's own syntax (`LIMIT`, `TOP`, `FETCH FIRST`).
 - **Fails closed**: what can't be understood is rejected with a reason.
 
-Pure Python, one dependency (sqlglot), no network, no LLM. Status: **alpha** — the API may still change before 1.0; violation codes are stable.
+Pure Python, one dependency (sqlglot), no network, no LLM. Status: **1.0 stable** — the core API and the 15 core violation codes follow semver.
 
 ## Learn more
 
