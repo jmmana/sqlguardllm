@@ -381,6 +381,8 @@ Empieza por [CONTRIBUTING.md](CONTRIBUTING.md) y los [good first issues](https:/
 
 ## Seguridad
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jmmana/sqlguardllm/badge)](https://scorecard.dev/viewer/?uri=github.com/jmmana/sqlguardllm)
+
 Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue público:** repórtala en privado como explica [SECURITY.md](SECURITY.md).
 
 ## Licencia
