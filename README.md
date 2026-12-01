@@ -33,7 +33,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 > **1.0 stable.** `1.0.0` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The core API and the 15 core violation codes follow [semver](docs/STABILITY.md). Features marked experimental below are outside that contract. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
-> **New: sqlguardllm is now listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Since December 1, 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) appears there as a community tools package. `pip install langchain-sqlguardllm` gives a LangChain or LangGraph agent a SQL tool that checks every query against your policy before it runs.
+> **New: sqlguardllm is now listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Since December 1, 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) appears there as a community tools package. Install the November 30, 2026 [PyPI release](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/): `pip install langchain-sqlguardllm==0.1.0a2`. This gives a LangChain or LangGraph agent a SQL tool that checks every query against your policy before it runs.
 
 ## Why
 
@@ -65,7 +65,7 @@ Also in CI: a 169-case adversarial corpus, fuzzing against the same engines, a c
 ## Try it in 30 seconds
 
 - **In your browser, nothing to install:** the [playground](https://jmmana.github.io/sqlguardllm/playground/) runs the guard with Pyodide on a demo database. Then [take the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/): beat two home-made guards, then try to get past sqlguardllm. A verified bypass is reported privately and credited in the [hall of fame](docs/HALL_OF_FAME.md).
-- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.0.0`; the client shows the configuration and asks before installing. Or from a checkout: `uv run sqlguardllm mcp --demo`.
+- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.0.0`; the client shows the configuration and asks before installing. Or from a checkout: `uv run --extra mcp sqlguardllm mcp --demo`.
 - **In Python:**
 
 ```bash
@@ -119,18 +119,18 @@ Execute **`result.sql`**, with a read-only database account, only after checking
 
 ## What you get
 
-| | Capability | Status |
-|---|---|---|
-| 🛡️ | **Read-only guarantees**: one statement, a query only, no write at any depth, allowlisted tables and columns, denied functions per dialect, row limit, fails closed | 0.5.0a8 |
-| 🔑 | **Row-level security**: every occurrence of a table becomes a filtered derived table with the user's values bound as escaped literals | 0.5.0a8 |
-| 🎭 | **Masking and k-anonymity**: masked columns (`null`, `redact`, `hash`, `partial`) and `aggregate_only` tables | 0.5.0a8 |
-| 💸 | **Cost limits and audit**: join and subquery caps, `EXPLAIN` cost guard, JSONL and OpenTelemetry audit | 0.5.0a8 |
-| 🔌 | **MCP server** with four tools, for Claude Desktop, Cursor and VS Code | 0.5.0a8 |
-| 🪞 | **Proxy mode**: put the guard in front of a database MCP server you already run (checked against dbhub) | experimental |
-| ✍️ | **Controlled writes**: opt-in `INSERT`/`UPDATE`/`DELETE` with a preview, human approval through MCP elicitation, a signed ledger and `undo` | experimental |
-| 🧬 | **Allowlisted stored procedures**: `EXEC` and `CALL` with typed, context-bound parameters; no dynamic SQL | experimental |
-| 🧪 | **Tainted sessions**: reading untrusted text closes sensitive tables to that session, a defense against prompt injection carried in your data | experimental |
-| 🌍 | **Three languages, one engine**: Python, Node.js and .NET give the same answer (conformance-tested) | 0.5.0a8 |
+| | Capability | Available in | [1.x guarantee](docs/STABILITY.md) |
+|---|---|---|---|
+| 🛡️ | **Read-only guarantees**: one statement, a query only, no write at any depth, allowlisted tables and columns, denied functions per dialect, row limit, fails closed | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
+| 🔑 | **Row-level security**: every occurrence of a table becomes a filtered derived table with the user's values bound as escaped literals | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
+| 🎭 | **Masking and k-anonymity**: masked columns (`null`, `redact`, `hash`, `partial`) and `aggregate_only` tables | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
+| 💸 | **Cost limits and audit**: join and subquery caps, `EXPLAIN` cost guard, JSONL and OpenTelemetry audit | `0.5.0a8`, `1.0.0` | Policy limits and documented audit event fields are covered. Log formats and exporter output are outside the contract. |
+| 🔌 | **MCP server** for Claude Desktop, Cursor and VS Code. Read-only by default. | `0.5.0a8`, `1.0.0` | Stable: `query`. Additional tools and result fields are outside the contract. |
+| 🪞 | **Proxy mode**: put the guard in front of a database MCP server you already run (checked against dbhub) | `1.0.0` | Experimental |
+| ✍️ | **Controlled writes**: opt-in `INSERT`/`UPDATE`/`DELETE` with a preview, human approval through MCP elicitation, a signed ledger and `undo` | `1.0.0` | Experimental |
+| 🧬 | **Allowlisted stored procedures**: `EXEC` and `CALL` with typed, context-bound parameters; no dynamic SQL | `1.0.0` | Experimental |
+| 🧪 | **Tainted sessions**: reading untrusted text closes sensitive tables to that session, a defense against prompt injection carried in your data | `1.0.0` | Experimental |
+| 🌍 | **Three languages, one engine**: Python, Node.js and .NET give the same answer (conformance-tested) | `0.5.0a8`, `1.0.0` | Documented Python API and corresponding Node.js and .NET client APIs |
 
 ### What it guarantees
 
@@ -216,7 +216,7 @@ writes:
 ```
 
 ```bash
-sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.0.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Use a separate credential for writes. The ledger is HMAC-signed and holds row data. Runnable demo: `uv run python examples/writes_demo.py` (an agent deletes rows, a client that cannot ask is refused, `undo` brings them back). Details and limits: [docs/WRITES.md](docs/WRITES.md).
@@ -242,6 +242,8 @@ sqlguardllm proxy --policy policy.yaml --map map.yaml -- npx -y @bytebase/dbhub 
 SQL tools named in the map go through the guard and receive the rewritten SQL; every other tool is hidden and refused. Checked against dbhub 2.1.0; example maps for Postgres MCP Pro and SQL Server servers are in [`examples/proxy/`](examples/proxy/). See [docs/PROXY.md](docs/PROXY.md).
 
 No map to write by hand: `sqlguardllm protect` (experimental) finds dbhub, Postgres MCP Pro or MCP Toolbox in your Claude Desktop, Cursor or VS Code config, drafts a policy (PII-looking columns hidden or masked) and rewrites the entry. It is a dry run unless you pass `--apply`, and `--undo` restores the backup. See [docs/PROTECT.md](docs/PROTECT.md).
+
+**Shadow mode** for comparing a candidate policy is under review in [PR #247](https://github.com/jmmana/sqlguardllm/pull/247). Version `1.0.0` does not include it.
 
 ### Stored procedures on an allowlist (experimental)
 
@@ -278,7 +280,7 @@ uvx sqlguardllm serve --policy policy.json --port 8787    # or: pipx run sqlguar
 
 ## MCP server
 
-`sqlguardllm mcp` gives Claude Desktop, Cursor and VS Code a database tool that can't write, can't see hidden data and can't escape row filters. Setup for each client is in [docs/MCP.md](docs/MCP.md).
+By default, `sqlguardllm mcp` exposes read-only tools. The `query` tool enforces the policy’s column restrictions and row filters. To enable experimental controlled writes, configure `writes` in the policy and pass a separate write connection with `--write-db`. Applying a proposed write requires human approval through MCP elicitation. See [client setup](docs/MCP.md) and the [write configuration example](docs/WRITES.md).
 
 [![Claude Desktop](docs/assets/badges/claude.svg)](docs/MCP.md#3-claude-desktop)
 [![Cursor](docs/assets/badges/cursor.svg)](docs/MCP.md#4-cursor)

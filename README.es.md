@@ -33,7 +33,7 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 > **1.0 estable.** `1.0.0` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
-> **Novedad: sqlguardllm ya está en el [catálogo de integraciones de LangChain](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Desde el 1 de diciembre de 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) aparece allí como paquete de herramientas de la comunidad. `pip install langchain-sqlguardllm` le da a un agente de LangChain o LangGraph una herramienta SQL que revisa cada consulta contra tu política antes de ejecutarla.
+> **Novedad: sqlguardllm ya está en el [catálogo de integraciones de LangChain](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Desde el 1 de diciembre de 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) aparece allí como paquete de herramientas de la comunidad. Instala la [versión de PyPI](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/) del 30 de noviembre de 2026 con `pip install langchain-sqlguardllm==0.1.0a2`. Esto le da a un agente de LangChain o LangGraph una herramienta SQL que revisa cada consulta contra tu política antes de ejecutarla.
 
 ## Por qué
 
@@ -65,7 +65,7 @@ También en CI: un corpus adversarial de 169 casos, fuzzing contra los mismos mo
 ## Pruébalo en 30 segundos
 
 - **En tu navegador, sin instalar nada:** el [playground](https://jmmana.github.io/sqlguardllm/playground/) ejecuta el guardián con Pyodide sobre una base de datos de demostración. Después [acepta el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/): vence a dos guardias caseras y luego intenta pasar sqlguardllm. Un bypass verificado se reporta en privado y se reconoce en el [salón de la fama](docs/HALL_OF_FAME.md).
-- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.0.0`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run sqlguardllm mcp --demo`.
+- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.0.0`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run --extra mcp sqlguardllm mcp --demo`.
 - **En Python:**
 
 ```bash
@@ -119,18 +119,18 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 
 ## Lo que obtienes
 
-| | Capacidad | Estado |
-|---|---|---|
-| 🛡️ | **Garantías de solo lectura**: una sola sentencia, solo una consulta, ninguna escritura a ninguna profundidad, tablas y columnas en lista blanca, funciones prohibidas por dialecto, límite de filas, falla cerrado | 0.5.0a8 |
-| 🔑 | **Seguridad por fila**: cada aparición de una tabla se vuelve una tabla derivada filtrada, con los valores del usuario como literales escapados | 0.5.0a8 |
-| 🎭 | **Enmascarado y k-anonimato**: columnas enmascaradas (`null`, `redact`, `hash`, `partial`) y tablas `aggregate_only` | 0.5.0a8 |
-| 💸 | **Límites de costo y auditoría**: topes de joins y subconsultas, control de costo con `EXPLAIN`, auditoría en JSONL y OpenTelemetry | 0.5.0a8 |
-| 🔌 | **Servidor MCP** con cuatro herramientas, para Claude Desktop, Cursor y VS Code | 0.5.0a8 |
-| 🪞 | **Modo proxy**: pon el guardián delante de un servidor MCP de base de datos que ya ejecutas (comprobado con dbhub) | experimental |
-| ✍️ | **Escrituras controladas**: `INSERT`/`UPDATE`/`DELETE` opcionales con vista previa, aprobación humana mediante elicitación MCP, un registro firmado y `undo` | experimental |
-| 🧬 | **Procedimientos almacenados en lista blanca**: `EXEC` y `CALL` con parámetros tipados y vinculados al contexto; sin SQL dinámico | experimental |
-| 🧪 | **Sesiones contaminadas**: leer texto no confiable cierra las tablas sensibles para esa sesión, una defensa contra la inyección de prompt que viaja en tus datos | experimental |
-| 🌍 | **Tres lenguajes, un motor**: Python, Node.js y .NET dan la misma respuesta (probado por conformidad) | 0.5.0a8 |
+| | Capacidad | Disponible en | [Garantía 1.x](docs/es/STABILITY.md) |
+|---|---|---|---|
+| 🛡️ | **Garantías de solo lectura**: una sola sentencia, solo una consulta, ninguna escritura a ninguna profundidad, tablas y columnas en lista blanca, funciones prohibidas por dialecto, límite de filas, falla cerrado | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
+| 🔑 | **Seguridad por fila**: cada aparición de una tabla se vuelve una tabla derivada filtrada, con los valores del usuario como literales escapados | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
+| 🎭 | **Enmascarado y k-anonimato**: columnas enmascaradas (`null`, `redact`, `hash`, `partial`) y tablas `aggregate_only` | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
+| 💸 | **Límites de costo y auditoría**: topes de joins y subconsultas, control de costo con `EXPLAIN`, auditoría en JSONL y OpenTelemetry | `0.5.0a8`, `1.0.0` | La garantía cubre los límites de la política y los campos documentados de los eventos de auditoría. Los formatos de registro y la salida de los exportadores quedan fuera del contrato. |
+| 🔌 | **Servidor MCP** para Claude Desktop, Cursor y VS Code. Solo lectura por defecto. | `0.5.0a8`, `1.0.0` | Estable: `query`. Las herramientas y los campos de resultado adicionales quedan fuera del contrato. |
+| 🪞 | **Modo proxy**: pon el guardián delante de un servidor MCP de base de datos que ya ejecutas (comprobado con dbhub) | `1.0.0` | Experimental |
+| ✍️ | **Escrituras controladas**: `INSERT`/`UPDATE`/`DELETE` opcionales con vista previa, aprobación humana mediante elicitación MCP, un registro firmado y `undo` | `1.0.0` | Experimental |
+| 🧬 | **Procedimientos almacenados en lista blanca**: `EXEC` y `CALL` con parámetros tipados y vinculados al contexto; sin SQL dinámico | `1.0.0` | Experimental |
+| 🧪 | **Sesiones contaminadas**: leer texto no confiable cierra las tablas sensibles para esa sesión, una defensa contra la inyección de prompt que viaja en tus datos | `1.0.0` | Experimental |
+| 🌍 | **Tres lenguajes, un motor**: Python, Node.js y .NET dan la misma respuesta (probado por conformidad) | `0.5.0a8`, `1.0.0` | API documentada de Python y API correspondientes de los clientes Node.js y .NET |
 
 ### Qué garantiza
 
@@ -216,7 +216,7 @@ writes:
 ```
 
 ```bash
-sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.0.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Usa una credencial distinta para las escrituras. El registro va firmado con HMAC y contiene datos de filas. Demo ejecutable: `uv run python examples/writes_demo.py` (un agente borra filas, se rechaza a un cliente que no puede preguntar y `undo` las devuelve). Detalles y límites: [docs/WRITES.md](docs/WRITES.md).
@@ -242,6 +242,8 @@ sqlguardllm proxy --policy policy.yaml --map map.yaml -- npx -y @bytebase/dbhub 
 Las herramientas de SQL que aparecen en el mapa pasan por el guardián y reciben el SQL reescrito; todas las demás se ocultan y se rechazan. Comprobado con dbhub 2.1.0; hay mapas de ejemplo para Postgres MCP Pro y servidores de SQL Server en [`examples/proxy/`](examples/proxy/). Ver [docs/PROXY.md](docs/PROXY.md).
 
 Sin escribir el mapa a mano: `sqlguardllm protect` (experimental) encuentra dbhub, Postgres MCP Pro o MCP Toolbox en la config de Claude Desktop, Cursor o VS Code, redacta una política (columnas que parecen datos personales, ocultas o enmascaradas) y reescribe la entrada. Es un simulacro salvo que pases `--apply`, y `--undo` restaura la copia. Ver [docs/PROTECT.md](docs/PROTECT.md).
+
+El **modo sombra** para comparar una política candidata está en revisión en el [PR #247](https://github.com/jmmana/sqlguardllm/pull/247). La versión `1.0.0` no lo incluye.
 
 ### Procedimientos almacenados en lista blanca (experimental)
 
@@ -278,7 +280,7 @@ uvx sqlguardllm serve --policy policy.json --port 8787    # o: pipx run sqlguard
 
 ## Servidor MCP
 
-`sqlguardllm mcp` le da a Claude Desktop, Cursor y VS Code una herramienta de base de datos que no puede escribir, no puede ver datos ocultos y no puede saltarse los filtros por fila. La configuración para cada cliente está en [docs/MCP.md](docs/MCP.md).
+Por defecto, `sqlguardllm mcp` ofrece herramientas de solo lectura. La herramienta `query` aplica las restricciones de columnas y los filtros por fila de la política. Para habilitar las escrituras controladas experimentales, configura `writes` en la política y pasa una conexión de escritura independiente con `--write-db`. Aplicar una escritura propuesta requiere aprobación humana mediante elicitación MCP. Consulta la [configuración de los clientes](docs/MCP.md) y el [ejemplo de configuración de escrituras](docs/WRITES.md).
 
 [![Claude Desktop](docs/assets/badges/claude.svg)](docs/MCP.md#3-claude-desktop)
 [![Cursor](docs/assets/badges/cursor.svg)](docs/MCP.md#4-cursor)
