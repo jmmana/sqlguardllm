@@ -2,7 +2,9 @@
 
 Already run another database MCP server (dbhub, Postgres MCP Pro…)? Guard it instead of replacing it: see [Use sqlguardllm with the MCP server you already have](PROXY.md).
 
-`sqlguardllm mcp` gives Claude Desktop, Cursor, VS Code or any [Model Context Protocol](https://modelcontextprotocol.io) client a database tool that **can't write, can't see hidden data and can't escape row filters**. Every query the model writes goes through the same guard as the library, then runs in a read-only transaction with a timeout.
+By default, `sqlguardllm mcp` exposes four read-only tools to Claude Desktop, Cursor, VS Code and other [Model Context Protocol](https://modelcontextprotocol.io) clients. The core `query` tool checks SQL against the policy and runs the rewritten query in a read-only transaction with a timeout. The [1.x stability guarantee](STABILITY.md) covers `query`. Additional tools and extra result fields are outside that contract.
+
+To enable [experimental controlled writes](WRITES.md), configure `writes` in the policy and supply a separate credential with `--write-db`. This adds `propose_write`, `apply_write` and `undo`. A proposal previews the change. Applying it requires human approval through MCP elicitation. The demo always uses the read-only tools.
 
 | Tool | What the model gets |
 |---|---|
@@ -29,7 +31,7 @@ The `mcp` extra brings the [MCP Python SDK](https://github.com/modelcontextproto
 ```text
 sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
                 [--language en|es] [--timeout SECONDS]
-                [--max-cost N] [--max-plan-rows N]
+                [--max-cost N] [--max-plan-rows N] [--write-db URL] [--ledger PATH]
 ```
 
 | Option | |
@@ -37,6 +39,8 @@ sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
 | `--policy` | A policy file (`.yaml` or `.json`), or a policy set with `--role` |
 | `--role` | The role to use from a policy set (`base` and `roles`, see [`examples/roles.yaml`](../examples/roles.yaml)) |
 | `--db` | A [SQLAlchemy URL](https://docs.sqlalchemy.org/en/20/core/engines.html#database-urls). Defaults to the `DATABASE_URL` environment variable, which keeps a password out of the command line |
+| `--write-db` | Separate SQLAlchemy write connection. Write tools are registered only when the policy also enables `writes`. |
+| `--ledger` | Path to the signed change ledger for controlled writes. Defaults to `~/.sqlguardllm/ledger.db` when writes are enabled. |
 | `--context` | The values for row filters, as JSON or `@file.json`. Set by you, never by the model |
 | `--language` | Language of violation messages: `en` (default) or `es` |
 | `--timeout` | Seconds a query may run before it is cancelled (default 30) |
