@@ -15,7 +15,7 @@ FunctionPolicy = Literal["denylist", "allowlist"]
 MaskStrategy = Literal["null", "redact", "hash", "partial"]
 TaintAction = Literal["deny", "approve"]
 # SQLAlchemy dialect name -> sqlglot dialect name, where they differ.
-_DIALECTS = {"mssql": "tsql"}
+_DIALECTS = {"mssql": "tsql", "postgresql": "postgres"}
 MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial")
 
 

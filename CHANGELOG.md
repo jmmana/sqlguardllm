@@ -6,6 +6,7 @@ All notable changes to sqlguardllm are documented here. The format follows [Keep
 
 ### Added
 
+- `Policy.from_database` now maps the SQLAlchemy dialect `postgresql` to `postgres` (it raised "unknown dialect").
 - `sqlguardllm protect` (#216): finds dbhub, Postgres MCP Pro and MCP Toolbox in Claude Desktop, Cursor and VS Code configs, drafts a policy from the database (EN/ES PII column heuristics: hidden or masked, with the reason), lints it and rewrites the entry to run through `sqlguardllm proxy`. Dry run by default; `--apply` keeps a timestamped backup, `--undo` restores it; passwords are masked in all output. Docs in `docs/PROTECT.md` (EN/ES); `examples/proxy/mcp-toolbox.yaml`.
 - `langchain-sqlguardllm` 0.1.0a1 in `clients/langchain` (alpha, not on PyPI): a guarded `sql_query_tool`, `sqlalchemy_executor` and `GuardedSQLDatabase` for LangChain 1.x.
 
