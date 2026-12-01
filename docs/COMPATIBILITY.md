@@ -38,9 +38,19 @@ is not possible; a self-contained check built on their own sqlglot is the altern
 
 ## Stability of the core API
 
-The surface other libraries are expected to use is `Guard`, `Policy`, `Guard.check()`,
-`Guard.enforce()`, `CheckResult` and the violation codes. Violation codes never change within a
-major version. While the package is in alpha, pin the exact version in your integration test and
-read the [changelog](https://github.com/jmmana/sqlguardllm/blob/main/CHANGELOG.md) before
-upgrading. A beta that freezes this surface is tracked in
-[issue #166](https://github.com/jmmana/sqlguardllm/issues/166).
+The current alpha should be pinned to an exact version by downstream integrations. Starting with
+the first beta, the following Python API is the compatibility contract for downstream libraries:
+
+- `Policy` and `Guard` remain importable from `sqlguardllm`. Existing documented constructor
+  arguments and policy settings remain supported.
+- `Guard.check(sql, context=None)` returns a `CheckResult`. Execute its returned `sql` only when
+  `ok` is true. `Guard.enforce(sql, context=None)` returns the approved SQL or raises
+  `GuardViolation` on rejection. Both methods retain their read-only contract.
+- Existing documented `CheckResult` fields and properties remain available with the same types.
+  Use `codes` or `violations[].code` to branch on a rejection. Existing code strings keep their
+  meanings. New rejection codes can be added, so treat an unfamiliar code as a rejection too.
+
+This contract carries forward through 1.x. SQL formatting, message wording, and the number and
+order of violations can change. Security fixes may reject queries that previously passed.
+Consult the [changelog](../CHANGELOG.md) when upgrading and use the
+[embedding guide](embedding.md) for a fail-closed integration.
