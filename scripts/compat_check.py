@@ -46,6 +46,7 @@ class Result:
     resolved: bool
     expected: bool
     detail: str
+    sqlglot_pin: str = ""
 
     @property
     def surprise(self) -> bool:
@@ -58,6 +59,19 @@ def latest_version(name: str) -> str:
         data = json.load(response)
     version: str = data["info"]["version"]
     return version
+
+
+def sqlglot_requirement(name: str, version: str) -> str:
+    """The sqlglot range the target itself declares ('-' when it has none)."""
+    url = f"https://pypi.org/pypi/{name}/{version}/json"
+    with urllib.request.urlopen(url, timeout=60) as response:
+        data = json.load(response)
+    pins = [
+        r.split(";")[0].strip()
+        for r in data["info"].get("requires_dist") or []
+        if r.lower().startswith("sqlglot")
+    ]
+    return ", ".join(pins) or "-"
 
 
 def resolve(target: str, version: str, python: str) -> tuple[bool, str]:
@@ -82,18 +96,19 @@ def run(python: str) -> list[Result]:
     for target, expected in TARGETS.items():
         version = latest_version(target)
         resolved, detail = resolve(target, version, python)
-        results.append(Result(target, version, resolved, expected, detail))
+        pin = sqlglot_requirement(target, version)
+        results.append(Result(target, version, resolved, expected, detail, pin))
     return results
 
 
 def markdown(results: list[Result]) -> str:
     rows = [
-        "| Target | Latest | Installs with sqlguardllm | Expected | Why |",
-        "| --- | --- | --- | --- | --- |",
+        "| Target | Latest | Its sqlglot range | Installs with sqlguardllm | Expected | Why |",
+        "| --- | --- | --- | --- | --- | --- |",
     ]
     for r in results:
         rows.append(
-            f"| {r.target} | {r.version} | {'yes' if r.resolved else 'no'} "
+            f"| {r.target} | {r.version} | {r.sqlglot_pin} | {'yes' if r.resolved else 'no'} "
             f"| {'yes' if r.expected else 'no'} | {r.detail or '-'} |"
         )
     return "\n".join(rows)
