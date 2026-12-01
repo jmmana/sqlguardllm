@@ -385,6 +385,8 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https:
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jmmana/sqlguardllm/badge)](https://scorecard.dev/viewer/?uri=github.com/jmmana/sqlguardllm)
 
+OpenSSF Scorecard assesses this repository’s supply-chain practices. The December 1, 2026 report scored 4.5/10. It gave full marks for CI tests, workflow token permissions, and automated dependency updates, and flagged branch protection, review coverage, and dependency pinning. The report lists the scanned commit, individual checks, and any unavailable results (`-1`). Scores may change with later scans.
+
 A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue:** report it privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
