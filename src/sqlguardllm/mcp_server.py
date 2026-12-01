@@ -1,6 +1,10 @@
 """MCP server: a database tool for any MCP client that can't write, see hidden data or escape
 row filters.
 
+The tool names and the core ``query`` result are stable. Extra result fields and the
+write, procedure and taint tools are experimental: not covered by the 1.x stability guarantee (see
+docs/STABILITY.md); they may change in a minor release.
+
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context '{"user": {"id": 7}}'
 
 Needs the optional extra ``pip install "sqlguardllm[mcp]"`` (MCP Python SDK, SQLAlchemy, PyYAML);

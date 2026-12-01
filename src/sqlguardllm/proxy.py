@@ -1,5 +1,8 @@
 """Proxy mode: put the guard in front of a database MCP server you already run.
 
+Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+it may change in a minor release.
+
     sqlguardllm proxy --policy policy.yaml --map proxy.yaml -- npx -y @bytebase/dbhub --dsn "..."
 
 The proxy speaks MCP over stdio to the client and starts the upstream server as a child process.

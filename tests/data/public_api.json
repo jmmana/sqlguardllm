@@ -1,0 +1,115 @@
+{
+  "CheckResult": {
+    "fields": {
+      "applied_filters": "tuple[str, ...]",
+      "ok": "bool",
+      "sql": "str | None",
+      "tables": "frozenset[str]",
+      "violations": "tuple[Violation, ...]"
+    },
+    "methods": {
+      "codes": "property",
+      "messages": "property"
+    }
+  },
+  "Guard": {
+    "__init__": "(self, policy: 'Policy', *, language: 'str' = 'en', pretty: 'bool' = False, audit: 'AuditLog | Callable[[AuditEvent], None] | None' = None, role: 'str | None' = None) -> 'None'",
+    "check": "(self, sql: 'str', context: 'Mapping[str, Any] | None' = None) -> 'CheckResult'",
+    "check_write": "(self, sql: 'str', context: 'Mapping[str, Any] | None' = None) -> 'WriteCheckResult'",
+    "enforce": "(self, sql: 'str', context: 'Mapping[str, Any] | None' = None) -> 'str'",
+    "explain": "(self, sql: 'str', context: 'Mapping[str, Any] | None' = None) -> 'Explanation'",
+    "wrap": "(self, execute: 'Callable[..., R]', context_fn: 'Callable[[], Mapping[str, Any] | None] | None' = None) -> 'Callable[..., R]'"
+  },
+  "Policy": {
+    "fields": {
+      "aggregate_only": "Mapping[str, int]",
+      "allowed_functions": "Collection[str] | None",
+      "default_schema": "str | None",
+      "denied_functions": "Collection[str] | None",
+      "dialect": "str",
+      "extra_denied_functions": "Collection[str]",
+      "forbid_cartesian": "bool",
+      "function_policy": "FunctionPolicy",
+      "hidden_columns": "Collection[str]",
+      "lint_suppress": "Mapping[str, str]",
+      "masked_columns": "Mapping[str, str]",
+      "max_joins": "int | None",
+      "max_rows": "int | None",
+      "max_subquery_depth": "int | None",
+      "on_tainted": "TaintAction",
+      "output_dialect": "str | None",
+      "procedures": "Mapping[str, Mapping[str, Any]] | None",
+      "required_filters": "Mapping[str, Collection[str]]",
+      "row_filters": "Mapping[str, str]",
+      "schema": "Mapping[str, Collection[str]] | None",
+      "sensitive_tables": "Collection[str]",
+      "tables": "Collection[str] | None",
+      "untrusted_columns": "Collection[str]",
+      "writes": "WritePolicy | Mapping[str, Any] | None"
+    },
+    "methods": {
+      "from_database": "(url: 'str', *, include: 'Collection[str] | None' = None, exclude: 'Collection[str] | None' = None, schemas: 'Collection[str] | None' = None, **options: 'Any') -> 'Policy'",
+      "from_dict": "(data: 'Mapping[str, Any]') -> 'Policy'",
+      "from_file": "(path: 'str | Path') -> 'Policy'"
+    }
+  },
+  "Violation": {
+    "fields": {
+      "code": "ViolationCode",
+      "detail": "str",
+      "message": "str"
+    },
+    "methods": {}
+  },
+  "__all__": [
+    "AuditEvent",
+    "AuditLog",
+    "CheckResult",
+    "Explanation",
+    "FunctionPolicy",
+    "Guard",
+    "GuardViolation",
+    "Policy",
+    "PolicyError",
+    "PolicySet",
+    "TableWrites",
+    "Violation",
+    "ViolationCode",
+    "WriteCheckResult",
+    "WritePolicy",
+    "__version__"
+  ],
+  "experimental_codes": [
+    "missing_where",
+    "procedure_not_allowed",
+    "procedure_param_invalid",
+    "tainted_session",
+    "too_many_rows",
+    "write_column_not_allowed",
+    "write_not_allowed"
+  ],
+  "violation_codes": {
+    "AGGREGATE_REQUIRED": "aggregate_required",
+    "AUDIT_FAILURE": "audit_failure",
+    "DENIED_FUNCTION": "denied_function",
+    "EMPTY_STATEMENT": "empty_statement",
+    "HIDDEN_COLUMN": "hidden_column",
+    "INVALID_CONTEXT": "invalid_context",
+    "MISSING_CONTEXT": "missing_context",
+    "MISSING_REQUIRED_FILTER": "missing_required_filter",
+    "MISSING_WHERE": "missing_where",
+    "MULTIPLE_STATEMENTS": "multiple_statements",
+    "NOT_A_QUERY": "not_a_query",
+    "PARSE_ERROR": "parse_error",
+    "PROCEDURE_NOT_ALLOWED": "procedure_not_allowed",
+    "PROCEDURE_PARAM_INVALID": "procedure_param_invalid",
+    "ROW_LOCK": "row_lock",
+    "TABLE_NOT_ALLOWED": "table_not_allowed",
+    "TAINTED_SESSION": "tainted_session",
+    "TOO_COMPLEX": "too_complex",
+    "TOO_MANY_ROWS": "too_many_rows",
+    "WRITE_COLUMN_NOT_ALLOWED": "write_column_not_allowed",
+    "WRITE_NOT_ALLOWED": "write_not_allowed",
+    "WRITE_OPERATION": "write_operation"
+  }
+}

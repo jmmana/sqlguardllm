@@ -309,6 +309,9 @@ class Guard:
     def check_write(self, sql: str, context: Mapping[str, Any] | None = None) -> WriteCheckResult:
         """Validate a single-table ``INSERT``, ``UPDATE`` or ``DELETE`` against ``policy.writes``.
 
+        Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+        it may change in a minor release.
+
         Static only: nothing runs. Without ``writes`` in the policy every write is rejected
         (``write_not_allowed``). On success ``sql`` has the row filters ANDed into the
         ``WHERE`` (or enforced on the ``INSERT`` values). The row count is only known by
