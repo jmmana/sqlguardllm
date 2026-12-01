@@ -385,6 +385,8 @@ Empieza por [CONTRIBUTING.md](CONTRIBUTING.md) y los [good first issues](https:/
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jmmana/sqlguardllm/badge)](https://scorecard.dev/viewer/?uri=github.com/jmmana/sqlguardllm)
 
+OpenSSF Scorecard evalúa las prácticas de cadena de suministro de este repositorio. El informe del 1 de diciembre de 2026 obtuvo 4,5/10. Dio la máxima puntuación a las pruebas de CI, los permisos de los tokens de los workflows y la actualización automatizada de dependencias. Señaló deficiencias en la protección de ramas, la cobertura de revisiones y la fijación de dependencias. El informe muestra el commit analizado, las comprobaciones individuales y los resultados no disponibles (`-1`). La puntuación puede cambiar en futuras evaluaciones.
+
 Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue público:** repórtala en privado como explica [SECURITY.md](SECURITY.md).
 
 ## Licencia
