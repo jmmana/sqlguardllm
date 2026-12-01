@@ -9,20 +9,17 @@
 
 Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos. Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
+[![Descargas de PyPI por mes](https://img.shields.io/pypi/dm/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=Descargas%20PyPI&color=10B981)](https://pypi.org/project/sqlguardllm/)
+[![Descargas de npm por mes](https://img.shields.io/npm/dm/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=Descargas%20npm&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
+[![Descargas totales de NuGet](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=Descargas%20NuGet&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
+
+[![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8)
+[![Listed in LangChain integrations](docs/assets/badges/langchain.svg)](https://docs.langchain.com/oss/python/integrations/providers/all_providers)
+
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
-[![PyPI downloads per month](https://img.shields.io/pypi/dm/sqlguardllm?logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pypi.org/project/sqlguardllm/)
-[![npm downloads per month](https://img.shields.io/npm/dm/sqlguardllm?logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
-[![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?logo=nuget&logoColor=white&label=NuGet%20downloads%20%28total%29&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
 [![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](docs/DESIGN.md)
 [![Sobre sqlglot](https://img.shields.io/badge/sobre-sqlglot-10B981)](https://github.com/tobymao/sqlglot)
-
-[![Playground](docs/assets/badges/playground.svg)](https://jmmana.github.io/sqlguardllm/playground/)
-[![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8)
-[![Listed in LangChain integrations](docs/assets/badges/langchain.svg)](https://docs.langchain.com/oss/python/integrations/providers/all_providers)
-[![GitHub release 0.5.0a8](docs/assets/badges/release.svg)](https://github.com/jmmana/sqlguardllm/releases/tag/v0.5.0a8)
-[![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
-[![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
 
 [English](README.md) · **Español**
 
@@ -306,6 +303,9 @@ Dónde está listado el servidor:
 | [nl2sql.ai](https://www.nl2sql.ai/tools/sqlguardllm) | Ficha pública en Text-to-SQL |
 | [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Pull request abierto para revisión |
 | [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/pull/447) | 🟡 Pull request abierto para revisión |
+
+[![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
+[![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
 
 MCP.so pide un envío de pago, el registro público de Smithery ahora es curado y PulseMCP pausó los envíos nuevos, así que ninguno de los tres lo lista. [Sigue los envíos](https://github.com/jmmana/sqlguardllm/issues/132).
 
