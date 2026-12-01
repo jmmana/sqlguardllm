@@ -10,12 +10,14 @@
     sqlguardllm engine --stdio
     sqlguardllm proxy --policy policy.yaml --map proxy.yaml -- npx -y @bytebase/dbhub --dsn "…"
     sqlguardllm protect [--apply | --undo]   # guard the MCP servers already in your client config
+    sqlguardllm doctor --db postgresql+psycopg://agent_ro@host/db   # can the agent write?
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
     sqlguardllm mcp --demo   # fictional sample database and built-in policy, nothing to set up
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
 
 Exit codes: 0 allowed, 1 rejected, 2 usage or policy error. ``test`` returns 1 when a case
-fails and ``lint --strict`` when there are warnings.
+fails and ``lint --strict`` when there are warnings. ``doctor`` (experimental) returns 0 when no
+write access is detected, 1 when it is confirmed and 3 when the check is inconclusive.
 """
 
 from __future__ import annotations
@@ -45,6 +47,7 @@ from sqlguardllm.schema import policy_schema, policy_set_schema, policy_tests_sc
 EXIT_OK = 0
 EXIT_REJECTED = 1
 EXIT_ERROR = 2
+EXIT_INCONCLUSIVE = 3
 
 
 class _UsageError(Exception):
@@ -221,6 +224,26 @@ def _parser() -> argparse.ArgumentParser:
     )
     protect.add_argument("--home", type=Path, default=None, help=argparse.SUPPRESS)
     protect.add_argument("--project", type=Path, default=None, help="project folder (default .)")
+
+    doctor = commands.add_parser(
+        "doctor",
+        help="(experimental) check what the agent's database identity can write (read-only)",
+        description="Experimental: not covered by the 1.x stability guarantee (see STABILITY.md). "
+        "Connects as the agent on PostgreSQL or SQL Server and reads catalog and permission "
+        "metadata only; it never attempts a write and never prints the connection string. "
+        "Exit codes: 0 no write access detected, 1 confirmed, 3 inconclusive, 2 error. "
+        "See docs/DOCTOR.md.",
+    )
+    doctor.add_argument(
+        "--db",
+        default=None,
+        help="SQLAlchemy URL of the agent's identity (default: the DATABASE_URL variable)",
+    )
+    doctor.add_argument(
+        "--schema", action="append", default=None, help="limit to a schema (repeatable)"
+    )
+    doctor.add_argument("--timeout", type=int, default=10, help="connect and statement seconds")
+    doctor.add_argument("--format", choices=["text", "json"], default="text", help="output format")
 
     serve = commands.add_parser(
         "serve",
@@ -493,6 +516,25 @@ def _proxy(
     return proxy.serve(stdin, stdout)
 
 
+def _doctor(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm import doctor as doctor_module  # noqa: PLC0415 - used only here
+
+    url = args.db or os.environ.get("DATABASE_URL")
+    if not url:
+        raise _UsageError("doctor needs --db URL (or the DATABASE_URL environment variable)")
+    try:
+        report = doctor_module.run_doctor(url, schemas=args.schema, timeout=args.timeout)
+    except doctor_module.DoctorError as exc:
+        raise _UsageError(str(exc)) from None
+    if args.format == "json":
+        print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False), file=stdout)
+    else:
+        print(report.render(), file=stdout)
+    if report.verdict == doctor_module.VERDICT_WRITE:
+        return EXIT_REJECTED
+    return EXIT_INCONCLUSIVE if report.verdict == doctor_module.VERDICT_INCONCLUSIVE else EXIT_OK
+
+
 def _protect(args: argparse.Namespace, stdout: TextIO) -> int:
     from sqlguardllm import protect as protect_module  # noqa: PLC0415 - used only here
 
@@ -587,6 +629,8 @@ def main(
     try:
         if args.command == "proxy":
             return _proxy(args, upstream, stdin, stdout, stderr)
+        if args.command == "doctor":
+            return _doctor(args, stdout)
         if args.command == "protect":
             return _protect(args, stdout)
         if args.command == "schema":
