@@ -3194,7 +3194,7 @@ requires-dist = [
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
     { name = "sqlalchemy", marker = "extra == 'db'", specifier = ">=2.0,<3" },
     { name = "sqlalchemy", marker = "extra == 'mcp'", specifier = ">=2.0,<3" },
-    { name = "sqlglot", specifier = ">=30.0,<31" },
+    { name = "sqlglot", specifier = ">=30.19,<31" },
 ]
 provides-extras = ["yaml", "db", "serve", "mcp", "otel"]
 

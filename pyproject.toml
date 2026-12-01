@@ -24,7 +24,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Typing :: Typed",
 ]
-dependencies = ["sqlglot>=30.0,<31"]
+dependencies = ["sqlglot>=30.19,<31"]
 
 [project.optional-dependencies]
 yaml = ["pyyaml>=6.0"]
