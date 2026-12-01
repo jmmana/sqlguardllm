@@ -33,4 +33,7 @@ We credit reporters in the advisory unless you prefer to stay anonymous. Reporte
 
 ## Supported versions
 
-sqlguardllm is pre-release. From v0.1 on, security fixes go to the latest minor version.
+| Version | Supported |
+|---|---|
+| 1.x | Yes: security fixes go to the latest 1.x release |
+| < 1.0 (0.x pre-releases) | No: please upgrade to 1.x |

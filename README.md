@@ -381,6 +381,8 @@ Start with [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https:
 
 ## Security
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/jmmana/sqlguardllm/badge)](https://scorecard.dev/viewer/?uri=github.com/jmmana/sqlguardllm)
+
 A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue:** report it privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
