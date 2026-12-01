@@ -2,7 +2,7 @@
 import { createInterface } from "node:readline";
 
 const mode = process.argv[2] ?? "ok";
-const version = mode === "badversion" ? "9.9.9" : "0.5.0a3";
+const version = mode === "badversion" ? "9.9.9" : "1.0.0";
 const out = (m) => process.stdout.write(JSON.stringify(m) + "\n");
 const result = (sql) => ({
   ok: !/DROP/.test(sql),

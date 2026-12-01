@@ -3130,7 +3130,7 @@ wheels = [
 
 [[package]]
 name = "sqlguardllm"
-version = "0.5.0a8"
+version = "1.0.0"
 source = { editable = "." }
 dependencies = [
     { name = "sqlglot" },
