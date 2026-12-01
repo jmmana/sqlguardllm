@@ -19,6 +19,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 
 [![Playground](docs/assets/badges/playground.svg)](https://jmmana.github.io/sqlguardllm/playground/)
 [![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/0.5.0a8)
+[![Listed in LangChain integrations](docs/assets/badges/langchain.svg)](https://docs.langchain.com/oss/python/integrations/providers/all_providers)
 [![GitHub release 0.5.0a8](docs/assets/badges/release.svg)](https://github.com/jmmana/sqlguardllm/releases/tag/v0.5.0a8)
 [![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
 [![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
@@ -33,6 +34,9 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 
 > [!NOTE]
 > **Status: alpha.** `0.5.0a8` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The API may still change before 1.0; violation codes are stable. Features marked **main** below are merged and tested but ship in the next release. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+
+> [!TIP]
+> **New: sqlguardllm is now listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Since December 1, 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) appears there as a community tools package. `pip install --pre langchain-sqlguardllm` gives a LangChain or LangGraph agent a SQL tool that checks every query against your policy before it runs.
 
 ## Why
 
@@ -335,7 +339,7 @@ sqlguardllm is **one layer**, not the only one. Keep the others:
 
 ### Works with your stack
 
-sqlguardllm sits wherever your app executes the SQL the model wrote. **[Recipes](docs/RECIPES.md)** with runnable, tested code: a generic `execute()` wrapper (DB-API and SQLAlchemy), LangChain, LlamaIndex, Vanna and MCP. See also [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
+sqlguardllm sits wherever your app executes the SQL the model wrote. **[Recipes](docs/RECIPES.md)** with runnable, tested code: a generic `execute()` wrapper (DB-API and SQLAlchemy), LangChain (packaged as [`langchain-sqlguardllm`](clients/langchain/README.md), listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers)), LlamaIndex, Vanna and MCP. See also [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
 ```bash
 sqlguardllm check --policy policy.yaml --context '{"user": {"branches": [1, 2]}}' "SELECT * FROM invoices"   # exit 0 allowed, 1 rejected, 2 usage error
