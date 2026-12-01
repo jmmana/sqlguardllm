@@ -1,0 +1,11 @@
+# sqlguardllm proxy map for MCP Toolbox for Databases (https://github.com/googleapis/mcp-toolbox).
+#   sqlguardllm proxy --policy policy.yaml --map examples/proxy/mcp-toolbox.yaml \
+#     -- npx -y @toolbox-sdk/server --prebuilt postgres --stdio
+# The connection comes from POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DATABASE, POSTGRES_USER and
+# POSTGRES_PASSWORD in the environment, not from the command line. Use a read-only database user.
+# Checked against the source of release v1.18.0 (2026-12-01): the prebuilt `postgres` config defines
+# `execute_sql` (type postgres-execute-sql) with one input, `sql`. It was NOT run against a live
+# Toolbox. Its other tools (list_tables, list_schemas...) are unmapped: hidden and refused.
+dialect: postgres
+sql_tools:
+  execute_sql: {sql_arg: sql}

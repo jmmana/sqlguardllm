@@ -54,6 +54,9 @@ nav:
       - Guard an existing MCP server:
           - English: PROXY.md
           - Español: es/PROXY.md
+      - Protect it in one command:
+          - English: PROTECT.md
+          - Español: es/PROTECT.md
       - HTTP server and clients: SERVER.md
       - Engine stdio protocol: PROTOCOL.md
 hooks:

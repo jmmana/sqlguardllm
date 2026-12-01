@@ -9,6 +9,7 @@
     sqlguardllm serve --policy policy.yaml --port 8787
     sqlguardllm engine --stdio
     sqlguardllm proxy --policy policy.yaml --map proxy.yaml -- npx -y @bytebase/dbhub --dsn "…"
+    sqlguardllm protect [--apply | --undo]   # guard the MCP servers already in your client config
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
     sqlguardllm mcp --demo   # fictional sample database and built-in policy, nothing to set up
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
@@ -200,6 +201,26 @@ def _parser() -> argparse.ArgumentParser:
     )
     proxy.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     _add_audit_options(proxy)
+
+    protect = commands.add_parser(
+        "protect",
+        help="guard the database MCP servers in your client configs (dry run unless --apply)",
+        description="Finds dbhub, Postgres MCP Pro and MCP Toolbox in Claude Desktop, Cursor and "
+        "VS Code configs, drafts a policy from the database and rewrites the entry to run through "
+        "`sqlguardllm proxy`. Nothing is written without --apply; --undo restores the backup. "
+        "See docs/PROTECT.md.",
+    )
+    protect.add_argument("--apply", action="store_true", help="write the files and the new config")
+    protect.add_argument("--undo", action="store_true", help="restore the backups made by --apply")
+    protect.add_argument(
+        "--dir",
+        type=Path,
+        default=None,
+        dest="out_dir",
+        help="where policy and map files go (default ~/.config/sqlguardllm/protect)",
+    )
+    protect.add_argument("--home", type=Path, default=None, help=argparse.SUPPRESS)
+    protect.add_argument("--project", type=Path, default=None, help="project folder (default .)")
 
     serve = commands.add_parser(
         "serve",
@@ -472,6 +493,23 @@ def _proxy(
     return proxy.serve(stdin, stdout)
 
 
+def _protect(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm import protect as protect_module  # noqa: PLC0415 - used only here
+
+    if args.apply and args.undo:
+        raise _UsageError("--apply and --undo cannot be used together")
+    home = args.home or Path.home()
+    project = args.project or Path.cwd()
+
+    def say(line: str) -> None:
+        print(line, file=stdout)
+
+    if args.undo:
+        return protect_module.undo(home, project, say=say)
+    out_dir = args.out_dir or home / ".config" / "sqlguardllm" / "protect"
+    return protect_module.protect(home, project, out_dir, apply=args.apply, say=say)
+
+
 def _serve(args: argparse.Namespace, stderr: TextIO) -> int:
     from sqlguardllm.server import make_server  # noqa: PLC0415 - only needed here
 
@@ -549,6 +587,8 @@ def main(
     try:
         if args.command == "proxy":
             return _proxy(args, upstream, stdin, stdout, stderr)
+        if args.command == "protect":
+            return _protect(args, stdout)
         if args.command == "schema":
             if args.cases:
                 schema = policy_tests_schema()
