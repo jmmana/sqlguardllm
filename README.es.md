@@ -241,6 +241,8 @@ sqlguardllm proxy --policy policy.yaml --map map.yaml -- npx -y @bytebase/dbhub 
 
 Las herramientas de SQL que aparecen en el mapa pasan por el guardián y reciben el SQL reescrito; todas las demás se ocultan y se rechazan. Comprobado con dbhub 2.1.0; hay mapas de ejemplo para Postgres MCP Pro y servidores de SQL Server en [`examples/proxy/`](examples/proxy/). Ver [docs/PROXY.md](docs/PROXY.md).
 
+Sin escribir el mapa a mano: `sqlguardllm protect` encuentra dbhub, Postgres MCP Pro o MCP Toolbox en la config de Claude Desktop, Cursor o VS Code, redacta una política (columnas que parecen datos personales, ocultas o enmascaradas) y reescribe la entrada. Es un simulacro salvo que pases `--apply`, y `--undo` restaura la copia. Ver [docs/PROTECT.md](docs/PROTECT.md).
+
 ### Procedimientos almacenados en lista blanca (main)
 
 ```yaml

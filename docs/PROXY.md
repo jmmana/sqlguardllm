@@ -57,6 +57,8 @@ The policy, `--role`, `--context`, `--language`, `--audit-log` and `--audit-sql`
 - No cost guard (`--max-cost`): the proxy has no database connection, the upstream owns it.
 - Requests are handled one at a time.
 
+Want it set up for you? [`sqlguardllm protect`](PROTECT.md) finds the server in your client config and rewrites it.
+
 ## Examples
 
 Maps for common servers are in [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` and a `sqlserver.yaml` template. Tool names change between releases of these servers: list the tools of your version and adjust the map. The table above records the real-server checks for these maps. The unit tests also use a fake upstream.
