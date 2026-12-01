@@ -24,6 +24,7 @@
     "fields": {
       "aggregate_only": "Mapping[str, int]",
       "allowed_functions": "Collection[str] | None",
+      "context_from_claims": "Mapping[str, str]",
       "default_schema": "str | None",
       "denied_functions": "Collection[str] | None",
       "dialect": "str",
