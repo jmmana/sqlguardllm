@@ -13,6 +13,7 @@
     sqlguardllm mcp --policy policy.yaml --db sqlite:///demo.db --context @context.json
     sqlguardllm mcp --demo   # fictional sample database and built-in policy, nothing to set up
     sqlguardllm check --policy policy.yaml --audit-log audit.jsonl "SELECT …"   # opt-in audit
+    sqlguardllm shadow --policy active.yaml --candidate next.yaml queries.sql   # experimental
 
 Exit codes: 0 allowed, 1 rejected, 2 usage or policy error. ``test`` returns 1 when a case
 fails and ``lint --strict`` when there are warnings.
@@ -254,6 +255,21 @@ def _parser() -> argparse.ArgumentParser:
     test.add_argument("--policy", required=True, type=Path, help="policy or policy-set file")
     test.add_argument("--format", choices=("text", "junit"), default="text", help="output format")
 
+    shadow = commands.add_parser(
+        "shadow",
+        help="experimental: compare a candidate policy with the active one on a query file",
+        description="Runs every query through the active policy (which decides) and records "
+        "what the candidate policy would have decided. Prints counts and violation codes, never "
+        "SQL. Queries: one per line in a text file (blank lines and lines starting with -- are "
+        'skipped), or JSON Lines with {"sql": ..., "context": {...}} when the file ends '
+        "in .jsonl. Exit code 0 on success, 2 on usage or policy errors.",
+    )
+    shadow.add_argument("queries", type=Path, help="query file (.sql/.txt or .jsonl)")
+    shadow.add_argument("--policy", required=True, type=Path, help="the active policy file")
+    shadow.add_argument("--candidate", required=True, type=Path, help="the candidate policy file")
+    shadow.add_argument("--context", default=None, help="default context JSON, or @file.json")
+    shadow.add_argument("--format", choices=("text", "json"), default="text", help="output format")
+
     lint = commands.add_parser(
         "lint",
         help="warn about policies that are valid but probably unsafe",
@@ -339,6 +355,56 @@ def _test(args: argparse.Namespace, stdout: TextIO) -> int:
         raise _UsageError(str(exc)) from exc
     print(format_outcomes(outcomes, junit=args.format == "junit"), file=stdout)
     return EXIT_REJECTED if any(outcome.failure is not None for outcome in outcomes) else EXIT_OK
+
+
+def _shadow(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm.shadow import ShadowGuard  # noqa: PLC0415 - used only by this command
+
+    active = _load_policy(args.policy, None)
+    candidate = _load_policy(args.candidate, None)
+    default_context = _read_context(args.context)
+    try:
+        guard = ShadowGuard(Guard(active), candidate=candidate)
+        text = args.queries.read_text(encoding="utf-8")
+    except PolicyError as exc:
+        raise _UsageError(f"invalid policy: {exc}") from exc
+    except OSError as exc:
+        raise _UsageError(f"cannot read the queries: {exc}") from exc
+    for number, raw in enumerate(text.splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("--"):
+            continue
+        sql, context = line, default_context
+        if args.queries.suffix == ".jsonl":
+            try:
+                row = json.loads(line)
+                sql = row["sql"]
+                context = row.get("context", default_context)
+            except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as exc:
+                raise _UsageError(f"{args.queries}:{number}: not a JSON object with sql") from exc
+            if not isinstance(sql, str) or not (context is None or isinstance(context, dict)):
+                raise _UsageError(f"{args.queries}:{number}: sql must be a string")
+        guard.check(sql, context)
+    report = guard.report()
+    if args.format == "json":
+        print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False), file=stdout)
+        return EXIT_OK
+    print(f"queries compared: {report.total}", file=stdout)
+    for name, count in report.outcomes.items():
+        print(f"  {name}: {count}", file=stdout)
+    print("change against the active policy:", file=stdout)
+    for name, count in report.changes.items():
+        print(f"  {name}: {count}", file=stdout)
+    for title, codes in (
+        ("candidate denial codes", report.candidate_codes),
+        ("newly denied codes", report.newly_denied_codes),
+        ("candidate errors", report.error_types),
+    ):
+        if codes:
+            print(f"{title}:", file=stdout)
+            for code, count in codes.items():
+                print(f"  {code}: {count}", file=stdout)
+    return EXIT_OK
 
 
 def _lint(args: argparse.Namespace, stdout: TextIO) -> int:
@@ -600,6 +666,8 @@ def main(
             return _test(args, stdout)
         if args.command == "lint":
             return _lint(args, stdout)
+        if args.command == "shadow":
+            return _shadow(args, stdout)
         if args.command == "mcp":
             return _mcp(args, stderr)
         if args.command == "serve":
