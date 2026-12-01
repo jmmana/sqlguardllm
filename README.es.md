@@ -10,9 +10,9 @@
 Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos. Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
-[![PyPI](docs/assets/badges/pypi.svg)](https://pypi.org/project/sqlguardllm/)
-[![npm](docs/assets/badges/npm.svg)](https://www.npmjs.com/package/sqlguardllm)
-[![NuGet](docs/assets/badges/nuget.svg)](https://www.nuget.org/packages/SqlGuardLlm)
+[![PyPI downloads per month](https://img.shields.io/pypi/dm/sqlguardllm?logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pypi.org/project/sqlguardllm/)
+[![npm downloads per month](https://img.shields.io/npm/dm/sqlguardllm?logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
+[![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?logo=nuget&logoColor=white&label=NuGet%20downloads%20%28total%29&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
 [![Licencia](https://img.shields.io/badge/licencia-Apache--2.0-3B82F6)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](docs/DESIGN.md)
 [![Sobre sqlglot](https://img.shields.io/badge/sobre-sqlglot-10B981)](https://github.com/tobymao/sqlglot)
