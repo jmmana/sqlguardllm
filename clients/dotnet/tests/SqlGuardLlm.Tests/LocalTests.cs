@@ -14,7 +14,7 @@ public class LocalTests
         reply() { echo "{\"id\":$1,\"type\":\"check\",\"result\":{\"ok\":true,\"sql\":\"$2\",\"tables\":[],\"applied_filters\":[],\"violations\":[]}}"; }
         handshake() {
           case "$1" in
-            *'"type":"hello"'*) echo "{\"id\":$2,\"type\":\"hello\",\"protocol\":1,\"engine_version\":\"0.5.0a3\",\"dialects\":[]}" ;;
+            *'"type":"hello"'*) echo "{\"id\":$2,\"type\":\"hello\",\"protocol\":1,\"engine_version\":\"1.0.0\",\"dialects\":[]}" ;;
             *'"type":"load_policy"'*) echo "{\"id\":$2,\"type\":\"load_policy\",\"handle\":\"p1\"}" ;;
           esac
         }

@@ -38,8 +38,8 @@ is not possible; a self-contained check built on their own sqlglot is the altern
 
 ## Stability of the core API
 
-The current alpha should be pinned to an exact version by downstream integrations. Starting with
-the first beta, the following Python API is the compatibility contract for downstream libraries:
+Since 1.0.0,
+the following Python API is the compatibility contract for downstream libraries:
 
 - `Policy` and `Guard` remain importable from `sqlguardllm`. Existing documented constructor
   arguments and policy settings remain supported.

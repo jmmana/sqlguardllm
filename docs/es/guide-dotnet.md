@@ -9,10 +9,10 @@ El paquete NuGet `SqlGuardLlm` incluye el motor para linux-x64, linux-arm64, osx
 ```bash
 dotnet new console -n GuardDemo
 cd GuardDemo
-dotnet add package SqlGuardLlm --prerelease
+dotnet add package SqlGuardLlm
 ```
 
-`--prerelease` hace falta mientras el paquete esté en alfa. El paquete está en [NuGet](https://www.nuget.org/packages/SqlGuardLlm).
+El paquete está en [NuGet](https://www.nuget.org/packages/SqlGuardLlm).
 
 Guarda esto como `policy.json` en la carpeta `GuardDemo`:
 
@@ -97,7 +97,7 @@ Ejecuta `dotnet run` de nuevo. La segunda línea pasa a ser `True` sin violacion
 uvx sqlguardllm serve --policy policy.json --port 8787 --language es
 ```
 
-Con [pipx](https://pipx.pypa.io/) es `pipx run sqlguardllm serve --policy policy.json --port 8787 --language es`. Con pip: `pip install --pre sqlguardllm` y luego `sqlguardllm serve --policy policy.json --port 8787 --language es`. Solo escucha en tu equipo; antes de exponerlo a otros equipos, configura un [token](../SERVER.md#token). En `Program.cs`, reemplaza la instrucción `await using var guard = ...` por:
+Con [pipx](https://pipx.pypa.io/) es `pipx run sqlguardllm serve --policy policy.json --port 8787 --language es`. Con pip: `pip install sqlguardllm` y luego `sqlguardllm serve --policy policy.json --port 8787 --language es`. Solo escucha en tu equipo; antes de exponerlo a otros equipos, configura un [token](../SERVER.md#token). En `Program.cs`, reemplaza la instrucción `await using var guard = ...` por:
 
 ```csharp
 using var guard = new SqlGuardClient("http://localhost:8787");
