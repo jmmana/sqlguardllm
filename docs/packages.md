@@ -20,7 +20,7 @@ For Python, start with the [quickstart](quickstart.md). Install `sqlguardllm[yam
 
 The packages are in alpha. Before 1.0, the public API may change between releases. Pin the versions you deploy and read the [changelog](https://github.com/jmmana/sqlguardllm/blob/main/CHANGELOG.md) before upgrading.
 
-The [Python API reference](api.md) defines the interface intended for 1.0. Import its types from `sqlguardllm`. APIs explicitly marked experimental may change while they are being developed. The documented machine-readable violation codes are stable within a major version. Use the codes for program logic and display messages to users.
+The [Python API reference](api.md) is the 1.x contract; the [stability policy](STABILITY.md) says what it covers. Import its types from `sqlguardllm`. APIs explicitly marked experimental may change while they are being developed. The documented machine-readable violation codes are stable within a major version. Use the codes for program logic and display messages to users.
 
 From 1.0, package releases follow [Semantic Versioning](https://semver.org/). Major releases can break the documented API, minor releases add compatible functionality, and patch releases provide compatible fixes. Python uses [PEP 440](https://peps.python.org/pep-0440/) prerelease spelling. For example, PyPI's `0.5.0a1` corresponds to npm's `0.5.0-alpha.1`, the version spelling also used by NuGet.
 

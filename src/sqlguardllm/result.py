@@ -7,7 +7,12 @@ from enum import Enum
 
 
 class ViolationCode(str, Enum):
-    """Stable reasons why a query is rejected. Codes never change within a major version."""
+    """Reasons why a query is rejected. Stable codes never change within a major version.
+
+    The codes of experimental features (tainted sessions, controlled writes, stored procedures)
+    are listed in ``EXPERIMENTAL_CODES`` and are not covered by the 1.x stability guarantee (see
+    docs/STABILITY.md); every other code is stable.
+    """
 
     PARSE_ERROR = "parse_error"
     EMPTY_STATEMENT = "empty_statement"
@@ -31,6 +36,20 @@ class ViolationCode(str, Enum):
     TOO_MANY_ROWS = "too_many_rows"
     PROCEDURE_NOT_ALLOWED = "procedure_not_allowed"
     PROCEDURE_PARAM_INVALID = "procedure_param_invalid"
+
+
+#: Codes emitted only by experimental features. Not covered by the 1.x stability guarantee.
+EXPERIMENTAL_CODES: frozenset[ViolationCode] = frozenset(
+    {
+        ViolationCode.TAINTED_SESSION,
+        ViolationCode.WRITE_NOT_ALLOWED,
+        ViolationCode.WRITE_COLUMN_NOT_ALLOWED,
+        ViolationCode.MISSING_WHERE,
+        ViolationCode.TOO_MANY_ROWS,
+        ViolationCode.PROCEDURE_NOT_ALLOWED,
+        ViolationCode.PROCEDURE_PARAM_INVALID,
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -80,6 +99,9 @@ class CheckResult:
 @dataclass(frozen=True)
 class WriteCheckResult:
     """Outcome of :meth:`sqlguardllm.Guard.check_write`.
+
+    Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+    it may change in a minor release.
 
     Attributes:
         ok: True when the write may be previewed and, after approval, applied.

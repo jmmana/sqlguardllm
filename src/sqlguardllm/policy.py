@@ -34,6 +34,9 @@ def _frozen(value: Collection[str] | None, name: str) -> frozenset[str] | None:
 class TableWrites:
     """The writes one table accepts. Everything is off unless it is set.
 
+    Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+    it may change in a minor release.
+
     Args:
         update: Columns an ``UPDATE`` may set. Empty means no ``UPDATE``.
         insert: Whether ``INSERT`` is allowed.
@@ -56,6 +59,9 @@ class TableWrites:
 @dataclass(frozen=True)
 class WritePolicy:
     """Which single-table writes an agent may propose, and how they are approved.
+
+    Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+    it may change in a minor release.
 
     Args:
         tables: Table → :class:`TableWrites` (or a mapping with ``update``, ``insert`` and
@@ -136,15 +142,21 @@ class Policy:
         untrusted_columns: Columns whose values may carry instructions (ticket bodies, reviews),
             as ``"table.column"``. In the MCP server, a result that includes one (also through
             ``*``) taints the session.
-        sensitive_tables: Tables a tainted session can't read.
+        sensitive_tables: Tables a tainted session can't read. Tainted sessions are experimental.
+            Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+            it may change in a minor release.
         on_tainted: What happens to a query on a sensitive table in a tainted session. Only
             ``"deny"`` (reject with ``tainted_session``) is supported; ``"approve"`` is reserved
             for human approval and is rejected for now.
         lint_suppress: ``sqlguardllm lint`` warning code → why it doesn't apply to this policy.
             Only the linter reads it: checking SQL ignores it.
         writes: A :class:`WritePolicy` (or its mapping) that enables ``Guard.check_write``.
+            Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+            it may change in a minor release.
             ``None`` (default) keeps every write rejected. ``Guard.check`` never allows writes.
-        procedures: Stored procedures a call may target, ``name`` → ``{"params": {...}}`` where
+        procedures: Experimental (not covered by the 1.x stability guarantee, see
+            docs/STABILITY.md). Stored procedures a call may target,
+            ``name`` → ``{"params": {...}}`` where
             each parameter is a type string (``"nvarchar(50)"``, ``"int"``) or
             ``{"bind": "{user.tenant_id}"}`` (set from the context, never by the model). A
             listed procedure is trusted code: row filters don't apply inside it. ``None``
@@ -341,7 +353,8 @@ class Policy:
     ) -> Policy:
         """Build a policy whose ``tables`` and ``schema`` are read from a live database.
 
-        Experimental: this helper can change while the database introspection API evolves.
+        Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md);
+        it may change in a minor release.
 
         Needs ``pip install "sqlguardllm[db]"`` and your database driver. Only names are read.
         ``include``/``exclude`` are glob patterns over table names (``"invoice*"``,

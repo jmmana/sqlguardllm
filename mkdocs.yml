@@ -32,6 +32,9 @@ nav:
   - Quickstart:
       - English: quickstart.md
       - Español: es/quickstart.md
+  - Stability policy (1.x):
+      - English: STABILITY.md
+      - Español: es/STABILITY.md
   - Rules: DESIGN.md
   - Policy reference: policy-reference.md
   - Stored procedures: PROCEDURES.md

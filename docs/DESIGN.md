@@ -301,4 +301,4 @@ The 2 ms target holds on the laptop. **On GitHub's shared runner, about 2.3 time
 
 - Python 3.10+.
 - sqlglot is the only runtime dependency, pinned to a tested range (`>=30,<31` at first). Every sqlglot minor bump runs the full adversarial corpus before the range is widened.
-- Semantic versioning. Before 1.0, minor versions may change the API; violation codes stay stable from v0.1.
+- Semantic versioning from 1.0, see [STABILITY.md](STABILITY.md). Violation codes stay stable within a major version.
