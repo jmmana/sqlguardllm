@@ -310,6 +310,8 @@ includes it when available, as do HTTP, stdio and CLI JSON. Node.js and .NET
 clients expose the optional field. The hint is a localized constant keyed by violation
 code. It never interpolates SQL fragments, identifiers, policy contents or caller
 context, and leaves the guard decision and the existing rejection message intact.
+Guidance includes common read-only alternatives for write, row-lock, restricted
+function and aggregate-only refusals.
 
 ### MCP row budgets
 

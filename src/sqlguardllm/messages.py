@@ -126,6 +126,14 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
         "Use a read-only SELECT if the request only needs to retrieve data.",
         "Usa un SELECT de solo lectura si la solicitud solo requiere consultar datos.",
     ),
+    ViolationCode.WRITE_OPERATION: (
+        "Use a read-only SELECT if retrieving data is enough for the task.",
+        "Usa un SELECT de solo lectura si para la tarea basta con consultar datos.",
+    ),
+    ViolationCode.ROW_LOCK: (
+        "Use a read-only SELECT without requesting a row lock.",
+        "Usa un SELECT de solo lectura sin solicitar un bloqueo de filas.",
+    ),
     ViolationCode.TABLE_NOT_ALLOWED: (
         "Use a data source already authorized for this task.",
         "Usa una fuente de datos que ya esté autorizada para esta tarea.",
@@ -134,6 +142,10 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
         "Use only columns the application has authorized for this task.",
         "Usa solo las columnas que la aplicación haya autorizado para esta tarea.",
     ),
+    ViolationCode.DENIED_FUNCTION: (
+        "Use an expression that uses only functions approved for this task.",
+        "Usa una expresión que solo invoque funciones aprobadas para esta tarea.",
+    ),
     ViolationCode.TOO_COMPLEX: (
         "Simplify the read-only query while preserving the requested result.",
         "Simplifica la consulta de solo lectura sin cambiar el resultado solicitado.",
@@ -141,6 +153,10 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
     ViolationCode.MISSING_REQUIRED_FILTER: (
         "Use a filter required by the application's documented policy.",
         "Usa un filtro exigido por la política documentada de la aplicación.",
+    ),
+    ViolationCode.AGGREGATE_REQUIRED: (
+        "Return grouped aggregates that meet the application's minimum group size.",
+        "Devuelve agregados por grupos que cumplan el tamaño mínimo definido por la aplicación.",
     ),
 }
 
