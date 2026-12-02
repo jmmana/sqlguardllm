@@ -11,7 +11,7 @@ An em dash indicates unavailable data.
 | External contributors | 0 | [GitHub contributors](https://api.github.com/repos/jmmana/sqlguardllm/contributors), excluding the maintainer and bots |
 | npm downloads | 1,347 | [npm downloads API](https://api.npmjs.org/downloads/point/last-month/sqlguardllm), 2026-10-30 to 2026-11-28 |
 | PyPI downloads | 1,592 | [PyPI Stats](https://pypistats.org/api/packages/sqlguardllm/recent), reported rolling month |
-| NuGet downloads | — | [NuGet Search](https://azuresearch-usnc.nuget.org/query?q=SqlGuardLlm&prerelease=true), lifetime downloads of the core package |
+| NuGet downloads | — | [NuGet Search](https://azuresearch-usnc.nuget.org/query?q=packageid%3ASqlGuardLlm&prerelease=true) with a [regional fallback](https://azuresearch-ussc.nuget.org/query?q=packageid%3ASqlGuardLlm&prerelease=true), lifetime downloads of the core package |
 | Public directory listings | 2 | [Distribution tracker](https://github.com/jmmana/sqlguardllm/issues/132) and [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/latest) |
 | Verified integrations | — | [Python MCP SDK stdio smoke test](https://github.com/jmmana/sqlguardllm/issues/148) |
 

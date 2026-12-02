@@ -12,7 +12,9 @@ from urllib.request import Request, urlopen
 REPO = "https://github.com/jmmana/sqlguardllm"
 API = "https://api.github.com/repos/jmmana/sqlguardllm"
 PYPI_STATS = "https://pypistats.org/api/packages/sqlguardllm/recent"
-NUGET = "https://azuresearch-usnc.nuget.org/query?q=SqlGuardLlm&prerelease=true"
+NUGET_QUERY = "/query?q=packageid%3ASqlGuardLlm&prerelease=true"
+NUGET = "https://azuresearch-usnc.nuget.org" + NUGET_QUERY
+NUGET_SECONDARY = "https://azuresearch-ussc.nuget.org" + NUGET_QUERY
 REGISTRY = (
     "https://registry.modelcontextprotocol.io/v0.1/servers/"
     "io.github.jmmana%2Fsqlguardllm/versions/latest"
@@ -81,11 +83,17 @@ def external_contributors():
 
 
 def nuget_downloads():
-    packages = get_json(NUGET)["data"]
-    for package in packages:
-        if package["id"].casefold() == "sqlguardllm":
-            return package["totalDownloads"]
-    raise ValueError("Exact package missing from NuGet search")
+    for source in (NUGET, NUGET_SECONDARY):
+        try:
+            for package in get_json(source)["data"]:
+                if package.get("id", "").casefold() != "sqlguardllm":
+                    continue
+                downloads = package.get("totalDownloads")
+                if type(downloads) is int and downloads >= 0:
+                    return downloads
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue
+    raise ValueError("Exact package download count unavailable from NuGet Search")
 
 
 def official_listing():
@@ -141,7 +149,7 @@ def render(history):
             f"{newest['npm_window']}"
         ),
         "pypi": f"[PyPI Stats]({PYPI_STATS}), reported rolling month",
-        "nuget": f"[NuGet Search]({NUGET}), lifetime downloads of the core package",
+        "nuget": f"[NuGet Search]({NUGET}) with a [regional fallback]({NUGET_SECONDARY}), lifetime downloads of the core package",
         "listings": f"[Distribution tracker]({REPO}/issues/132) and [MCP Registry]({REGISTRY})",
         "integrations": f"[Python MCP SDK stdio smoke test]({REPO}/issues/148)",
     }
