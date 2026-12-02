@@ -266,3 +266,12 @@ def test_tainted_sessions_demo_refuses_the_session_that_read_untrusted_text(
     out = capsys.readouterr().out
     assert "tainted_session: refused" in out
     assert out.count("sk-live-FICTIONAL") == 1  # only the session that never read the ticket
+
+
+def test_shadow_demo_runs_the_active_policy_only(capsys: pytest.CaptureFixture[str]) -> None:
+    report = recipe("shadow_demo").main()
+    out = capsys.readouterr().out
+    assert report["total"] == 6
+    assert report["changes"]["newly_denied"] == 1 and report["changes"]["rewritten"] == 3
+    assert "queries run by the active policy: 4 of 6" in out
+    assert "payroll" not in out and "SELECT" not in out

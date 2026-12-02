@@ -35,6 +35,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 - Controlled writes: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult`, and the codes `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
 - Tainted sessions: `untrusted_columns`, `sensitive_tables`, `on_tainted` and the code `tainted_session`.
+- Shadow mode (`sqlguardllm.shadow`, `ShadowGuard`, `sqlguardllm shadow`, [SHADOW.md](SHADOW.md)).
 - MCP server: the core `query` tool is stable; extra tools and extra result fields are not.
 - The benchmark harness (`sqlguardllm.bench`, `benchmarks/`) and the demo, playground and research code.
 - Wording: `Violation.message`, `Explanation` text and the English/Spanish catalogs. Use `code`, never the text, for logic.

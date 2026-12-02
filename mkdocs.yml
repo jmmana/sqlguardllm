@@ -46,6 +46,9 @@ nav:
   - Audit log:
       - English: AUDIT.md
       - Español: es/AUDIT.md
+  - Shadow mode (experimental):
+      - English: SHADOW.md
+      - Español: es/SHADOW.md
   - Playground: https://jmmana.github.io/sqlguardllm/playground/
   - Hall of fame: HALL_OF_FAME.md
   - Integrations:
