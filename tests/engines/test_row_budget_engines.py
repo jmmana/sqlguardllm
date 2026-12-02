@@ -1,0 +1,65 @@
+"""Verify per-source MCP row accounting against PostgreSQL."""
+
+from __future__ import annotations
+
+import os
+from uuid import uuid4
+
+import anyio
+import pytest
+from mcp import Client
+from mcp.types import TextContent
+
+from sqlguardllm import Policy
+from sqlguardllm.mcp_server import create_server
+from sqlguardllm.session_limits import RowBudgets
+
+sa = pytest.importorskip("sqlalchemy")
+
+
+def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
+    url = os.environ.get("SQLGUARD_PG_URL")
+    if not url:
+        if os.environ.get("SQLGUARD_REQUIRE_ENGINES") == "1":
+            pytest.fail("PostgreSQL: SQLGUARD_PG_URL not set")
+        pytest.skip("PostgreSQL: SQLGUARD_PG_URL not set")
+
+    table = f"sg_budget_{uuid4().hex}"
+    engine = sa.create_engine(url)
+    try:
+        with engine.begin() as conn:
+            conn.exec_driver_sql(f"CREATE TABLE public.{table} (id INTEGER PRIMARY KEY)")
+            conn.exec_driver_sql(f"INSERT INTO public.{table} VALUES (1), (2), (3)")
+
+        session = "first"
+        server = create_server(
+            Policy(dialect="postgres", tables={f"public.{table}"}),
+            engine,
+            row_budgets=RowBudgets({table: 2}, window_seconds=60),
+            session_id=lambda: session,
+        )
+
+        async def verify() -> None:
+            nonlocal session
+            query = {"sql": f"SELECT id FROM public.{table} WHERE id <= 2 ORDER BY id"}
+            with anyio.fail_after(30):
+                async with Client(server) as client:
+                    allowed = await client.call_tool("query", query)
+                    blocked = await client.call_tool("query", query)
+                    session = "second"
+                    clean = await client.call_tool("query", query)
+            assert allowed.structured_content is not None
+            assert allowed.structured_content["rows"] == [[1], [2]]
+            assert blocked.is_error and blocked.structured_content is None
+            assert any(
+                "row_budget_exceeded" in item.text
+                for item in blocked.content
+                if isinstance(item, TextContent)
+            )
+            assert clean.structured_content == allowed.structured_content
+
+        anyio.run(verify)
+    finally:
+        with engine.begin() as conn:
+            conn.exec_driver_sql(f"DROP TABLE IF EXISTS public.{table}")
+        engine.dispose()

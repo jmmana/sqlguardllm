@@ -44,6 +44,7 @@ from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import CheckResult, PolicyError, violation_to_dict
 from sqlguardllm.schema import policy_schema, policy_set_schema, policy_tests_schema
+from sqlguardllm.session_limits import RowBudgets
 
 EXIT_OK = 0
 EXIT_REJECTED = 1
@@ -165,6 +166,11 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         help="path of the change ledger (default ~/.sqlguardllm/ledger.db when writes are "
         "enabled; cannot be combined with --demo)",
+    )
+    mcp.add_argument(
+        "--row-budgets",
+        type=Path,
+        help="JSON file with per-session row budgets and a window in seconds",
     )
     mcp.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     mcp.add_argument(
@@ -542,6 +548,19 @@ def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
     return _run_mcp(create_server, args, policy, url, context, audit=audit, policy_set=policy_set)
 
 
+def _read_row_budgets(path: Path) -> RowBudgets:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.keys() != {"row_budget", "window_seconds"}:
+            raise ValueError("expected row_budget and window_seconds")
+        limits = data["row_budget"]
+        if not isinstance(limits, dict) or not limits:
+            raise ValueError("row_budget must be a nonempty object")
+        return RowBudgets(limits, data["window_seconds"])
+    except (OSError, ValueError) as exc:
+        raise _UsageError(f"invalid row budget file: {exc}") from None
+
+
 def _run_mcp(
     create_server: Callable[..., Any],
     args: argparse.Namespace,
@@ -555,6 +574,8 @@ def _run_mcp(
     extra: dict[str, Any] = {}
     if policy.writes is not None and args.write_db:
         extra = {"write_database": args.write_db, "ledger_path": args.ledger}
+    if args.row_budgets is not None:
+        extra["row_budgets"] = _read_row_budgets(args.row_budgets)
     try:
         if args.http:
             from sqlguardllm.auth import OIDCVerifier  # noqa: PLC0415

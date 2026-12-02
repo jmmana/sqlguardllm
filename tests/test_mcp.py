@@ -775,3 +775,47 @@ def test_row_budget_isolates_mcp_sessions(url: str) -> None:
     session = "first"
     other = {"sql": "SELECT id FROM branches ORDER BY id"}
     assert call(server, "query", other)["row_count"] == 2
+
+
+def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
+    policy_file = tmp_path / "policy.json"
+    policy_file.write_text('{"dialect": "sqlite", "tables": ["customers"]}')
+    config = tmp_path / "row-budgets.json"
+    config.write_text('{"row_budget": {"customers": 2}, "window_seconds": 60}')
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=[
+            "-m",
+            "sqlguardllm",
+            "mcp",
+            "--policy",
+            str(policy_file),
+            "--row-budgets",
+            str(config),
+        ],
+        env={**os.environ, "DATABASE_URL": url},
+    )
+
+    async def verify() -> None:
+        query = {"sql": "SELECT id FROM customers ORDER BY id"}
+        with anyio.fail_after(30):
+            async with Client(params) as client:
+                allowed = await client.call_tool("query", query)
+                rejected = await client.call_tool("query", query)
+        assert allowed.structured_content is not None
+        assert allowed.structured_content["rows"] == [[1], [2]]
+        assert rejected.is_error and "row_budget_exceeded" in text(rejected)
+
+    anyio.run(verify)
+
+
+def test_invalid_row_budget_file_refuses_to_start(
+    policy_file: Path, url: str, tmp_path: Path
+) -> None:
+    config = tmp_path / "row-budgets.json"
+    config.write_text('{"row_budget": {"customers": 0}, "window_seconds": 60}')
+    code, stderr = run_main(
+        "mcp", "--policy", str(policy_file), "--db", url, "--row-budgets", str(config)
+    )
+    assert code == 2
+    assert "invalid row budget file" in stderr
