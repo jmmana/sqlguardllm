@@ -60,11 +60,13 @@ class Violation:
         code: Stable machine-readable reason.
         message: Human-readable explanation, safe to show to a model or a user.
         detail: The offending SQL fragment or name, when there is one.
+        fix: Optional remediation guidance, independent of SQL and caller context.
     """
 
     code: ViolationCode
     message: str
     detail: str = ""
+    fix: str | None = field(default=None, repr=False, compare=False, kw_only=True)
 
 
 @dataclass(frozen=True)
