@@ -161,3 +161,10 @@ Checklist before adding a third-party adapter:
 - Validator: yours runs with `--adapter-cmd` or `--adapter-py`, no change here. A built-in one is a function returning `accepts(sql, dialect) -> bool` in `src/sqlguardllm/bench/adapters.py`, registered in `BUILTIN_ADAPTERS`, after the checklist above.
 - Attack: add it to `tests/corpus/` (see [the attack gallery](ATTACK_GALLERY.md)); it is picked up when its codes are read-only ones. Then run `uv run python benchmarks/guards/build_corpus.py` to regenerate the corpus files.
 - Legitimate query: add it to `benchmarks/guards/legitimate.yaml` and regenerate the corpus the same way.
+
+## Render saved results offline
+
+To turn a previously collected benchmark JSON report into a Markdown table, run
+`python -m sqlguardllm.bench --report-from results.json > report.md`.
+This reads local results and does not start validators or connect to an MCP server or database.
+The counts and errors describe the original run.

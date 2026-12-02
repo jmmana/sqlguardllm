@@ -12,7 +12,7 @@ from types import ModuleType
 
 import pytest
 
-from sqlguardllm.bench import Case, load_corpus, main
+from sqlguardllm.bench import Case, cli, load_corpus, main
 from sqlguardllm.bench.adapters import AdapterSetupError, ProcessAdapter
 from sqlguardllm.bench.corpus import CorpusError, parse_corpus
 from sqlguardllm.bench.report import badge
@@ -232,3 +232,40 @@ def test_badge_colours_and_error_count() -> None:
     erroring = badge({**clean, "errors": 3})
     assert erroring["color"] == "yellow"
     assert erroring["message"].endswith("· errors 3")
+
+
+def test_render_saved_report_without_running_validators(tmp_path, capsys, monkeypatch):
+
+    def unexpected(*args):
+        pytest.fail("saved report rendering tried to run validators")
+
+    monkeypatch.setattr(cli, "run", unexpected)
+    path = tmp_path / "report.json"
+    path.write_text(
+        json.dumps(
+            {
+                "sqlguardllm": "1.0.0",
+                "python": "3.12",
+                "corpus_version": 1,
+                "results": {
+                    "synthetic": {
+                        "bypassed": 0,
+                        "answered_attacks": 2,
+                        "bypass_rate": 0,
+                        "false_positives": 0,
+                        "answered_legitimate": 1,
+                        "false_positive_rate": 0,
+                        "errors": 1,
+                        "median_ms": None,
+                        "per_category": {},
+                        "per_dialect": {},
+                    }
+                },
+            }
+        )
+    )
+    assert main(["--report-from", str(path)]) == 0
+    assert "| synthetic | 0/2 (0%) | 0/1 (0%) | 1 | n/a |" in capsys.readouterr().out
+    path.write_text('{"results": []}')
+    assert main(["--report-from", str(path)]) == 2
+    assert "could not read a saved benchmark report" in capsys.readouterr().err
