@@ -26,6 +26,7 @@ from sqlguardllm import AuditLog, Policy
 from sqlguardllm.cli import main
 from sqlguardllm.mcp_server import _begin_read_only, _jsonable, create_server
 from sqlguardllm.result_delivery import ResultPolicy
+from sqlguardllm.session_limits import RowBudgets
 
 CONTEXT: dict[str, Any] = {"user": {"branches": [1], "token": "ctx-secret-7f3a"}}
 SECRETS = ("ctx-secret-7f3a", "hunter2")
@@ -755,3 +756,22 @@ def test_result_policy_uses_position_and_refuses_unresolved_fields(url: str) -> 
         assert "ana@example.com" not in error
     assert "ana@example.com" not in json.dumps(result)
     assert "ana@example.com" not in json.dumps([event.to_dict() for event in events])
+
+
+def test_row_budget_isolates_mcp_sessions(url: str) -> None:
+    session = "first"
+    server = create_server(
+        make_policy(),
+        url,
+        context=CONTEXT,
+        session_id=lambda: session,
+        row_budgets=RowBudgets({"customers": 2}, window_seconds=60),
+    )
+    query = {"sql": "SELECT id FROM customers ORDER BY id"}
+    assert call(server, "query", query)["row_count"] == 2
+    assert call_error(server, "query", query).startswith("row_budget_exceeded:")
+    session = "second"
+    assert call(server, "query", query)["row_count"] == 2
+    session = "first"
+    other = {"sql": "SELECT id FROM branches ORDER BY id"}
+    assert call(server, "query", other)["row_count"] == 2

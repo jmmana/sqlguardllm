@@ -9,7 +9,7 @@ docs/STABILITY.md); they may change in a minor release.
 
 Needs the optional extra ``pip install "sqlguardllm[mcp]"`` (MCP Python SDK, SQLAlchemy, PyYAML);
 ``import sqlguardllm`` never imports this module. Every query goes through
-:meth:`~sqlguardllm.Guard.enforce` and runs in a transaction that is read-only where the database
+:meth:`~sqlguardllm.Guard.check` and runs in a transaction that is read-only where the database
 supports it, bounded by a timeout, and always rolled back. The context and the database URL never
 appear in tool results, error messages or logs.
 """
@@ -68,9 +68,10 @@ from sqlguardllm.ledger import Ledger
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
-from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.result import PolicyError, Violation, ViolationCode
 from sqlguardllm.result_delivery import DeliveryDenied, ResultPolicy
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
+from sqlguardllm.session_limits import RowBudgets
 from sqlguardllm.write_errors import WriteRefused
 from sqlguardllm.write_runtime import WriteRuntime
 
@@ -345,6 +346,7 @@ class _Tools:
         self.extra_sensitive: frozenset[str] = frozenset()
         self.extra_untrusted: frozenset[str] = frozenset()
         self.result_policy: ResultPolicy | None = None
+        self.row_budgets: RowBudgets | None = None
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
         self.estimator = estimator
@@ -805,10 +807,10 @@ class _Tools:
             if refusal is not None:
                 self._audit_taint_refusal(sql, refusal)
                 raise ToolError(_violation_text([refusal]))
-        try:
-            safe_sql = self.guard.enforce(sql, self._context)
-        except GuardViolation as exc:
-            raise ToolError(_violation_text(exc.violations)) from None
+        decision = self.guard.check(sql, self._context)
+        if not decision.ok or decision.sql is None:
+            raise ToolError(_violation_text(decision.violations))
+        safe_sql = decision.sql
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 
@@ -869,9 +871,19 @@ class _Tools:
                 raise ToolError("result delivery denied") from None
         else:
             protected_rows = [list(row) for row in rows]
+        serialized_rows = [[_jsonable(value) for value in row] for row in protected_rows]
+        if self.row_budgets is not None:
+            key = self._session_id() if self._explicit_resolver else self._session_object(ctx)
+            if not self.row_budgets.consume(key, decision.tables, len(serialized_rows)):
+                message = (
+                    "Se agotó el presupuesto de filas de la sesión o no se pudo verificar."
+                    if self.language == "es"
+                    else "The session row budget was exceeded or could not be verified."
+                )
+                raise ToolError(f"row_budget_exceeded: {message}")
         return {
             "columns": columns,
-            "rows": [[_jsonable(value) for value in row] for row in protected_rows],
+            "rows": serialized_rows,
             "row_count": len(rows),
             "limit_reached": len(rows) >= self.max_rows,
         }
@@ -1236,6 +1248,7 @@ def create_server(
     result_policy: ResultPolicy | Mapping[str, ResultPolicy] | None = None,
     policy_set: PolicySet | None = None,
     default_role: str | None = None,
+    row_budgets: RowBudgets | None = None,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
 
@@ -1281,6 +1294,7 @@ def create_server(
             ``policy`` must be the policy of ``default_role`` (or ``policy_set.base``).
         default_role: With ``auth`` and ``policy_set``: the role of a token without a role claim.
             ``None`` refuses such a caller.
+        row_budgets: Optional process-local budget for MCP query result rows.
 
     Raises:
         PolicyError: If the policy is invalid.
@@ -1356,6 +1370,7 @@ def create_server(
         session_id=session_id,
         single_session=single_session,
     )
+    tools.row_budgets = row_budgets
     tools.result_policy = result_policy if isinstance(result_policy, ResultPolicy) else None
     binder: _CallerBinder | None = None
     try:
@@ -1386,6 +1401,7 @@ def create_server(
                     view._tainted = tools._tainted  # one taint state for every role
                     view._sessions = tools._sessions
                     view._taint_lock = tools._taint_lock
+                view.row_budgets = row_budgets
                 view.result_policy = role_results.get(role_name or "", tools.result_policy)
                 views[role_name] = view
             base = policy_set.base if policy_set is not None else policy

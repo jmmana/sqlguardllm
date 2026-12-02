@@ -309,3 +309,12 @@ Selected Python violations expose an optional `fix` field. MCP `explain_query`
 includes it when available. The hint is a localized constant keyed by violation
 code. It never interpolates SQL fragments, identifiers, policy contents or caller
 context, and leaves the guard decision and the existing rejection message intact.
+
+### MCP row budgets
+
+Operators can pass `RowBudgets({"customers": 2000}, window_seconds=3600)` as
+`row_budgets` to `create_server`. The MCP result boundary atomically charges all
+configured source names for each returned row. A budget uses a fixed window
+starting with the first charged result and stays scoped to the current
+process and trusted session or authenticated subject. The server refuses
+budgeted rows when it cannot identify the session or retain the accounting state.

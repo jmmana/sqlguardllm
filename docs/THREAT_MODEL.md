@@ -82,3 +82,16 @@ Fuzzing is testing, not a proof. A clean run says that these queries, on this da
 - **Plans can differ between two SQL texts.** For the idempotence check, a result cut by a limit or depending on `ROW_NUMBER` ties is compared by row count only.
 - **Engines have bugs too.** DuckDB 2.0.1 ignores the `LIMIT` of a query with a `LEFT JOIN` whose right side its statistics prove empty (`SELECT c.id FROM customers c LEFT JOIN customers t ON t.name = 'a' LIMIT 7` returns every row), so on DuckDB `max_rows` holds only as far as the engine honours `LIMIT`. The guard's SQL is right; the fuzzer counts these results (`engine_ignored_limit`) instead of failing on them, on DuckDB only.
 - **Idempotence is not literal.** Checking the guard's output again applies the row filters again (a nested derived table) and moves comments; and with a hidden column on a row-filtered table the guard rejects its own output, because the filter's `SELECT *` reads the hidden column. That fails closed, so the fuzzing policy keeps hidden columns on unfiltered tables.
+
+### Optional MCP row budgets / Presupuestos de filas opcionales en MCP
+
+An MCP row budget caps delivered rows for configured unqualified source names
+within one process and session. Configure views and tables that can expose the
+same data as separate sources. Budgets reset on process restart and do not
+identify paging patterns, compare aggregates, or coordinate across workers.
+
+El presupuesto limita las filas entregadas para los nombres de origen
+configurados, dentro de un proceso y una sesión. Configura por separado las
+vistas y tablas que puedan exponer los mismos datos. El presupuesto se
+reinicia al reiniciar el proceso. La detección de paginación, la comparación
+entre agregados y la coordinación entre procesos quedan pendientes.
