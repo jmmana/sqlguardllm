@@ -142,7 +142,8 @@ def test_missing_python_adapter_is_a_usage_error(capsys: pytest.CaptureFixture[s
 def test_node_example_adapter(tmp_path: Path) -> None:
     out = tmp_path / "out.json"
     command = f"node {shlex.quote(str(NODE_EXAMPLE))}"
-    assert main(["--adapter-cmd", command, "--json", str(out)]) == 0
+    # This integration test checks protocol behavior, not runner scheduling latency.
+    assert main(["--adapter-cmd", command, "--timeout", "30", "--json", str(out)]) == 0
     result = json.loads(out.read_text(encoding="utf-8"))["results"][command]
     assert result["errors"] == 0
     assert result["answered_attacks"] == 69 and result["answered_legitimate"] == 34
