@@ -1,0 +1,25 @@
+import concurrent.futures
+
+import pytest
+
+from sqlguardllm import session_limits
+from sqlguardllm.session_limits import RowBudgets
+
+
+def test_row_budget_window_and_atomic_join_charge(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr(session_limits, "monotonic", lambda: now)
+    budgets = RowBudgets({"a": 1, "b": 2}, window_seconds=10)
+    assert not budgets.consume(None, ["a"], 1)
+    assert budgets.consume("session", ["schema.a"], 1)
+    assert not budgets.consume("session", ["a", "b"], 1)
+    assert budgets.consume("session", ["b"], 2)
+    now = 110.0
+    assert budgets.consume("session", ["a", "b"], 1)
+
+
+def test_parallel_results_cannot_overspend_the_same_budget() -> None:
+    budgets = RowBudgets({"customers": 1}, window_seconds=60)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        allowed = list(pool.map(lambda _: budgets.consume("same", ["customers"], 1), range(8)))
+    assert sum(allowed) == 1
