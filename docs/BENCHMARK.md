@@ -168,3 +168,19 @@ To turn a previously collected benchmark JSON report into a Markdown table, run
 `python -m sqlguardllm.bench --report-from results.json > report.md`.
 This reads local results and does not start validators or connect to an MCP server or database.
 The counts and errors describe the original run.
+
+
+To review two saved reports in one Markdown file, run
+`python -m sqlguardllm.bench --report-from baseline.json --compare-with candidate.json > comparison.md`.
+Reports must declare the same corpus version. Verify that both runs used the same
+corpus contents and settings before interpreting differences. Use saved reports
+you are authorized to review and keep unpublished third-party findings private.
+
+### Comparar resultados guardados
+
+Para revisar dos informes existentes en Markdown, ejecuta
+`python -m sqlguardllm.bench --report-from base.json --compare-with candidato.json > comparacion.md`.
+El comando solo lee los archivos locales. Comprueba que las dos pruebas usaron
+el mismo corpus y configuración antes de interpretar las diferencias. Usa
+resultados que tengas autorización para revisar y mantén en privado los
+hallazgos de terceros que aún no sean públicos.
