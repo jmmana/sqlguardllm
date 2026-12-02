@@ -39,3 +39,17 @@ def test_corpus_hints_depend_only_on_language_and_violation_code() -> None:
                     assert ("fix" in item) == (expected is not None)
                     checked += expected is not None
         assert checked > 0
+
+
+def test_common_read_only_remediations_are_available_in_both_languages() -> None:
+    for code in (
+        ViolationCode.WRITE_OPERATION,
+        ViolationCode.ROW_LOCK,
+        ViolationCode.DENIED_FUNCTION,
+        ViolationCode.AGGREGATE_REQUIRED,
+    ):
+        english = violation(code, "private-policy-value").fix
+        spanish = violation(code, "private-policy-value", "es").fix
+        assert english and spanish and english != spanish
+        assert "private-policy-value" not in english
+        assert "private-policy-value" not in spanish
