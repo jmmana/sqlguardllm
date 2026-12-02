@@ -1,5 +1,10 @@
+import json
+from pathlib import Path
+
+from sqlguardllm import Guard, Policy
 from sqlguardllm.messages import violation
 from sqlguardllm.result import ViolationCode
+from sqlguardllm.server import result_to_dict
 
 
 def test_fix_text_is_localized_and_independent_of_details() -> None:
@@ -15,3 +20,22 @@ def test_fix_text_is_localized_and_independent_of_details() -> None:
         != violation(ViolationCode.HIDDEN_COLUMN, language="es").fix
     )
     assert violation(ViolationCode.AUDIT_FAILURE).fix is None
+
+
+def test_corpus_hints_depend_only_on_language_and_violation_code() -> None:
+    corpus = json.loads(
+        (Path(__file__).parents[1] / "conformance" / "cases.json").read_text(encoding="utf-8")
+    )
+    for language in ("en", "es"):
+        reference = {code.value: violation(code, language=language).fix for code in ViolationCode}
+        checked = 0
+        for group in corpus["groups"]:
+            guard = Guard(Policy.from_dict(group["policy"]), language=language)
+            for case in group["cases"]:
+                wire = result_to_dict(guard.check(case["sql"], case["context"]))
+                for item in wire["violations"]:
+                    expected = reference[item["code"]]
+                    assert item.get("fix") == expected, (case["id"], item["code"], language)
+                    assert ("fix" in item) == (expected is not None)
+                    checked += expected is not None
+        assert checked > 0
