@@ -58,6 +58,7 @@
     "fields": {
       "code": "ViolationCode",
       "detail": "str",
+      "fix": "str | None",
       "message": "str"
     },
     "methods": {}

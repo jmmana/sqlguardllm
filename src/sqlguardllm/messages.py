@@ -108,7 +108,46 @@ _TEMPLATES: dict[ViolationCode, dict[str, str]] = {
 }
 
 
+# Keep remediation text independent of query fragments, policy contents and caller context.
+_FIXES: dict[ViolationCode, tuple[str, str]] = {
+    ViolationCode.PARSE_ERROR: (
+        "Check the syntax for the configured database dialect.",
+        "Revisa la sintaxis del dialecto de base de datos configurado.",
+    ),
+    ViolationCode.EMPTY_STATEMENT: (
+        "Provide a single read-only SELECT statement.",
+        "Proporciona una sola sentencia SELECT de solo lectura.",
+    ),
+    ViolationCode.MULTIPLE_STATEMENTS: (
+        "Submit a single read-only SELECT statement per request.",
+        "Envía una sola sentencia SELECT de solo lectura por solicitud.",
+    ),
+    ViolationCode.NOT_A_QUERY: (
+        "Use a read-only SELECT if the request only needs to retrieve data.",
+        "Usa un SELECT de solo lectura si la solicitud solo requiere consultar datos.",
+    ),
+    ViolationCode.TABLE_NOT_ALLOWED: (
+        "Use a data source already authorized for this task.",
+        "Usa una fuente de datos que ya esté autorizada para esta tarea.",
+    ),
+    ViolationCode.HIDDEN_COLUMN: (
+        "Use only columns the application has authorized for this task.",
+        "Usa solo las columnas que la aplicación haya autorizado para esta tarea.",
+    ),
+    ViolationCode.TOO_COMPLEX: (
+        "Simplify the read-only query while preserving the requested result.",
+        "Simplifica la consulta de solo lectura sin cambiar el resultado solicitado.",
+    ),
+    ViolationCode.MISSING_REQUIRED_FILTER: (
+        "Use a filter required by the application's documented policy.",
+        "Usa un filtro exigido por la política documentada de la aplicación.",
+    ),
+}
+
+
 def violation(code: ViolationCode, detail: str = "", language: str = "en") -> Violation:
     """Build a :class:`Violation` with its message in ``language``."""
     template = _TEMPLATES[code].get(language, _TEMPLATES[code]["en"])
-    return Violation(code=code, message=template.format(detail=detail), detail=detail)
+    hints = _FIXES.get(code)
+    fix = hints[int(language == "es")] if hints is not None else None
+    return Violation(code=code, message=template.format(detail=detail), detail=detail, fix=fix)

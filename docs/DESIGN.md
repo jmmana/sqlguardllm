@@ -302,3 +302,10 @@ The 2 ms target holds on the laptop. **On GitHub's shared runner, about 2.3 time
 - Python 3.10+.
 - sqlglot is the only runtime dependency, pinned to a tested range (`>=30,<31` at first). Every sqlglot minor bump runs the full adversarial corpus before the range is widened.
 - Semantic versioning from 1.0, see [STABILITY.md](STABILITY.md). Violation codes stay stable within a major version.
+
+### Remediation hints
+
+Selected Python violations expose an optional `fix` field. MCP `explain_query`
+includes it when available. The hint is a localized constant keyed by violation
+code. It never interpolates SQL fragments, identifiers, policy contents or caller
+context, and leaves the guard decision and the existing rejection message intact.
