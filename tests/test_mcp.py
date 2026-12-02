@@ -22,9 +22,10 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 from sqlalchemy import create_engine
 
-from sqlguardllm import Policy
+from sqlguardllm import AuditLog, Policy
 from sqlguardllm.cli import main
 from sqlguardllm.mcp_server import _begin_read_only, _jsonable, create_server
+from sqlguardllm.result_delivery import ResultPolicy
 
 CONTEXT: dict[str, Any] = {"user": {"branches": [1], "token": "ctx-secret-7f3a"}}
 SECRETS = ("ctx-secret-7f3a", "hunter2")
@@ -724,3 +725,31 @@ def test_demo_walkthrough_as_an_auditor(monkeypatch: pytest.MonkeyPatch, demo_ur
     assert call_error(server, "query", {"sql": "SELECT name FROM customers"}).startswith(
         "hidden_column:"
     )
+
+
+def test_result_policy_uses_position_and_refuses_unresolved_fields(url: str) -> None:
+
+    events = []
+    server = create_server(
+        make_policy(hidden_columns=set(), masked_columns={"customers.phone": "partial"}),
+        url,
+        result_policy=ResultPolicy(
+            {"customers.name": "plain", "customers.email": "redact", "customers.phone": "partial"}
+        ),
+        audit=AuditLog(events.append, include_sql="none"),
+    )
+    result = call(
+        server, "query", {"sql": "SELECT name AS v, email AS v, phone FROM customers ORDER BY id"}
+    )
+    assert result["columns"] == ["v", "v", "phone"]
+    assert result["rows"][0] == ["Ana", "***", "55***"]
+    for query in (
+        "SELECT UPPER(email) AS name FROM customers",
+        "SELECT * FROM customers",
+        "SELECT id AS name FROM customers",
+    ):
+        error = call_error(server, "query", {"sql": query})
+        assert error == "result delivery denied" or error.startswith("hidden_column:")
+        assert "ana@example.com" not in error
+    assert "ana@example.com" not in json.dumps(result)
+    assert "ana@example.com" not in json.dumps([event.to_dict() for event in events])
