@@ -69,6 +69,7 @@ from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
+from sqlguardllm.result_delivery import DeliveryDenied, ResultPolicy
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
 from sqlguardllm.write_errors import WriteRefused
 from sqlguardllm.write_runtime import WriteRuntime
@@ -343,6 +344,7 @@ class _Tools:
         # Views resolved at startup: base names (casefolded) that count as sensitive/untrusted.
         self.extra_sensitive: frozenset[str] = frozenset()
         self.extra_untrusted: frozenset[str] = frozenset()
+        self.result_policy: ResultPolicy | None = None
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
         self.estimator = estimator
@@ -547,6 +549,8 @@ class _Tools:
             raise self._unavailable(exc) from None
 
     def _unavailable(self, exc: Exception) -> ToolError:
+        if self.result_policy is not None:
+            return ToolError(self._text("unavailable"))
         detail = exc.orig if isinstance(exc, DBAPIError) else exc
         logger.warning(
             "database error: %s: %s",
@@ -732,6 +736,8 @@ class _Tools:
         except Exception as exc:  # EXPLAIN failed or its output can't be read: don't run blind
             if isinstance(exc, DBAPIError) and exc.connection_invalidated:
                 raise
+            if self.result_policy is not None:
+                raise _CostRefused("result delivery denied") from None
             detail = exc.orig if isinstance(exc, DBAPIError) else exc
             logger.warning(
                 "cost check failed: %s: %s",
@@ -801,6 +807,15 @@ class _Tools:
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 
+        delivery = self.result_policy
+        fields = []
+        if delivery is not None:
+            try:
+                masks = self.guard.explain(sql, self._context).masked_columns
+                fields = delivery.project(sql, self.dialect, masks)
+            except (DeliveryDenied, SqlglotError):
+                raise ToolError("result delivery denied") from None
+
         try:
             conn = self.engine.connect()
         except SQLAlchemyError as exc:
@@ -825,6 +840,8 @@ class _Tools:
         except _CostRefused as refusal:
             raise ToolError(str(refusal)) from None
         except DBAPIError as exc:
+            if delivery is not None:
+                raise ToolError("result delivery denied") from None
             if time.monotonic() - started >= self.timeout:
                 raise ToolError(self._text("timeout", seconds=self.timeout)) from None
             if exc.connection_invalidated:
@@ -832,15 +849,24 @@ class _Tools:
             detail = _first_line(str(exc.orig), self._password) or type(exc.orig).__name__
             raise ToolError(self._text("rejected_by_db", detail=detail)) from None
         except SQLAlchemyError as exc:
+            if delivery is not None:
+                raise ToolError("result delivery denied") from None
             raise self._unavailable(exc) from None
         finally:
             conn.close()
 
         if reading and rows:  # a rejected or empty query read no data
             self._taint(reading, ctx)
+        if delivery is not None:
+            try:
+                protected_rows = delivery.protect(fields, columns, rows)
+            except DeliveryDenied:
+                raise ToolError("result delivery denied") from None
+        else:
+            protected_rows = [list(row) for row in rows]
         return {
             "columns": columns,
-            "rows": [[_jsonable(value) for value in row] for row in rows],
+            "rows": [[_jsonable(value) for value in row] for row in protected_rows],
             "row_count": len(rows),
             "limit_reached": len(rows) >= self.max_rows,
         }
@@ -1202,6 +1228,7 @@ def create_server(
     ledger_path: str | Path | None = None,
     auth: OIDCVerifier | None = None,
     resource_url: str | None = None,
+    result_policy: ResultPolicy | Mapping[str, ResultPolicy] | None = None,
     policy_set: PolicySet | None = None,
     default_role: str | None = None,
 ) -> MCPServer[Any]:
@@ -1277,6 +1304,22 @@ def create_server(
             raise ValueError("a role claim in context_from_claims needs a policy set")
     elif policy_set is not None or resource_url is not None or default_role is not None:
         raise ValueError("policy_set, resource_url and default_role need auth")
+    role_results: Mapping[str, ResultPolicy] = {}
+    if isinstance(result_policy, Mapping):
+        if (
+            policy_set is None
+            or set(result_policy) != set(policy_set.roles)
+            or not all(isinstance(item, ResultPolicy) for item in result_policy.values())
+        ):
+            raise ValueError("result policies must cover every authenticated role")
+        role_results = dict(result_policy)
+    if result_policy is not None:
+        if write_database is not None:
+            raise ValueError("result policies support read-only query delivery")
+        if isinstance(audit, AuditLog) and audit.include_sql != "none":
+            raise ValueError("result protection requires an audit sink with include_sql='none'")
+        if audit is not None and not isinstance(audit, AuditLog):
+            audit = AuditLog(audit, include_sql="none")
     guard = Guard(policy, language=language, audit=audit, role=role)
     owned = isinstance(database, str)
     engine = _create_engine(database) if isinstance(database, str) else database
@@ -1308,6 +1351,7 @@ def create_server(
         session_id=session_id,
         single_session=single_session,
     )
+    tools.result_policy = result_policy if isinstance(result_policy, ResultPolicy) else None
     binder: _CallerBinder | None = None
     try:
         _validate_taint_settings(tools)
@@ -1337,6 +1381,7 @@ def create_server(
                     view._tainted = tools._tainted  # one taint state for every role
                     view._sessions = tools._sessions
                     view._taint_lock = tools._taint_lock
+                view.result_policy = role_results.get(role_name or "", tools.result_policy)
                 views[role_name] = view
             base = policy_set.base if policy_set is not None else policy
             binder = _CallerBinder(views, base.context_from_claims.get("role"), default_role)
