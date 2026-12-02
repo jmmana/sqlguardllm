@@ -14,7 +14,7 @@ from typing import Any
 
 from sqlguardllm import __version__
 from sqlguardllm.guard import Guard
-from sqlguardllm.result import CheckResult
+from sqlguardllm.result import CheckResult, violation_to_dict
 
 MAX_BODY = 1024 * 1024
 _JSON = "application/json; charset=utf-8"
@@ -27,10 +27,7 @@ def result_to_dict(result: CheckResult) -> dict[str, Any]:
         "sql": result.sql,
         "tables": sorted(result.tables),
         "applied_filters": list(result.applied_filters),
-        "violations": [
-            {"code": v.code.value, "message": v.message, "detail": v.detail}
-            for v in result.violations
-        ],
+        "violations": [violation_to_dict(v) for v in result.violations],
     }
 
 

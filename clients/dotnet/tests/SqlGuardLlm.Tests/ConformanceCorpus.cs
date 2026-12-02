@@ -35,6 +35,8 @@ internal static class ConformanceCorpus
             var codes = r.Violations.Select(v => v.Code).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
             var expCodes = exp.GetProperty("codes").EnumerateArray().Select(x => x.GetString()!).ToArray();
             Assert.True(expCodes.SequenceEqual(codes), $"{id}: codes {string.Join(',', codes)}");
+            foreach (var violation in r.Violations.Where(v => v.Code == "empty_statement"))
+                Assert.Equal("Provide a single read-only SELECT statement.", violation.Fix);
         }
     }
 }

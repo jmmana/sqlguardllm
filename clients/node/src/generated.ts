@@ -66,6 +66,8 @@ export type Policy = {
       bind: string;
     }>;
   }>;
+  /** Experimental. Only read by sqlguardllm mcp --auth oidc: context path (user.tenant_id) to claim of the verified access token. The key role names the claim that selects the role of a policy set. A missing claim leaves the value out (missing_context). */
+  context_from_claims?: Record<string, string>;
 };
 
 /** Values for the {context.path} placeholders of the row filters. */
@@ -80,6 +82,7 @@ export type WireViolation = {
   code: string;
   message: string;
   detail: string;
+  fix?: string;
 };
 
 export type WireCheckResult = {
