@@ -4,7 +4,7 @@ import argparse
 import gzip
 import json
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -251,7 +251,7 @@ def main():
         for row in json.loads(args.previous.read_text(encoding="utf-8")):
             history[row["date"]] = row
     if not args.offline:
-        row = collect(datetime.now(UTC))
+        row = collect(datetime.now(timezone.utc))
         history[row["date"]] = row
     snapshots = [history[date] for date in sorted(history)][-365:]
     Path("docs/assets/adoption-history.json").write_text(
