@@ -1,0 +1,7 @@
+# Alerts for repeated policy violations
+
+Use the [runnable example](../examples/webhook_alert.py) with an HTTPS endpoint you administer. Configure `ALERT_URL` and set `ALERT_SECRET` to a random shared secret of at least 32 bytes. From a checkout run `uv run python examples/webhook_alert.py`. Five access denials of the same kind in ten minutes generate one alert. Syntax errors count only if you explicitly select their code, in their own group.
+
+Create one `WebhookAlerts` per process. Bind authenticated backend tenant and agent IDs with `sink()`. Each rule and identity pair has its own sliding window and cooldown. Multiple workers count independently. The bounded in-memory queue and counters reset on restart. Delivery uses up to three attempts with a socket timeout, the same event ID and body, and a timestamp signed for each attempt. `stats()` reports sent, exhausted and dropped alerts. Call `close()` at shutdown to drain the queue.
+
+Verify the signature **before parsing the JSON**. Reject timestamps outside your clock tolerance, for example five minutes. Compute HMAC-SHA256 with the shared secret over the ASCII timestamp, a literal dot and the exact request bytes. Compare `"v1=" + hex_digest` with `X-SQLGuard-Signature` using `hmac.compare_digest`. Read the timestamp from `X-SQLGuard-Timestamp`. Deduplicate accepted event IDs durably before sending notifications and return 2xx for an already processed ID. The v1 body contains the rule, count, window in seconds and an opaque HMAC correlation ID.

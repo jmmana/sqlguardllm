@@ -71,3 +71,7 @@ A failing sink never turns a rejection into an allowance.
 - Events are written when `check()` (and so `enforce()`, `wrap()`, the server's `/v1/check` and the MCP `query` tool) decides. `explain()` and `explain_query` don't record.
 - File sinks open the file in append mode for every event and one thread writes at a time; rotate it with your usual tools.
 - The timing budget of [`benchmarks/`](https://github.com/jmmana/sqlguardllm/tree/main/benchmarks) (median under 2 ms per query) is checked with audit on.
+
+## Repeated denials
+
+An optional [signed webhook sink](WEBHOOK.md) ([Español](es/WEBHOOK.md)) groups repeated denials and delivers alerts asynchronously.
