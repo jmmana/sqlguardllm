@@ -1,18 +1,24 @@
 # Changelog
 
-All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). Violation codes are stable across minor versions.
+All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The 15 core violation codes are stable across minor versions; the 7 write, taint and procedure codes are experimental (docs/STABILITY.md).
+
+Sections used: Added, Changed, Deprecated (an API that still works but will be removed, with the release that removes it), Removed, Fixed, Security, and **Security (stricter)** for a bypass fix that makes the guard reject SQL it used to allow (shipped as a patch release, see docs/STABILITY.md).
+
 
 ## [Unreleased]
 
 ### Added
 
-- `sqlguardllm doctor` (#226, experimental): connects as the agent on PostgreSQL or SQL Server and reports, from catalog and permission metadata only, whether that identity can write: effective privileges including inherited roles, elevated privileges and ownership, the checked scope, and a verdict of confirmed write access, no write access detected, or inconclusive (exit 1, 0, 3). It never attempts a write, uses a read-only session on PostgreSQL, and never prints the connection string or a password. Real-engine tests on PostgreSQL 16 and SQL Server 2022 (`doctor` job). Docs in `docs/DOCTOR.md` (EN/ES).
-- `sqlguardllm doctor` (#226, experimental): connects as the agent on PostgreSQL or SQL Server and reports, from catalog and permission metadata only, whether that identity can write: effective privileges including inherited roles, elevated privileges and ownership, the checked scope, and a verdict of confirmed write access, no write access detected, or inconclusive (exit 1, 0, 3). It never attempts a write, uses a read-only session on PostgreSQL, and never prints the connection string or a password. Real-engine tests on PostgreSQL 16 and SQL Server 2022 (`doctor` job). Docs in `docs/DOCTOR.md` (EN/ES).
-- `Policy.from_database` now maps the SQLAlchemy dialect `postgresql` to `postgres` (it raised "unknown dialect").
-- `sqlguardllm protect` (#216): finds dbhub, Postgres MCP Pro and MCP Toolbox in Claude Desktop, Cursor and VS Code configs, drafts a policy from the database (EN/ES PII column heuristics: hidden or masked, with the reason), lints it and rewrites the entry to run through `sqlguardllm proxy`. Dry run by default; `--apply` keeps a timestamped backup, `--undo` restores it; passwords are masked in all output. Docs in `docs/PROTECT.md` (EN/ES); `examples/proxy/mcp-toolbox.yaml`.
-- `langchain-sqlguardllm` 0.1.0a1 in `clients/langchain` (alpha, not on PyPI): a guarded `sql_query_tool`, `sqlalchemy_executor` and `GuardedSQLDatabase` for LangChain 1.x.
+- **Shadow mode** (#222, [shadow](docs/SHADOW.md), experimental), off by default: `sqlguardllm.shadow.ShadowGuard(active, candidate=...)` returns the active guard's decision untouched and records what a candidate policy would have decided (`would_allow`, `would_rewrite`, `would_deny`, `error`, with violation codes). The report keeps only counters, codes and SQL shape fingerprints: no SQL, literals, context or names. Also `sqlguardllm shadow --policy A --candidate B queries.sql` and `examples/shadow_demo.py`. No stable API changed and nothing was added to `sqlguardllm.__all__`.
+
+## [1.0.0] - 2026-12-01
+
+First stable release: the core API and the 15 core violation codes follow semver (docs/STABILITY.md). Also ships proxy mode, controlled writes, stored procedures and tainted sessions (experimental, outside that contract), the benchmark harness and `sqlguardllm mcp --demo`. Python, npm, NuGet and the MCP manifest advance together.
 
 ### Added
+- `Policy.from_database` now maps the SQLAlchemy dialect `postgresql` to `postgres` (it raised "unknown dialect").
+- `sqlguardllm protect` (#216): finds dbhub, Postgres MCP Pro and MCP Toolbox in Claude Desktop, Cursor and VS Code configs, drafts a policy from the database (EN/ES PII column heuristics: hidden or masked, with the reason), lints it and rewrites the entry to run through `sqlguardllm proxy`. Dry run by default; `--apply` keeps a timestamped backup, `--undo` restores it; passwords are masked in all output. Docs in `docs/PROTECT.md` (EN/ES); `examples/proxy/mcp-toolbox.yaml`.
+- `langchain-sqlguardllm` in `clients/langchain` ships separately from the core. PyPI published [0.1.0a1](https://pypi.org/project/langchain-sqlguardllm/0.1.0a1/) and then [0.1.0a2](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/) on 2026-11-30. The integration provides a guarded `sql_query_tool`, `sqlalchemy_executor` and `GuardedSQLDatabase` for LangChain 1.x.
 - **Controlled writes** (#170, [writes](docs/WRITES.md)), off by default. `Policy.writes` (`WritePolicy`) and `Guard.check_write()` for single-table `INSERT`, `UPDATE` and `DELETE`, with row filters ANDed into the write and the violation codes `write_not_allowed`, `write_column_not_allowed`, `missing_where` and `too_many_rows` (EN/ES); `check()` still rejects every write. `WriteRuntime` (propose as a dry run, approved apply, undo with before-images, drift check) and a signed `Ledger`, tested on SQLite, PostgreSQL 16 and 18, MySQL 8 and SQL Server 2022. MCP tools `propose_write`, `apply_write` and `undo`, registered only when the policy has `writes` and a separate write database is given (`create_server(write_database=, ledger_path=)`, `sqlguardllm mcp --write-db --ledger`); approval is asked through MCP elicitation and fails closed.
 - **Tainted sessions** in the MCP server (#171): `untrusted_columns`, `sensitive_tables` and `on_tainted` (`deny`) in the policy. Reading an untrusted column taints the session and queries on sensitive tables are refused with `tainted_session` (EN/ES); views over sensitive or untrusted data propagate; listed names must exist in the database or the server does not start. By default taint is kept per server-assigned `mcp-session-id` (bounded to 10,000 sessions); a call without one (stdio, in-process, the stateless protocol) has an unknown session and counts as tainted; stdio passes `single_session=True` (the `mcp` command does) and an explicit `session_id` callable still wins. `explain_query` reports `tainted`, `taint_sources` and `reads_untrusted`. A query refused by the taint check is audited once, as a refusal.
 - **Allowlisted stored procedures** (#173, [procedures](docs/PROCEDURES.md)): `procedures` in the policy allows T-SQL `EXEC` and PostgreSQL `CALL` with named, type-checked parameters and context-bound values; dynamic SQL, `sp_executesql`, linked servers, positional arguments and extra clauses are refused (`procedure_not_allowed`, `procedure_param_invalid`).
@@ -205,7 +211,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a8...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a8...v1.0.0
 [0.5.0a8]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a7...v0.5.0a8
 [0.5.0a7]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a6...v0.5.0a7
 [0.5.0a6]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a5...v0.5.0a6
