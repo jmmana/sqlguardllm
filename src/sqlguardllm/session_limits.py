@@ -25,11 +25,18 @@ class RowBudgets:
         self._usage: dict[tuple[str, str], tuple[float, int]] = {}
         self._lock = threading.Lock()
 
+    def _covered_tables(self, tables: Iterable[str]) -> set[str]:
+        return {table.rsplit(".", 1)[-1].casefold() for table in tables} & self._limits.keys()
+
+    def covers(self, tables: Iterable[str]) -> bool:
+        """Return whether a result needs row accounting."""
+        return bool(self._covered_tables(tables))
+
     def consume(self, session: str | None, tables: Iterable[str], rows: int) -> bool:
         """Charge all relevant tables atomically, or refuse without charging any."""
         if rows < 0:
             raise ValueError("delivered row count cannot be negative")
-        matching = {table.rsplit(".", 1)[-1].casefold() for table in tables} & self._limits.keys()
+        matching = self._covered_tables(tables)
         if not matching or rows == 0:
             return True
         if not session:
