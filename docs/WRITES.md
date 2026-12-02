@@ -32,10 +32,6 @@ result = Guard(policy).check_write(
 - `max_rows` bounds the rows an `INSERT` lists (`too_many_rows`). The rows an `UPDATE` or `DELETE` change are only known by running it: the execution layer must roll back when the count exceeds `max_rows`.
 - `approval` is `"required"` by default. `"none"` is the only setting that skips the human check.
 
-## Status
-
-This release has the static layer: `WritePolicy`, `check_write()`, the violation codes and the JSON Schema. Not included yet (tracked in #170): the MCP tools `propose_write`, `apply_write` and `undo` with elicitation, the before-image ledger, the per-engine capture clauses (`OUTPUT deleted.*, inserted.*` on SQL Server with the `OUTPUT ... INTO @t` form for tables with triggers, `RETURNING OLD.*, NEW.*` on PostgreSQL 18, `SELECT ... FOR UPDATE` on earlier PostgreSQL and MySQL 8), engine tests and the undo demo.
-
 ## MCP tools
 
 `create_server(policy, database, write_database=..., ledger_path=...)` and
