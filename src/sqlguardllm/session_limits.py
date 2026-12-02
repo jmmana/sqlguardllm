@@ -6,11 +6,20 @@ import threading
 from collections.abc import Iterable, Mapping
 from time import monotonic
 
+import sqlglot
+from sqlglot import exp
+from sqlglot.errors import SqlglotError
+
 
 class RowBudgets:
     """Track returned rows by session and configured unqualified table name."""
 
-    def __init__(self, limits: Mapping[str, int], window_seconds: int) -> None:
+    def __init__(
+        self, limits: Mapping[str, int], window_seconds: int, *, reject_offset: bool = False
+    ) -> None:
+        if type(reject_offset) is not bool:
+            raise ValueError("reject_offset must be true or false")
+        self._reject_offset = reject_offset
         if type(window_seconds) is not int or window_seconds < 1:
             raise ValueError("row budget window must be a positive number of seconds")
         if any(
@@ -31,6 +40,20 @@ class RowBudgets:
     def covers(self, tables: Iterable[str]) -> bool:
         """Return whether a result needs row accounting."""
         return bool(self._covered_tables(tables))
+
+    def permits_offset(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
+        """When enabled, allow only a literal zero offset on budgeted sources."""
+        if not self._reject_offset or not self.covers(tables):
+            return True
+        try:
+            statement = sqlglot.parse_one(sql, read=dialect)
+        except SqlglotError:
+            return False
+        for offset in statement.find_all(exp.Offset):
+            value = offset.expression
+            if not isinstance(value, exp.Literal) or not value.is_int or value.this != "0":
+                return False
+        return True
 
     def consume(self, session: str | None, tables: Iterable[str], rows: int) -> bool:
         """Charge all relevant tables atomically, or refuse without charging any."""

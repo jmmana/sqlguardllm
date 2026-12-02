@@ -23,3 +23,13 @@ def test_parallel_results_cannot_overspend_the_same_budget() -> None:
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
         allowed = list(pool.map(lambda _: budgets.consume("same", ["customers"], 1), range(8)))
     assert sum(allowed) == 1
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "sqlite"])
+def test_opt_in_offset_restriction_uses_the_parsed_statement(dialect: str) -> None:
+    budgets = RowBudgets({"customers": 2}, window_seconds=60, reject_offset=True)
+    tables = ["customers"]
+    assert budgets.permits_offset("SELECT 'OFFSET 1' FROM customers", dialect, tables)
+    assert budgets.permits_offset("SELECT id FROM customers LIMIT 1 OFFSET 0", dialect, tables)
+    assert not budgets.permits_offset("SELECT id FROM customers LIMIT 1 OFFSET 1", dialect, tables)
+    assert budgets.permits_offset("SELECT id FROM other LIMIT 1 OFFSET 1", dialect, ["other"])

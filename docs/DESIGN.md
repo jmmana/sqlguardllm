@@ -328,3 +328,8 @@ SQL tools that read a budgeted source, it requires `structuredContent.rows`
 containing a list of row arrays or objects. It returns the charged rows and
 rejects formats it cannot count. The accounting window belongs to the stdio
 process. Passthrough tools stay outside row accounting.
+
+Set `"reject_offset": true` in the budget configuration to reject nonzero or
+nonliteral SQL offsets on budgeted sources before execution. It allows an
+initial page with no offset or literal zero. It does not track keyset pagination
+or compare aggregate results.

@@ -556,12 +556,17 @@ def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
 def _read_row_budgets(path: Path) -> RowBudgets:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or data.keys() != {"row_budget", "window_seconds"}:
-            raise ValueError("expected row_budget and window_seconds")
+        required = {"row_budget", "window_seconds"}
+        if not isinstance(data, dict) or not required <= data.keys() <= required | {
+            "reject_offset"
+        }:
+            raise ValueError("expected row_budget and window_seconds, with optional reject_offset")
         limits = data["row_budget"]
         if not isinstance(limits, dict) or not limits:
             raise ValueError("row_budget must be a nonempty object")
-        return RowBudgets(limits, data["window_seconds"])
+        return RowBudgets(
+            limits, data["window_seconds"], reject_offset=data.get("reject_offset", False)
+        )
     except (OSError, ValueError) as exc:
         raise _UsageError(f"invalid row budget file: {exc}") from None
 

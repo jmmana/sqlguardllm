@@ -803,6 +803,15 @@ class _Tools:
         if not decision.ok or decision.sql is None:
             raise ToolError(_violation_text(decision.violations))
         safe_sql = decision.sql
+        if self.row_budgets is not None and not self.row_budgets.permits_offset(
+            sql, self.dialect, decision.tables
+        ):
+            message = (
+                "La paginación con desplazamiento está restringida para esta consulta."
+                if self.language == "es"
+                else "Offset pagination is restricted for this query."
+            )
+            raise ToolError(f"paging_detected: {message}")
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 

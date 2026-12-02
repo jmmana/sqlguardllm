@@ -95,3 +95,12 @@ configurados, dentro de un proceso y una sesión. Configura por separado las
 vistas y tablas que puedan exponer los mismos datos. El presupuesto se
 reinicia al reiniciar el proceso. La detección de paginación, la comparación
 entre agregados y la coordinación entre procesos quedan pendientes.
+
+Set `reject_offset` to block explicit positive or computed offsets for budgeted
+sources in MCP and the proxy. This simple restriction also blocks legitimate
+offset pagination. Keyset pagination is still subject to row budgets only.
+
+Activa `reject_offset` para bloquear desplazamientos positivos o calculados
+en orígenes con presupuesto de filas, tanto en MCP como en el proxy.
+La restricción también afecta a la paginación legítima con desplazamiento.
+La paginación por clave sigue sujeta al presupuesto de filas.
