@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Added
+
+- **Shadow mode** (#222, [shadow](docs/SHADOW.md), experimental), off by default: `sqlguardllm.shadow.ShadowGuard(active, candidate=...)` returns the active guard's decision untouched and records what a candidate policy would have decided (`would_allow`, `would_rewrite`, `would_deny`, `error`, with violation codes). The report keeps only counters, codes and SQL shape fingerprints: no SQL, literals, context or names. Also `sqlguardllm shadow --policy A --candidate B queries.sql` and `examples/shadow_demo.py`. No stable API changed and nothing was added to `sqlguardllm.__all__`.
+
 ## [1.0.0] - 2026-12-01
 
 First stable release: the core API and the 15 core violation codes follow semver (docs/STABILITY.md). Also ships proxy mode, controlled writes, stored procedures and tainted sessions (experimental, outside that contract), the benchmark harness and `sqlguardllm mcp --demo`. Python, npm, NuGet and the MCP manifest advance together.
