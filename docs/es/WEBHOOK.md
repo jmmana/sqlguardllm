@@ -1,6 +1,6 @@
 # Alertas por infracciones repetidas
 
-Configura `ALERT_URL` con un endpoint HTTPS que administres y `ALERT_SECRET` con un secreto aleatorio compartido de al menos 32 bytes. Ejecuta el [ejemplo](../../examples/webhook_alert.py) con `uv run python examples/webhook_alert.py`. Cinco denegaciones de acceso por la misma regla en diez minutos generan una alerta. Los errores de sintaxis se cuentan en un grupo propio solo si configuras su código.
+Configura `ALERT_URL` con un endpoint HTTPS que administres y `ALERT_SECRET` con un secreto aleatorio compartido de al menos 32 bytes. Ejecuta el [ejemplo](https://github.com/jmmana/sqlguardllm/blob/main/examples/webhook_alert.py) con `uv run python examples/webhook_alert.py`. Cinco denegaciones de acceso por la misma regla en diez minutos generan una alerta. Los errores de sintaxis se cuentan en un grupo propio solo si configuras su código.
 
 Crea un `WebhookAlerts` por proceso. Vincula los identificadores autenticados del inquilino y del agente mediante `sink()`. Cada combinación de regla e identidad tiene una ventana móvil y un periodo de silencio. Los procesos cuentan por separado. La cola acotada y los contadores viven en memoria y se reinician con el proceso. Hay hasta tres intentos con tiempo límite de socket, el mismo identificador y cuerpo y una firma por intento. Consulta los envíos, fallos y descartes con `stats()`. Llama a `close()` al apagar el servicio para vaciar la cola.
 
