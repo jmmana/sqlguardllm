@@ -63,6 +63,9 @@ nav:
       - Protect it in one command:
           - English: PROTECT.md
           - Español: es/PROTECT.md
+      - Check what the agent can write (experimental):
+          - English: DOCTOR.md
+          - Español: es/DOCTOR.md
       - HTTP server and clients: SERVER.md
       - Engine stdio protocol: PROTOCOL.md
 hooks:
