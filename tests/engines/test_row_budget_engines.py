@@ -35,7 +35,7 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
         server = create_server(
             Policy(dialect="postgres", tables={f"public.{table}"}),
             engine,
-            row_budgets=RowBudgets({table: 2}, window_seconds=60),
+            row_budgets=RowBudgets({table: 2}, window_seconds=60, reject_offset=True),
             session_id=lambda: session,
         )
 
@@ -44,10 +44,17 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             query = {"sql": f"SELECT id FROM public.{table} WHERE id <= 2 ORDER BY id"}
             with anyio.fail_after(30):
                 async with Client(server) as client:
+                    page = await client.call_tool("query", {"sql": query["sql"] + " OFFSET 1"})
                     allowed = await client.call_tool("query", query)
                     blocked = await client.call_tool("query", query)
                     session = "second"
                     clean = await client.call_tool("query", query)
+            assert page.is_error
+            assert any(
+                "paging_detected" in item.text
+                for item in page.content
+                if isinstance(item, TextContent)
+            )
             assert allowed.structured_content is not None
             assert allowed.structured_content["rows"] == [[1], [2]]
             assert blocked.is_error and blocked.structured_content is None

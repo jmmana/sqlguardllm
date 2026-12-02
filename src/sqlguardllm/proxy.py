@@ -516,10 +516,14 @@ class Proxy:
             return reply(_tool_error("guard_error: the query could not be checked"))
         if not result.ok or result.sql is None:
             return reply(_tool_error(_violation_text(result.violations)))
+        budgets = self._row_budgets
+        if budgets is not None and not budgets.permits_offset(
+            sql, self.guard.policy.dialect, result.tables
+        ):
+            return reply(_tool_error("paging_detected: offset pagination is restricted"))
         # The upstream only ever sees the rewritten SQL, never the model's original.
         forwarded = {**params, "arguments": {**arguments, sql_arg: result.sql}}
         upstream = self._upstream.request("tools/call", forwarded)
-        budgets = self._row_budgets
         if budgets is None or not budgets.covers(result.tables):
             return {**upstream, "id": request_id}
         outcome = upstream.get("result")

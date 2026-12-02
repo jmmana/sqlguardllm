@@ -781,7 +781,9 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
     policy_file = tmp_path / "policy.json"
     policy_file.write_text('{"dialect": "sqlite", "tables": ["customers"]}')
     config = tmp_path / "row-budgets.json"
-    config.write_text('{"row_budget": {"customers": 2}, "window_seconds": 60}')
+    config.write_text(
+        '{"row_budget": {"customers": 2}, "window_seconds": 60, "reject_offset": true}'
+    )
     params = StdioServerParameters(
         command=sys.executable,
         args=[
@@ -800,8 +802,12 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
         query = {"sql": "SELECT id FROM customers ORDER BY id"}
         with anyio.fail_after(30):
             async with Client(params) as client:
+                page = await client.call_tool(
+                    "query", {"sql": "SELECT id FROM customers ORDER BY id LIMIT 1 OFFSET 1"}
+                )
                 allowed = await client.call_tool("query", query)
                 rejected = await client.call_tool("query", query)
+        assert page.is_error and "paging_detected" in text(page)
         assert allowed.structured_content is not None
         assert allowed.structured_content["rows"] == [[1], [2]]
         assert rejected.is_error and "row_budget_exceeded" in text(rejected)

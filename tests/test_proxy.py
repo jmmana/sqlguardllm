@@ -451,3 +451,16 @@ def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
     assert text_of(call(proxy, "execute_sql", statement)).startswith("row_budget_exceeded:")
     plain = call(proxy, "execute_sql", {"sql": "SELECT id FROM customers"})
     assert text_of(plain) == "extra upstream data"
+
+
+def test_proxy_refuses_offset_before_forwarding_a_budgeted_query() -> None:
+    upstream = FakeUpstream()
+    proxy = Proxy(
+        Guard(Policy(dialect="postgres", tables={"invoices"})),
+        MAP,
+        upstream,
+        row_budgets=RowBudgets({"invoices": 2}, window_seconds=60, reject_offset=True),
+    )
+    result = call(proxy, "execute_sql", {"sql": "SELECT id FROM invoices LIMIT 1 OFFSET 1"})
+    assert text_of(result).startswith("paging_detected:")
+    assert upstream.tool_calls() == []
