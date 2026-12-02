@@ -390,7 +390,9 @@ def test_explain_query_reports_violations_without_failing(server: MCPServer[Any]
     data = call(server, "explain_query", {"sql": "SELECT email FROM customers"})
     assert data["ok"] is False
     assert data["tables"] == ["customers"]
-    assert data["violations"][0]["message"] == "customers.email is a hidden column"
+    item = data["violations"][0]
+    assert item["message"] == "customers.email is a hidden column"
+    assert item["fix"] == "Use only columns the application has authorized for this task."
 
 
 # Secrets never leak ------------------------------------------------------------------------------

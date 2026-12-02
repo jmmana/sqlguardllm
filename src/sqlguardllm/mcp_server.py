@@ -718,7 +718,12 @@ class _Tools:
             },
             "limit": explanation.limit,
             "violations": [
-                {"code": item.code.value, "message": item.message, "detail": item.detail}
+                {
+                    "code": item.code.value,
+                    "message": item.message,
+                    "detail": item.detail,
+                    **({"fix": item.fix} if item.fix is not None else {}),
+                }
                 for item in violations
             ],
         }
