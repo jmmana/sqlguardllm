@@ -60,6 +60,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--repeats", type=int, default=5, help="timing repeats for in-process validators"
     )
+    parser.add_argument(
+        "--report-from",
+        type=Path,
+        metavar="JSON",
+        help="render saved benchmark results without loading or running validators",
+    )
     parser.add_argument("--json", type=Path, help="also write the full report as JSON")
     parser.add_argument(
         "--badge", type=Path, help="write a shields.io endpoint badge (needs a single adapter)"
@@ -103,6 +109,26 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.report_from:
+        if (
+            args.adapter_cmd
+            or args.adapter_py
+            or args.builtin
+            or args.corpus
+            or args.badge
+            or args.json
+        ):
+            parser.error("--report-from only renders saved results to stdout")
+        try:
+            report = json.loads(args.report_from.read_text(encoding="utf-8"))
+            if not isinstance(report, dict) or not report.get("results"):
+                raise ValueError("missing results")
+            rendered = table(report)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            print("error: could not read a saved benchmark report", file=sys.stderr)
+            return 2
+        print(rendered)
+        return 0
     if args.timeout <= 0 or args.repeats < 0:
         parser.error("--timeout must be positive and --repeats not negative")
     try:
