@@ -117,6 +117,13 @@ def _parser() -> argparse.ArgumentParser:
         "the tools list_tables, describe_table, explain_query and query. Connect with a "
         "read-only database user.",
     )
+    mcp.add_argument("--http", action="store_true", help="serve authenticated streamable HTTP")
+    mcp.add_argument("--auth", choices=["oidc"], help="authentication for HTTP")
+    mcp.add_argument("--issuer", help="trusted issuer URL")
+    mcp.add_argument("--audience", help="expected access-token audience")
+    mcp.add_argument("--resource-url", help="public URL of this MCP endpoint")
+    mcp.add_argument("--port", type=int, help="loopback HTTP port (default 8000)")
+    mcp.add_argument("--policy-set", action="store_true", help="select roles from verified claims")
     mcp.add_argument(
         "--demo",
         action="store_true",
@@ -471,6 +478,25 @@ def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
             'the MCP server needs the optional extra: pip install "sqlguardllm[mcp]" '
             f"(missing module {missing})"
         ) from exc
+    if args.http:
+        if not (args.auth and args.issuer and args.audience and args.resource_url and args.policy):
+            raise _UsageError(
+                "--http needs --auth oidc, --issuer, --audience, --resource-url and --policy"
+            )
+        if args.demo or any(
+            x is not None for x in (args.context, args.role, args.write_db, args.ledger)
+        ):
+            raise _UsageError("--http cannot use --demo, --context, --role, --write-db or --ledger")
+        if args.port is not None and not 1 <= args.port <= 65535:
+            raise _UsageError("--port must be between 1 and 65535")
+    elif (
+        any(
+            x is not None
+            for x in (args.auth, args.issuer, args.audience, args.resource_url, args.port)
+        )
+        or args.policy_set
+    ):
+        raise _UsageError("OIDC options require --http")
     if args.demo:
         conflicts = [
             flag
@@ -500,13 +526,23 @@ def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
                 build_demo_database(directory),
                 dict(DEMO_CONTEXT),
             )
-    policy = _load_role(args.policy, args.role) if args.role else _load_policy(args.policy, None)
+    policy_set = None
+    if args.policy_set:
+        try:
+            policy_set = PolicySet.from_file(args.policy)
+        except (OSError, ValueError, PolicyError) as exc:
+            raise _UsageError(f"invalid policy set: {exc}") from None
+        policy = policy_set.base
+    else:
+        policy = (
+            _load_role(args.policy, args.role) if args.role else _load_policy(args.policy, None)
+        )
     context = _read_context(args.context)
     audit = _audit_log(args)
     url = args.db or os.environ.get("DATABASE_URL")
     if not url:
         raise _UsageError("no database: pass --db URL or set DATABASE_URL")
-    return _run_mcp(create_server, args, policy, url, context, audit=audit)
+    return _run_mcp(create_server, args, policy, url, context, audit=audit, policy_set=policy_set)
 
 
 def _run_mcp(
@@ -517,11 +553,20 @@ def _run_mcp(
     context: dict[str, Any] | None,
     *,
     audit: AuditLog | None = None,
+    policy_set: PolicySet | None = None,
 ) -> int:
     extra: dict[str, Any] = {}
     if policy.writes is not None and args.write_db:
         extra = {"write_database": args.write_db, "ledger_path": args.ledger}
     try:
+        if args.http:
+            from sqlguardllm.auth import OIDCVerifier  # noqa: PLC0415
+
+            extra.update(
+                auth=OIDCVerifier(args.issuer, args.audience),
+                resource_url=args.resource_url,
+                policy_set=policy_set,
+            )
         server = create_server(
             policy,
             url,
@@ -533,14 +578,23 @@ def _run_mcp(
             audit=audit if audit is not None else _audit_log(args),
             role=args.role,
             demo=args.demo,
-            single_session=True,
+            single_session=not args.http,
             **extra,
         )
+    except ImportError as exc:
+        raise _UsageError('HTTP authentication needs pip install "sqlguardllm[mcp,oidc]"') from exc
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
     except ValueError as exc:  # never includes the URL, which may hold a password
         raise _UsageError(str(exc)) from None
-    server.run("stdio")
+    if args.http:
+        import uvicorn  # noqa: PLC0415
+
+        uvicorn.run(
+            server.streamable_http_app(), host="127.0.0.1", port=args.port or 8000, access_log=False
+        )
+    else:
+        server.run("stdio")
     return EXIT_OK
 
 

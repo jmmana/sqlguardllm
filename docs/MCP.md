@@ -15,6 +15,8 @@ To enable [experimental controlled writes](WRITES.md), configure `writes` in the
 
 A rejected query comes back as a tool error with one `code: message` line per violation, such as `hidden_column: customers.email is a hidden column`, so the model can repair it.
 
+For verified per-user identity over HTTP, see [the multi-tenant OIDC setup](MCP_OIDC.md) ([Español](es/MCP_OIDC.md)).
+
 ## 1. Install
 
 You need [uv](https://docs.astral.sh/uv/) (`uvx`) or [pipx](https://pipx.pypa.io/). Nothing else: the client starts the server with one of these, in its own environment.

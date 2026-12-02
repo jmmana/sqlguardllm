@@ -17,6 +17,9 @@ appear in tool results, error messages or logs.
 from __future__ import annotations
 
 import base64
+import copy
+import functools
+import inspect as pyinspect
 import json
 import logging
 import math
@@ -31,7 +34,11 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Any
 
+import anyio.to_thread
 import sqlglot
+from mcp.server.auth.middleware.auth_context import get_access_token
+from mcp.server.auth.provider import AccessToken
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
@@ -52,13 +59,15 @@ from sqlguardllm import __version__
 from sqlguardllm._compiled import Compiled
 from sqlguardllm._cost import CostEstimate, explain_statement, parse_plan_cost
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
-from sqlguardllm.audit import AuditEvent, AuditLog
+from sqlguardllm.audit import AuditEvent, AuditLog, audit_subject
+from sqlguardllm.auth import AuthError, OIDCVerifier, claims_to_context
 from sqlguardllm.demo import DEMO_NOTICE
 from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
 from sqlguardllm.ledger import Ledger
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
+from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import GuardViolation, PolicyError, Violation, ViolationCode
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
 from sqlguardllm.write_errors import WriteRefused
@@ -1068,6 +1077,95 @@ def _validate_taint_settings(tools: _Tools) -> None:
     tools.extra_untrusted = frozenset(extra_untrusted)
 
 
+class _OIDCTokenVerifier:
+    """Adapts :class:`OIDCVerifier` to the MCP SDK. The token itself is never kept or logged."""
+
+    def __init__(self, verifier: OIDCVerifier) -> None:
+        self._verifier = verifier
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        try:
+            identity = await anyio.to_thread.run_sync(self._verifier.verify, token)
+        except AuthError as exc:  # the reason never includes the token
+            logger.info("access token rejected: %s", exc)
+            return None
+        claims = dict(identity.claims)
+        scope = claims.get("scope", claims.get("scp"))
+        scopes: list[str] = []
+        if isinstance(scope, str):
+            scopes = scope.split()
+        elif isinstance(scope, list):
+            scopes = [item for item in scope if isinstance(item, str)]
+        client = claims.get("azp") or claims.get("client_id") or identity.subject
+        return AccessToken(
+            token="",
+            client_id=str(client),
+            scopes=scopes,
+            expires_at=identity.expires_at,
+            resource=self._verifier.audience,
+            subject=identity.subject,
+            claims=claims,
+        )
+
+
+class _CallerBinder:
+    """Gives each call the role and context of the verified token that made it.
+
+    The context comes only from the claims of the token the HTTP layer verified for this
+    request. Tool arguments and model output never reach it. Without a verified token the call
+    is refused.
+    """
+
+    def __init__(
+        self, views: Mapping[str | None, _Tools], role_claim: str | None, default_role: str | None
+    ) -> None:
+        self._views = views
+        self._role_claim = role_claim
+        self._default_role = default_role
+
+    def bind(self) -> tuple[_Tools, str]:
+        token = get_access_token()
+        claims = token.claims if token is not None else None
+        if token is None or not isinstance(claims, Mapping) or not token.subject:
+            raise ToolError("authentication required")
+        role = self._default_role
+        if self._role_claim is not None:
+            _, from_claim = claims_to_context({"role": self._role_claim}, claims)
+            role = from_claim if from_claim is not None else role
+        view = self._views.get(role)
+        if view is None:  # a missing role claim, or a role this server doesn't have
+            raise ToolError("no access: your account has no role on this server")
+        context, _ = claims_to_context(view.guard.policy.context_from_claims, claims)
+        key = f"{claims.get('iss')}|{token.subject}"
+        bound = copy.copy(view)  # shares the engine and the taint state, not the context
+        bound._context = context
+        bound._explicit_resolver = True
+        bound._session_id = lambda: key
+        return bound, token.subject
+
+
+def _authenticated(binder: _CallerBinder, method: Any) -> Any:
+    """``method`` of the base tools, run on the tools bound to the caller of this request."""
+    name = method.__name__
+    if pyinspect.iscoroutinefunction(method):
+
+        @functools.wraps(method)
+        async def acall(*args: Any, **kwargs: Any) -> Any:
+            bound, subject = binder.bind()
+            with audit_subject(subject):
+                return await getattr(bound, name)(*args, **kwargs)
+
+        return acall
+
+    @functools.wraps(method)
+    def call(*args: Any, **kwargs: Any) -> Any:
+        bound, subject = binder.bind()
+        with audit_subject(subject):
+            return getattr(bound, name)(*args, **kwargs)
+
+    return call
+
+
 def _create_engine(url: str) -> Engine:
     """An engine for ``url``. Error messages never include the URL, which may hold a password."""
     try:
@@ -1102,6 +1200,10 @@ def create_server(
     single_session: bool = False,
     write_database: str | Engine | None = None,
     ledger_path: str | Path | None = None,
+    auth: OIDCVerifier | None = None,
+    resource_url: str | None = None,
+    policy_set: PolicySet | None = None,
+    default_role: str | None = None,
 ) -> MCPServer[Any]:
     """Build the MCP server: four read-only tools over ``database``, guarded by ``policy``.
 
@@ -1134,6 +1236,19 @@ def create_server(
         single_session: The server is a single-session process (stdio). Only then, and only when
             no ``session_id`` is given, is every call one session (``"stdio"``). By default the
             session is unknown and counts as tainted (fail closed).
+        auth: Experimental. An :class:`~sqlguardllm.auth.OIDCVerifier`: the server then needs a
+            valid access token on every HTTP request (401 otherwise, with the protected
+            resource metadata of RFC 9728 at ``/.well-known/oauth-protected-resource``), and the
+            guard context and role of each call come only from that token's claims, through
+            ``Policy.context_from_claims``. Taint and audit are keyed by the token subject.
+            ``context`` must not be given. Write tools are not available with ``auth``.
+        resource_url: With ``auth``: the public URL of this MCP endpoint, published as the
+            ``resource`` of the protected resource metadata (for example
+            ``https://mcp.example.com/mcp``).
+        policy_set: With ``auth``: a policy set whose roles a token's role claim selects. Then
+            ``policy`` must be the policy of ``default_role`` (or ``policy_set.base``).
+        default_role: With ``auth`` and ``policy_set``: the role of a token without a role claim.
+            ``None`` refuses such a caller.
 
     Raises:
         PolicyError: If the policy is invalid.
@@ -1151,6 +1266,17 @@ def create_server(
             raise ValueError(f"{label} must be a number")
         if not math.isfinite(limit) or limit <= 0:
             raise ValueError(f"{label} must be a positive number")
+    if auth is not None:
+        if context is not None:
+            raise ValueError("context can't be combined with auth: it comes from the token")
+        if write_database is not None:
+            raise ValueError("write tools are not available with per-user identity yet")
+        if not resource_url:
+            raise ValueError("auth needs resource_url, the public URL of the MCP endpoint")
+        if policy_set is None and "role" in policy.context_from_claims:
+            raise ValueError("a role claim in context_from_claims needs a policy set")
+    elif policy_set is not None or resource_url is not None or default_role is not None:
+        raise ValueError("policy_set, resource_url and default_role need auth")
     guard = Guard(policy, language=language, audit=audit, role=role)
     owned = isinstance(database, str)
     engine = _create_engine(database) if isinstance(database, str) else database
@@ -1182,8 +1308,38 @@ def create_server(
         session_id=session_id,
         single_session=single_session,
     )
+    binder: _CallerBinder | None = None
     try:
         _validate_taint_settings(tools)
+        if auth is not None:
+            views: dict[str | None, _Tools] = {}
+            names: list[str | None] = list(policy_set.roles) if policy_set is not None else [None]
+            for role_name in names:
+                view = tools
+                if policy_set is not None:
+                    assert role_name is not None
+                    view = _Tools(
+                        Guard(
+                            policy_set.for_role(role_name),
+                            language=language,
+                            audit=audit,
+                            role=role_name,
+                        ),
+                        engine,
+                        None,
+                        language,
+                        float(timeout),
+                        max_cost=None if max_cost is None else float(max_cost),
+                        max_plan_rows=None if max_plan_rows is None else float(max_plan_rows),
+                        estimator=estimator,
+                    )
+                    _validate_taint_settings(view)
+                    view._tainted = tools._tainted  # one taint state for every role
+                    view._sessions = tools._sessions
+                    view._taint_lock = tools._taint_lock
+                views[role_name] = view
+            base = policy_set.base if policy_set is not None else policy
+            binder = _CallerBinder(views, base.context_from_claims.get("role"), default_role)
     except ValueError:
         if owned:
             engine.dispose()
@@ -1251,11 +1407,26 @@ def create_server(
         + (_WRITE_INSTRUCTIONS if write_tools is not None else "")
         + (f"\n{DEMO_NOTICE}" if demo else ""),
         lifespan=lifespan,
+        **(
+            {
+                "token_verifier": _OIDCTokenVerifier(auth),
+                "auth": AuthSettings(
+                    issuer_url=auth.issuer,  # type: ignore[arg-type]
+                    resource_server_url=resource_url,  # type: ignore[arg-type]
+                    validate_token_resource=False,  # the verifier checks the audience itself
+                ),
+            }
+            if auth is not None
+            else {}
+        ),
     )
+
+    def scoped(method: Any) -> Any:
+        return method if binder is None else _authenticated(binder, method)
 
     note = f" {DEMO_NOTICE}" if demo else ""
     server.add_tool(
-        tools.list_tables,
+        scoped(tools.list_tables),
         name="list_tables",
         title="List tables",
         description=(
@@ -1268,7 +1439,7 @@ def create_server(
         annotations=_READ_ONLY,
     )
     server.add_tool(
-        tools.describe_table,
+        scoped(tools.describe_table),
         name="describe_table",
         title="Describe a table",
         description=(
@@ -1279,7 +1450,7 @@ def create_server(
         annotations=_READ_ONLY,
     )
     server.add_tool(
-        tools.explain_query,
+        scoped(tools.explain_query),
         name="explain_query",
         title="Explain a query",
         description=(
@@ -1291,7 +1462,7 @@ def create_server(
         annotations=_READ_ONLY,
     )
     server.add_tool(
-        tools.query,
+        scoped(tools.query),
         name="query",
         title="Run a read-only query",
         description=(
