@@ -322,3 +322,9 @@ budgeted rows when it cannot identify the session or retain the accounting state
 
 MCP operators can also use `sqlguardllm mcp --row-budgets budgets.json`.
 The file contains `{"row_budget": {"customers": 2000}, "window_seconds": 3600}`.
+
+The stdio proxy accepts the same `--row-budgets budgets.json` file. For mapped
+SQL tools that read a budgeted source, it requires `structuredContent.rows`
+containing a list of row arrays or objects. It returns the charged rows and
+rejects formats it cannot count. The accounting window belongs to the stdio
+process. Passthrough tools stay outside row accounting.

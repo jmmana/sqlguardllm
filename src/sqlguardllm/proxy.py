@@ -38,6 +38,7 @@ from typing import Any, Protocol, TextIO
 from sqlguardllm.guard import Guard
 from sqlguardllm.policy import read_mapping
 from sqlguardllm.result import PolicyError, Violation
+from sqlguardllm.session_limits import RowBudgets
 
 __all__ = [
     "Proxy",
@@ -324,6 +325,7 @@ class Proxy:
         log: Callable[[str], None] | None = None,
         *,
         strict: bool = False,
+        row_budgets: RowBudgets | None = None,
     ) -> None:
         if guard.policy.sensitive_tables or guard.policy.untrusted_columns:
             raise ProxyConfigError(
@@ -341,6 +343,7 @@ class Proxy:
         self._context = context  # set by the operator at startup, never by a tool argument
         self._log = log or (lambda message: print(message, file=sys.stderr))
         self._strict = strict or config.strict
+        self._row_budgets = row_budgets
         self._reported = False
         self._verified = False
         self._warned: set[str] = set()
@@ -414,7 +417,15 @@ class Proxy:
         self._check_passthrough(present)
         # Authorized by the static map, never by what the upstream says it offers.
         allowed = self.config.allowed
-        shown = [tool for name, tool in present.items() if name in allowed]
+        shown = []
+        for name, tool in present.items():
+            if name not in allowed:
+                continue
+            if self._row_budgets is not None and name in self.config.sql_tools:
+                # Protected replies carry a smaller payload than the upstream may advertise.
+                shown.append({key: value for key, value in tool.items() if key != "outputSchema"})
+            else:
+                shown.append(tool)
         self._report(upstream_tools, present)
         return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": shown}}
 
@@ -507,7 +518,28 @@ class Proxy:
             return reply(_tool_error(_violation_text(result.violations)))
         # The upstream only ever sees the rewritten SQL, never the model's original.
         forwarded = {**params, "arguments": {**arguments, sql_arg: result.sql}}
-        return {**self._upstream.request("tools/call", forwarded), "id": request_id}
+        upstream = self._upstream.request("tools/call", forwarded)
+        budgets = self._row_budgets
+        if budgets is None or not budgets.covers(result.tables):
+            return {**upstream, "id": request_id}
+        outcome = upstream.get("result")
+        if not isinstance(outcome, dict) or outcome.get("isError"):
+            return reply(_tool_error("upstream_error: the protected query did not return rows"))
+        data = outcome.get("structuredContent")
+        rows = data.get("rows") if isinstance(data, dict) else None
+        if not isinstance(rows, list) or not all(isinstance(row, (list, dict)) for row in rows):
+            return reply(_tool_error("row_budget_unavailable: upstream rows could not be counted"))
+        if not budgets.consume("stdio", result.tables, len(rows)):
+            return reply(_tool_error("row_budget_exceeded: the session row budget was exceeded"))
+        # Return only the charged row payload. An upstream text block or extra field may contain
+        # additional data outside the supported row format.
+        payload = {"rows": rows}
+        return reply(
+            {
+                "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+                "structuredContent": payload,
+            }
+        )
 
     # Transport -------------------------------------------------------------------------------
 
