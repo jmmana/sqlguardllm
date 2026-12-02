@@ -22,6 +22,8 @@ from .corpus import CorpusError, load_corpus
 from .report import badge, table
 from .runner import evaluate
 
+REPORT_SCHEMA_VERSION = 1
+
 DESCRIPTION = "Measure SQL validators for LLM agents against the sqlguardllm benchmark corpus."
 EPILOG = (
     "Without adapter options the built-in validators run. --adapter-cmd runs a command you "
@@ -104,6 +106,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         for adapter in adapters:
             adapter.close()
     return {
+        "schema_version": REPORT_SCHEMA_VERSION,
         "sqlguardllm": version("sqlguardllm"),
         "python": platform.python_version(),
         "platform": platform.platform(),
@@ -116,6 +119,9 @@ def _read_saved_report(path: Path) -> dict[str, Any]:
     report = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(report, dict) or not report.get("results"):
         raise ValueError("missing results")
+    schema_version = report.get("schema_version", REPORT_SCHEMA_VERSION)
+    if type(schema_version) is not int or schema_version != REPORT_SCHEMA_VERSION:
+        raise ValueError("unsupported report schema")
     return report
 
 

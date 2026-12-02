@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from types import ModuleType
 
+import jsonschema
 import pytest
 
 from sqlguardllm.bench import Case, cli, load_corpus, main
@@ -281,6 +282,20 @@ def test_render_saved_report_without_running_validators(tmp_path, capsys, monkey
     assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 2
     assert "different corpus versions" in capsys.readouterr().err
 
+    candidate.write_text(json.dumps({**sample, "schema_version": 2}))
+    assert main(["--report-from", str(candidate)]) == 2
+    assert "could not read a saved benchmark report" in capsys.readouterr().err
+
     path.write_text('{"results": []}')
     assert main(["--report-from", str(path)]) == 2
     assert "could not read a saved benchmark report" in capsys.readouterr().err
+
+
+def test_generated_json_matches_the_report_schema(tmp_path: Path) -> None:
+    out = tmp_path / "report.json"
+    assert main(["--builtin", "sqlguardllm", "--repeats", "0", "--json", str(out)]) == 0
+    schema = json.loads(
+        (ROOT / "schema" / "benchmark-report-v1.schema.json").read_text(encoding="utf-8")
+    )
+    report = json.loads(out.read_text(encoding="utf-8"))
+    jsonschema.validate(report, schema)
