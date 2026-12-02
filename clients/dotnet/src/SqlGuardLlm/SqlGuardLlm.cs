@@ -10,7 +10,10 @@ namespace SqlGuardLlm;
 public sealed record Violation(
     [property: JsonPropertyName("code")] string Code,
     [property: JsonPropertyName("message")] string Message,
-    [property: JsonPropertyName("detail")] string Detail = "");
+    [property: JsonPropertyName("detail")] string Detail = "")
+{
+    [JsonPropertyName("fix")] public string? Fix { get; init; }
+}
 
 /// <summary>Result of a check. <see cref="Ok"/> true means <see cref="Sql"/> is safe to run.</summary>
 public sealed record CheckResult

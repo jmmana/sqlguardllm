@@ -306,7 +306,8 @@ The 2 ms target holds on the laptop. **On GitHub's shared runner, about 2.3 time
 ### Remediation hints
 
 Selected Python violations expose an optional `fix` field. MCP `explain_query`
-includes it when available. The hint is a localized constant keyed by violation
+includes it when available, as do HTTP, stdio and CLI JSON. Node.js and .NET
+clients expose the optional field. The hint is a localized constant keyed by violation
 code. It never interpolates SQL fragments, identifiers, policy contents or caller
 context, and leaves the guard decision and the existing rejection message intact.
 
