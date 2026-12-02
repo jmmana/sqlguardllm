@@ -9,6 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Literal
 
+from sqlguardllm.auth import validate_context_from_claims
 from sqlguardllm.result import PolicyError
 
 FunctionPolicy = Literal["denylist", "allowlist"]
@@ -161,6 +162,12 @@ class Policy:
             ``{"bind": "{user.tenant_id}"}`` (set from the context, never by the model). A
             listed procedure is trusted code: row filters don't apply inside it. ``None``
             (default) rejects every ``EXEC``/``CALL``.
+        context_from_claims: Experimental (not covered by the 1.x stability guarantee, see
+            docs/STABILITY.md). Only read by ``sqlguardllm mcp --auth oidc``: context path ->
+            claim of the verified access token (``{"user.tenant_id": "org_id"}``). The special
+            key ``role`` names the claim that selects the role of a policy set. A claim the
+            token lacks leaves the value out, so a filter that needs it is rejected with
+            ``missing_context``.
     """
 
     dialect: str
@@ -187,6 +194,7 @@ class Policy:
     on_tainted: TaintAction = "deny"
     writes: WritePolicy | Mapping[str, Any] | None = None
     procedures: Mapping[str, Mapping[str, Any]] | None = None
+    context_from_claims: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -286,6 +294,11 @@ class Policy:
         if self.writes is not None and not isinstance(self.writes, WritePolicy):
             raise PolicyError("writes must be a WritePolicy, a mapping or None")
         self._check_procedures()
+        object.__setattr__(
+            self,
+            "context_from_claims",
+            MappingProxyType(validate_context_from_claims(self.context_from_claims)),
+        )
         self._check_lint_suppress()
 
     def _check_procedures(self) -> None:

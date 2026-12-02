@@ -167,6 +167,15 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
             },
         },
     },
+    "context_from_claims": {
+        "type": "object",
+        "propertyNames": {"pattern": r"^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$"},
+        "additionalProperties": {"type": "string", "pattern": r"\S"},
+        "description": "Experimental. Only read by sqlguardllm mcp --auth oidc: context path "
+        "(user.tenant_id) to claim of the verified access token. The key role names the claim "
+        "that selects the role of a policy set. A missing claim leaves the value out "
+        "(missing_context).",
+    },
     "lint_suppress": {
         "type": "object",
         "propertyNames": {"enum": [code.value for code in LintCode]},

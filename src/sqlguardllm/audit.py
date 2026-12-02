@@ -13,6 +13,7 @@ never logged, and SQL appears only as ``include_sql`` says. See docs/AUDIT.md.
 from __future__ import annotations
 
 import contextlib
+import contextvars
 import dataclasses
 import hashlib
 import importlib
@@ -22,7 +23,7 @@ import os
 import sys
 import threading
 import uuid
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,6 +44,20 @@ _LITERALS: tuple[type[exp.Expression], ...] = tuple(
     if hasattr(exp, name)
 )
 _MAX_CONTEXT_DEPTH = 5
+# Set by the authenticated MCP server around a call; never read from user input.
+_SUBJECT: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "sqlguardllm_audit_subject", default=None
+)
+
+
+@contextlib.contextmanager
+def audit_subject(subject: str | None) -> Iterator[None]:
+    """Mark the events recorded inside the block with the verified ``subject`` (internal)."""
+    token = _SUBJECT.set(subject)
+    try:
+        yield
+    finally:
+        _SUBJECT.reset(token)
 
 
 @dataclass(frozen=True)
@@ -63,6 +78,8 @@ class AuditEvent:
         duration_ms: Time the decision took, in milliseconds.
         context_keys: Names, never values, of the context keys (``user.branches``).
         sql: The SQL as ``include_sql`` allows: ``None``, redacted or raw.
+        subject: The verified token subject when the decision was made for an authenticated
+            caller (``sqlguardllm mcp --auth oidc``), else ``None``. Experimental.
     """
 
     timestamp: str
@@ -77,6 +94,7 @@ class AuditEvent:
     duration_ms: float
     context_keys: tuple[str, ...]
     sql: str | None = None
+    subject: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The JSON shape of the event. ``sql`` is present only when it is logged."""
@@ -95,6 +113,8 @@ class AuditEvent:
         }
         if self.sql is not None:
             data["sql"] = self.sql
+        if self.subject is not None:
+            data["subject"] = self.subject
         return data
 
 
@@ -300,6 +320,7 @@ class AuditLog:
                 duration_ms=round(duration_ms, 3),
                 context_keys=context_key_names(context),
                 sql=shown,
+                subject=_SUBJECT.get(),
             )
             self._sink(event)
         except Exception as exc:
