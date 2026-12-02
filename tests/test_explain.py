@@ -329,6 +329,7 @@ def test_to_dict_is_json_ready() -> None:
             "code": "hidden_column",
             "message": "customers.email is a hidden column",
             "detail": "customers.email",
+            "fix": "Use only columns the application has authorized for this task.",
         }
     ]
 

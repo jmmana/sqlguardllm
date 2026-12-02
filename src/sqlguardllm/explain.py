@@ -17,7 +17,7 @@ from sqlglot.optimizer.scope import Scope
 from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import find, norm, table_name
 from sqlguardllm.messages import LANGUAGES, violation
-from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.result import Violation, ViolationCode, violation_to_dict
 from sqlguardllm.rules.columns import _visible_sources, scope_columns
 from sqlguardllm.rules.sources import PhysicalRef
 
@@ -164,10 +164,7 @@ class Explanation:
             "aggregate_only": dict(sorted(self.aggregate_only.items())),
             "row_filters": dict(sorted(self.row_filters.items())),
             "limit": self.limit,
-            "violations": [
-                {"code": v.code.value, "message": v.message, "detail": v.detail}
-                for v in self.violations
-            ],
+            "violations": [violation_to_dict(v) for v in self.violations],
             "text": self.text,
         }
 

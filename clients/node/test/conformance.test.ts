@@ -59,6 +59,11 @@ describe.skipIf(!engine)("conformance (local mode)", () => {
           const codes = [...new Set(r.violations.map((v) => v.code))].sort();
           expect({ ok: r.ok, sql: r.sql, codes }, c.id).toEqual(c.expected);
           expect(r.ok, c.id).toBe(c.expect === "allow");
+          for (const violation of r.violations) {
+            if (violation.code === "empty_statement") {
+              expect(violation.fix, c.id).toBe("Provide a single read-only SELECT statement.");
+            }
+          }
         }
       } finally {
         await client.close();
@@ -78,6 +83,11 @@ describe.skipIf(!available)("conformance", () => {
           const codes = [...new Set(r.violations.map((v) => v.code))].sort();
           expect({ ok: r.ok, sql: r.sql, codes }, c.id).toEqual(c.expected);
           expect(r.ok, c.id).toBe(c.expect === "allow");
+          for (const violation of r.violations) {
+            if (violation.code === "empty_statement") {
+              expect(violation.fix, c.id).toBe("Provide a single read-only SELECT statement.");
+            }
+          }
         }
       } finally {
         proc.removeAllListeners("exit");

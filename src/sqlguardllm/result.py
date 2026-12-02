@@ -69,6 +69,14 @@ class Violation:
     fix: str | None = field(default=None, repr=False, compare=False, kw_only=True)
 
 
+def violation_to_dict(item: Violation) -> dict[str, str]:
+    """Serialize optional guidance without changing older response fields."""
+    data = {"code": item.code.value, "message": item.message, "detail": item.detail}
+    if item.fix is not None:
+        data["fix"] = item.fix
+    return data
+
+
 @dataclass(frozen=True)
 class CheckResult:
     """Outcome of :meth:`sqlguardllm.Guard.check`.

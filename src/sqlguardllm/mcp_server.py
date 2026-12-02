@@ -68,7 +68,7 @@ from sqlguardllm.ledger import Ledger
 from sqlguardllm.messages import violation
 from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
-from sqlguardllm.result import PolicyError, Violation, ViolationCode
+from sqlguardllm.result import PolicyError, Violation, ViolationCode, violation_to_dict
 from sqlguardllm.result_delivery import DeliveryDenied, ResultPolicy
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
 from sqlguardllm.session_limits import RowBudgets
@@ -719,15 +719,7 @@ class _Tools:
                 for table in sorted(explanation.row_filters)
             },
             "limit": explanation.limit,
-            "violations": [
-                {
-                    "code": item.code.value,
-                    "message": item.message,
-                    "detail": item.detail,
-                    **({"fix": item.fix} if item.fix is not None else {}),
-                }
-                for item in violations
-            ],
+            "violations": [violation_to_dict(item) for item in violations],
         }
 
     @property

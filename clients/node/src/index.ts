@@ -6,7 +6,7 @@ export type * from "./generated";
 
 export type Fetch =(input: string, init?: RequestInit) => Promise<Response>;
 
-export interface Violation { code: string; message: string; detail: string }
+export interface Violation { code: string; message: string; detail: string; fix?: string }
 export interface CheckResult {
   ok: boolean;
   sql: string | null;
@@ -64,7 +64,9 @@ function parseViolations(v: unknown): Violation[] {
   if (!Array.isArray(v)) throw bad("violations");
   return v.map((x) => {
     if (!isObj(x) || typeof x.code !== "string" || typeof x.message !== "string") throw bad("violation");
-    return { code: x.code, message: x.message, detail: typeof x.detail === "string" ? x.detail : "" };
+    const violation: Violation = { code: x.code, message: x.message, detail: typeof x.detail === "string" ? x.detail : "" };
+    if (typeof x.fix === "string") violation.fix = x.fix;
+    return violation;
   });
 }
 

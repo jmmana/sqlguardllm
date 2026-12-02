@@ -74,7 +74,10 @@ def test_check_allowed_and_rejected(server: GuardServer) -> None:
     assert status == 200
     assert bad["ok"] is False
     assert bad["sql"] is None
-    assert bad["violations"][0].keys() == {"code", "message", "detail"}
+    assert bad["violations"][0].keys() == {"code", "message", "detail", "fix"}
+    assert bad["violations"][0]["fix"] == (
+        "Use a read-only SELECT if the request only needs to retrieve data."
+    )
 
 
 def test_explain(server: GuardServer) -> None:

@@ -42,7 +42,7 @@ from sqlguardllm.lint import DEFAULT_MAX_ROWS_THRESHOLD, format_report, lint_fil
 from sqlguardllm.messages import LANGUAGES
 from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
-from sqlguardllm.result import CheckResult, PolicyError
+from sqlguardllm.result import CheckResult, PolicyError, violation_to_dict
 from sqlguardllm.schema import policy_schema, policy_set_schema, policy_tests_schema
 
 EXIT_OK = 0
@@ -459,10 +459,7 @@ def _as_json(result: CheckResult) -> str:
             "sql": result.sql,
             "tables": sorted(result.tables),
             "applied_filters": list(result.applied_filters),
-            "violations": [
-                {"code": v.code.value, "message": v.message, "detail": v.detail}
-                for v in result.violations
-            ],
+            "violations": [violation_to_dict(v) for v in result.violations],
         },
         ensure_ascii=False,
         indent=2,
