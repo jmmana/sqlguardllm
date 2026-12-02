@@ -305,3 +305,5 @@ Limits: it cuts the exfiltration step after an injection. It doesn't stop the mo
 - **The model only learns what it may use.** `list_tables` and `describe_table` show allowed tables and visible columns only; foreign keys to other tables or hidden columns are left out, and `describe_table` on any other table answers `table_not_allowed`.
 
 What it doesn't do (yet): the optional cost guard that runs the engine's `EXPLAIN` before a query ([design](DESIGN.md#mcp-server)), and several users in one server process; for those, use the library inside your own application ([integrations](INTEGRATIONS.md)). The [threat model](THREAT_MODEL.md) covers the rest.
+
+See [result field protection](RESULT_DELIVERY.md) ([Español](es/RESULT_DELIVERY.md)) for backend-selected delivery policies.
