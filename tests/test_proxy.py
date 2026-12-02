@@ -14,6 +14,7 @@ import pytest
 from sqlguardllm import Guard, Policy
 from sqlguardllm.cli import main
 from sqlguardllm.proxy import Proxy, ProxyConfigError, ProxyMap, load_map, parse_map
+from sqlguardllm.session_limits import RowBudgets
 
 CONTEXT = {"user": {"branches": [1]}}
 MAP = ProxyMap({"execute_sql": "sql"}, frozenset({"search_objects"}), "postgres")
@@ -412,3 +413,41 @@ def test_cli_usage_errors(files: dict[str, Path]) -> None:
     assert code == 2
     assert "dialect" in message
     assert run("proxy", "--policy", str(files["policy"]))[0] == 2  # --map is required
+
+
+def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
+    class RowsUpstream(FakeUpstream):
+        def request(self, method: str, params: Any) -> dict[str, Any]:
+            if method == "tools/list":
+                return {
+                    "result": {
+                        "tools": [
+                            {**UPSTREAM_TOOLS[0], "outputSchema": {"type": "object"}},
+                        ]
+                    },
+                }
+            if method != "tools/call":
+                return super().request(method, params)
+            sql = params["arguments"]["sql"]
+            payload: dict[str, Any] = {"content": [{"type": "text", "text": "extra upstream data"}]}
+            if "'valid'" in sql:
+                payload["structuredContent"] = {"rows": [[1], [2]], "extra": "unexpected field"}
+            return {"jsonrpc": "2.0", "id": 99, "result": payload}
+
+    proxy = Proxy(
+        Guard(Policy(dialect="postgres", tables={"invoices", "customers"})),
+        MAP,
+        RowsUpstream(),
+        row_budgets=RowBudgets({"invoices": 2}, window_seconds=60),
+    )
+    tools = rpc(proxy, "tools/list")["result"]["tools"]
+    assert "outputSchema" not in tools[0]
+    unknown = call(proxy, "execute_sql", {"sql": "SELECT id FROM invoices"})
+    assert text_of(unknown).startswith("row_budget_unavailable:")
+    statement = {"sql": "SELECT 'valid' FROM invoices"}
+    allowed = call(proxy, "execute_sql", statement)
+    assert allowed["result"]["structuredContent"] == {"rows": [[1], [2]]}
+    assert json.loads(text_of(allowed)) == {"rows": [[1], [2]]}
+    assert text_of(call(proxy, "execute_sql", statement)).startswith("row_budget_exceeded:")
+    plain = call(proxy, "execute_sql", {"sql": "SELECT id FROM customers"})
+    assert text_of(plain) == "extra upstream data"

@@ -216,6 +216,11 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help="JSON with the values for row filters, or @file.json; set by you, never by the model",
     )
+    proxy.add_argument(
+        "--row-budgets",
+        type=Path,
+        help="JSON file with row budgets for mapped tools that return structured rows",
+    )
     proxy.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     _add_audit_options(proxy)
 
@@ -646,11 +651,19 @@ def _proxy(
             f"invalid map {args.tool_map}: it is for dialect {tool_map.dialect!r} "
             f"but the policy uses {policy.dialect!r}"
         )
+    row_budgets = _read_row_budgets(args.row_budgets) if args.row_budgets is not None else None
     try:  # never echo the upstream command: it often holds a database password
         server = StdioUpstream(upstream)
     except OSError as exc:
         raise _UsageError(f"cannot start the upstream server: {exc.strerror or 'error'}") from None
-    proxy = Proxy(guard, tool_map, server, context, log=lambda message: print(message, file=stderr))
+    proxy = Proxy(
+        guard,
+        tool_map,
+        server,
+        context,
+        log=lambda message: print(message, file=stderr),
+        row_budgets=row_budgets,
+    )
     return proxy.serve(stdin, stdout)
 
 
