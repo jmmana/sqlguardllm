@@ -108,3 +108,5 @@ La política predeterminada permite consultas de solo lectura. Los siguientes co
 - El [modo proxy de MCP](PROXY.md) aplica la política a las herramientas SQL configuradas de un servidor stdio existente. La guía incluye un ejemplo local.
 - Los [procedimientos permitidos](../PROCEDURES.md) admiten nombres explícitos y parámetros tipados vinculados al contexto.
 - El [benchmark](../BENCHMARK.md) ofrece un corpus público y comandos para comparar validadores localmente.
+
+Consulta la [validación de seguridad para agentes](../AGENT_SAFETY_VALIDATION.md) para encontrar las pruebas, los motores y las demostraciones de estas funciones.

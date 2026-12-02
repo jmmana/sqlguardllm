@@ -108,3 +108,5 @@ The default policy allows read-only queries. The following controls are availabl
 - [MCP proxy mode](PROXY.md) applies a policy to mapped SQL tools on an existing stdio server. Follow the guide to try a local example.
 - [Allowlisted procedures](PROCEDURES.md) support explicit procedure names and typed, context-bound inputs.
 - [Guard benchmark](BENCHMARK.md) provides a public corpus and commands to compare validators locally.
+
+See [agent safety validation](AGENT_SAFETY_VALIDATION.md) for the regression tests, engine checks, and demos behind these features.

@@ -40,6 +40,7 @@ nav:
   - Stored procedures: PROCEDURES.md
   - API reference: api.md
   - Threat model: THREAT_MODEL.md
+  - Agent safety validation: AGENT_SAFETY_VALIDATION.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
   - Compatibility: COMPATIBILITY.md
