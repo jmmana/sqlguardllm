@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SQLGuardLLM benchmark JSON report v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sqlguardllm",
+    "python",
+    "platform",
+    "corpus_version",
+    "results"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "sqlguardllm": {
+      "type": "string"
+    },
+    "python": {
+      "type": "string"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "corpus_version": {
+      "type": "integer"
+    },
+    "results": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/result"
+      }
+    }
+  },
+  "$defs": {
+    "metrics": {
+      "type": "object",
+      "required": [
+        "attacks",
+        "answered_attacks",
+        "bypassed",
+        "legitimate",
+        "answered_legitimate",
+        "false_positives",
+        "errors",
+        "bypass_rate",
+        "false_positive_rate"
+      ],
+      "properties": {
+        "attacks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered_attacks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bypassed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "legitimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "answered_legitimate": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "false_positives": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bypass_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "false_positive_rate": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "result": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/metrics"
+        },
+        {
+          "type": "object",
+          "required": [
+            "median_ms",
+            "bypassed_ids",
+            "false_positive_ids",
+            "error_ids",
+            "per_category",
+            "per_dialect"
+          ],
+          "properties": {
+            "median_ms": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "bypassed_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "false_positive_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "error_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "per_category": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/metrics"
+              }
+            },
+            "per_dialect": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/metrics"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
