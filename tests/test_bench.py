@@ -266,6 +266,20 @@ def test_render_saved_report_without_running_validators(tmp_path, capsys, monkey
     )
     assert main(["--report-from", str(path)]) == 0
     assert "| synthetic | 0/2 (0%) | 0/1 (0%) | 1 | n/a |" in capsys.readouterr().out
+    candidate = tmp_path / "candidate.json"
+    sample = json.loads(path.read_text())
+    candidate_metrics = {**sample["results"]["synthetic"], "errors": 2}
+    candidate.write_text(json.dumps({**sample, "results": {"synthetic": candidate_metrics}}))
+    assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 0
+    compared = capsys.readouterr().out
+    baseline_text, candidate_text = compared.split("## Candidate", 1)
+    assert "## Baseline" in baseline_text and "| 1 | n/a |" in baseline_text
+    assert "| 2 | n/a |" in candidate_text
+
+    candidate.write_text(json.dumps({**sample, "corpus_version": 2}))
+    assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 2
+    assert "different corpus versions" in capsys.readouterr().err
+
     path.write_text('{"results": []}')
     assert main(["--report-from", str(path)]) == 2
     assert "could not read a saved benchmark report" in capsys.readouterr().err
