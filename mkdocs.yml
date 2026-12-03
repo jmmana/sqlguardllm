@@ -50,6 +50,9 @@ nav:
   - Shadow mode (experimental):
       - English: SHADOW.md
       - Español: es/SHADOW.md
+  - Query advice (experimental):
+      - English: ADVICE.md
+      - Español: es/ADVICE.md
   - Playground: https://jmmana.github.io/sqlguardllm/playground/
   - Hall of fame: HALL_OF_FAME.md
   - Integrations:

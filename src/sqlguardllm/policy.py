@@ -168,6 +168,11 @@ class Policy:
             key ``role`` names the claim that selects the role of a policy set. A claim the
             token lacks leaves the value out, so a filter that needs it is rejected with
             ``missing_context``.
+        advice: Experimental (not covered by the 1.x stability guarantee, see
+            docs/STABILITY.md). Opt-in query advice: findings and a 1-100 score for allowed but
+            wasteful queries (``select-star``, ``no-filter``...). ``{"small_tables": [...],
+            "weights": {...}, "warn_below": 60, "min_score": None}``. Advice never changes
+            the decision unless ``min_score`` is set. ``None`` (default) turns it off.
     """
 
     dialect: str
@@ -195,6 +200,7 @@ class Policy:
     writes: WritePolicy | Mapping[str, Any] | None = None
     procedures: Mapping[str, Mapping[str, Any]] | None = None
     context_from_claims: Mapping[str, str] = field(default_factory=dict)
+    advice: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -300,6 +306,14 @@ class Policy:
             MappingProxyType(validate_context_from_claims(self.context_from_claims)),
         )
         self._check_lint_suppress()
+        self._check_advice()
+
+    def _check_advice(self) -> None:
+        from sqlguardllm.advice import parse_config  # noqa: PLC0415 - advice imports the rules
+
+        parse_config(self.advice)  # raises PolicyError on a bad section
+        if self.advice is not None:
+            object.__setattr__(self, "advice", MappingProxyType(dict(self.advice)))
 
     def _check_procedures(self) -> None:
         if self.procedures is None:

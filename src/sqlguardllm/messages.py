@@ -55,6 +55,10 @@ _TEMPLATES: dict[ViolationCode, dict[str, str]] = {
         "en": "The context value {detail} can't be used safely in a row filter",
         "es": "El valor de contexto {detail} no se puede usar con seguridad en un filtro por fila",
     },
+    ViolationCode.LOW_QUERY_SCORE: {
+        "en": "The query is too wasteful for the policy ({detail})",
+        "es": "La consulta es demasiado costosa para la política ({detail})",
+    },
     ViolationCode.TOO_COMPLEX: {
         "en": "The query is too complex for the policy: {detail}",
         "es": "La consulta es demasiado compleja para la política: {detail}",
@@ -153,6 +157,10 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
     ViolationCode.INVALID_CONTEXT: (
         "Ask the application to validate the request context against its documented contract.",
         "Pide a la aplicación que valide el contexto de la solicitud con su contrato documentado.",
+    ),
+    ViolationCode.LOW_QUERY_SCORE: (
+        "Name the columns you need, filter the rows and add a row limit, then retry.",
+        "Nombra las columnas que necesitas, filtra las filas y agrega un límite, y reintenta.",
     ),
     ViolationCode.TOO_COMPLEX: (
         "Simplify the read-only query while preserving the requested result.",

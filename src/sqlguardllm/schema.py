@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import fields
 from typing import Any
 
+from sqlguardllm.advice import FINDING_CODES
 from sqlguardllm.lint import LintCode
 from sqlguardllm.policy import Policy
 from sqlguardllm.result import ViolationCode
@@ -175,6 +176,24 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "(user.tenant_id) to claim of the verified access token. The key role names the claim "
         "that selects the role of a policy set. A missing claim leaves the value out "
         "(missing_context).",
+    },
+    "advice": {
+        "type": ["object", "null"],
+        "additionalProperties": False,
+        "properties": {
+            "enabled": {"type": "boolean"},
+            "small_tables": {**_STRINGS, "description": "Tables where no-filter does not apply."},
+            "weights": {
+                "type": "object",
+                "propertyNames": {"enum": list(FINDING_CODES)},
+                "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 100},
+                "description": "Finding code to penalty, overriding the default.",
+            },
+            "warn_below": {"type": ["integer", "null"], "minimum": 1, "maximum": 100},
+            "min_score": {"type": ["integer", "null"], "minimum": 1, "maximum": 100},
+        },
+        "description": "Experimental. Opt-in query advice: findings and a 1-100 score for "
+        "allowed but wasteful queries. It never changes the decision unless min_score is set.",
     },
     "lint_suppress": {
         "type": "object",

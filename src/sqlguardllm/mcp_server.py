@@ -699,6 +699,8 @@ class _Tools:
         templates = self.guard.policy.row_filters
         report = self._estimate_report(sql) if explanation.ok and self.cost_guard else None
         extra: dict[str, Any] = {"estimate": report} if report is not None else {}
+        if explanation.advice is not None:  # only when the policy has an advice section
+            extra["advice"] = explanation.advice.to_dict()
         violations = list(explanation.violations)
         allowed = explanation.ok
         if self._taint_enabled:
