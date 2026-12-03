@@ -766,6 +766,8 @@ class _Tools:
         extra: dict[str, Any] = {"estimate": report} if report is not None else {}
         if explanation.advice is not None:  # only when the policy has an advice section
             extra["advice"] = explanation.advice.to_dict()
+        if explanation.data_classes:  # only when the policy has data classes
+            extra["data_classes"] = {k: list(v) for k, v in explanation.data_classes.items()}
         violations = list(explanation.violations)
         allowed = explanation.ok
         if self._taint_enabled:

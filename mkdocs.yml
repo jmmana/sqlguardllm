@@ -53,6 +53,9 @@ nav:
   - Query advice (experimental):
       - English: ADVICE.md
       - Español: es/ADVICE.md
+  - Sensitive data classes (experimental):
+      - English: CLASSES.md
+      - Español: es/CLASSES.md
   - Playground: https://jmmana.github.io/sqlguardllm/playground/
   - Hall of fame: HALL_OF_FAME.md
   - Integrations:

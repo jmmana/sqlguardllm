@@ -18,8 +18,9 @@ from sqlguardllm._compiled import Compiled, CompiledWrites, RowFilter, WriteRule
 from sqlguardllm._names import TableName, find, norm, parse_column_entry, parse_table_entry
 from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
+from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
-from sqlguardllm.explain import Explanation, protections, read_columns
+from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy
 from sqlguardllm.result import (
@@ -80,8 +81,9 @@ def _compile(policy: Policy, language: str) -> Compiled:
     )
     default_schema = norm(policy.default_schema, dialect) if policy.default_schema else None
 
+    hidden_entries, masked_entries = effective_columns(policy)
     hidden: dict[TableName, set[str]] = {}
-    for entry in sorted(policy.hidden_columns):
+    for entry in sorted(hidden_entries):
         table, column = parse_column_entry(entry, dialect, dialect_name)
         hidden.setdefault(table, set()).add(column)
 
@@ -100,7 +102,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         required[table] = frozenset(norm(column, dialect) for column in columns)
 
     masked: dict[TableName, dict[str, str]] = {}
-    for entry, strategy in sorted(policy.masked_columns.items()):
+    for entry, strategy in sorted(masked_entries.items()):
         table, column = parse_column_entry(entry, dialect, dialect_name)
         if tables is not None and find(tables, table, default_schema) is None:
             raise PolicyError(f"masked column {entry!r} is on a table outside the allowed tables")
@@ -111,6 +113,11 @@ def _compile(policy: Policy, language: str) -> Compiled:
                 f"the hash mask is not available for {output_name}; use null, redact or partial"
             )
         masked.setdefault(table, {})[column] = strategy
+
+    classified: dict[TableName, dict[str, str]] = {}
+    for entry, name in sorted((policy.column_classes or {}).items()):
+        table, column = parse_column_entry(entry, dialect, dialect_name)
+        classified.setdefault(table, {})[column] = name
 
     aggregate_only: dict[TableName, int] = {}
     for key, k in sorted(policy.aggregate_only.items()):
@@ -215,6 +222,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         max_subquery_depth=policy.max_subquery_depth,
         forbid_cartesian=policy.forbid_cartesian,
         advice=parse_config(policy.advice),
+        classified=classified,
         required=required,
         masked=masked,
         aggregate_only=aggregate_only,
@@ -382,6 +390,7 @@ class Guard:
         # Read the columns before the rewrite replaces filtered tables with derived tables.
         reads = read_columns(state.scopes, state.refs, self._compiled)
         masked, groups = protections(reads, state.refs, self._compiled)
+        classes = classes_read(reads, state.refs, self._compiled)
         self._rewrite(state, context)
         result = self._result(state)
         return Explanation(
@@ -397,6 +406,7 @@ class Guard:
             violations=result.violations,
             language=self._compiled.language,
             advice=state.advice,
+            data_classes=classes if result.ok else {},
         )
 
     def enforce(self, sql: str, context: Mapping[str, Any] | None = None) -> str:

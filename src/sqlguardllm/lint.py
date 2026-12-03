@@ -19,7 +19,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TypeVar
 
-from sqlguardllm._names import TableName, matches, norm, parse_table_entry
+from sqlguardllm._names import TableName, matches, norm, parse_column_entry, parse_table_entry
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.guard import _compile
 from sqlguardllm.messages import LANGUAGES
@@ -437,6 +437,12 @@ class _Linter:
         self.language = language
         self.threshold = max_rows_threshold
         self.compiled = _compile(policy, language)
+        self._cleared: dict[TableName, set[str]] = {}  # not_sensitive: reviewed, not sensitive
+        for entry in policy.not_sensitive or ():
+            table, column = parse_column_entry(
+                entry, self.compiled.dialect, self.compiled.dialect_name
+            )
+            self._cleared.setdefault(table, set()).add(column)
         self.found: list[Finding] = []
         self.skipped: list[Skipped] = []
 
@@ -505,7 +511,11 @@ class _Linter:
             for column in columns:
                 if not filtered and looks_like_tenant(column):
                     self.add(LintCode.TENANT_WITHOUT_ROW_FILTER, table=key, column=column)
-                if looks_sensitive(column) and norm(column, compiled.dialect) not in protected:
+                cleared: set[str] = set()
+                for entry in self._matching(self._cleared, table):
+                    cleared |= self._cleared[entry]
+                name = norm(column, compiled.dialect)
+                if looks_sensitive(column) and name not in protected and name not in cleared:
                     self.add(LintCode.SENSITIVE_COLUMN_EXPOSED, column=f"{key}.{column}")
 
     def max_rows(self) -> None:

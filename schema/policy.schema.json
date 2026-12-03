@@ -360,6 +360,61 @@
         }
       },
       "description": "Experimental. Opt-in query advice: findings and a 1-100 score for allowed but wasteful queries. It never changes the decision unless min_score is set."
+    },
+    "data_classes": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "enum": [
+              "hide",
+              "mask"
+            ]
+          },
+          "strategy": {
+            "enum": [
+              "null",
+              "redact",
+              "hash",
+              "partial"
+            ]
+          }
+        }
+      },
+      "description": "Experimental. Kinds of sensitive data and what happens to them. They compile into hidden_columns and masked_columns; an explicit entry there wins."
+    },
+    "column_classes": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "description": "Experimental. table.column -> a class defined in data_classes."
+    },
+    "not_sensitive": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "description": "Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it."
     }
   }
 }
