@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 import threading
 from collections.abc import Callable, Iterable, Mapping
 from itertools import islice
@@ -95,6 +97,8 @@ class RowBudgets:
         keyset_columns: Mapping[str, str] | None = None,
         keyset_page_limit: int = 0,
         fixed_aggregate_sources: Iterable[str] = (),
+        cohorts: Mapping[str, tuple[str, int]] | None = None,
+        cohort_max_members: int = 512,
     ) -> None:
         if type(reject_offset) is not bool:
             raise ValueError("reject_offset must be true or false")
@@ -125,6 +129,23 @@ class RowBudgets:
         self._fixed_aggregate_sources = {source.casefold() for source in fixed_aggregate_sources}
         if not self._fixed_aggregate_sources <= self._limits.keys():
             raise ValueError("fixed_aggregate_sources must name budgeted tables")
+        self._cohort_columns: dict[str, str] = {}
+        minimums: dict[str, int] = {}
+        for table, (column, minimum) in (cohorts or {}).items():
+            name = table.casefold() if isinstance(table, str) else ""
+            if name not in self._fixed_aggregate_sources or not (
+                isinstance(column, str) and column.isidentifier()
+            ):
+                raise ValueError("cohorts must name fixed_aggregate_sources and an id column")
+            self._cohort_columns[name] = column
+            minimums[name] = minimum
+        self._cohort_max = cohort_max_members
+        self._cohorts = (
+            AggregateCohorts(minimums, window_seconds, max_members=cohort_max_members)
+            if minimums
+            else None
+        )
+        self._cohort_key = os.urandom(32)
         self._window = window_seconds
         self._usage: dict[tuple[str, str], tuple[float, int]] = {}
         self._page_usage: dict[tuple[str, str], tuple[float, int]] = {}
@@ -285,6 +306,53 @@ class RowBudgets:
             ):
                 return False
         return bool(statement.expressions)
+
+    @property
+    def has_cohorts(self) -> bool:
+        """Whether cross-request cohort checks are configured."""
+        return bool(self._cohort_columns)
+
+    def cohort_source(self, tables: Iterable[str]) -> str | None:
+        """Return the cohort-tracked source a read touches, if any."""
+        found = self._covered_tables(tables) & self._cohort_columns.keys()
+        return next(iter(found)) if len(found) == 1 else None
+
+    def cohort_limit(self, source: str) -> int:
+        """Largest cohort the history can hold for ``source``."""
+        return self._cohort_max
+
+    def membership_sql(self, sql: str, dialect: str, source: str) -> str | None:
+        """Build the query listing the row ids an aggregate over ``source`` covers."""
+        try:
+            statement = sqlglot.parse_one(sql, read=dialect)
+        except SqlglotError:
+            return None
+        origin = statement.args.get("from_") if isinstance(statement, exp.Select) else None
+        if not isinstance(origin, exp.From) or not isinstance(origin.this, exp.Table):
+            return None
+        if origin.this.name.casefold() != source or statement.args.get("joins"):
+            return None
+        query = exp.select(exp.column(self._cohort_columns[source])).from_(origin.this.copy())
+        where = statement.args.get("where")
+        if where is not None:
+            query = query.where(where.this.copy())
+        return query.sql(dialect=dialect)
+
+    def admit_cohort(
+        self, session: str | None, source: str, values: Iterable[object]
+    ) -> Literal["differencing", "cohort_unavailable"] | None:
+        """Digest the member ids and compare them with this session's earlier cohorts."""
+        if self._cohorts is None or not session:
+            return "cohort_unavailable"
+        tokens = [
+            hashlib.blake2b(
+                f"{source}\0{type(value).__name__}\0{value}".encode(),
+                key=self._cohort_key,
+                digest_size=32,
+            ).digest()
+            for value in values
+        ]
+        return self._cohorts.admit(session, source, tokens)
 
     def exhausted(self, session: str, tables: Iterable[str]) -> bool:
         """Check whether a source is already at its limit before executing a read."""

@@ -855,6 +855,7 @@ def _read_row_budgets(path: Path) -> RowBudgets:
             "keyset_columns",
             "keyset_page_limit",
             "fixed_aggregate_sources",
+            "cohorts",
         }:
             raise ValueError(
                 "expected row_budget and window_seconds, with optional reject_offset and "
@@ -871,6 +872,19 @@ def _read_row_budgets(path: Path) -> RowBudgets:
             isinstance(source, str) for source in fixed_aggregate_sources
         ):
             raise ValueError("fixed_aggregate_sources must be an array of table names")
+        raw_cohorts = data.get("cohorts", {})
+        cohorts: dict[str, tuple[str, int]] = {}
+        if not isinstance(raw_cohorts, dict):
+            raise ValueError("cohorts must be an object")
+        for table, entry in raw_cohorts.items():
+            if (
+                not isinstance(entry, dict)
+                or set(entry) != {"id_column", "min_difference"}
+                or not isinstance(entry["id_column"], str)
+                or type(entry["min_difference"]) is not int
+            ):
+                raise ValueError("each cohort needs exactly id_column and min_difference")
+            cohorts[table] = entry["id_column"], entry["min_difference"]
         return RowBudgets(
             limits,
             data["window_seconds"],
@@ -878,6 +892,7 @@ def _read_row_budgets(path: Path) -> RowBudgets:
             keyset_columns=keyset_columns,
             keyset_page_limit=data.get("keyset_page_limit", 0),
             fixed_aggregate_sources=fixed_aggregate_sources,
+            cohorts=cohorts,
         )
     except (OSError, ValueError) as exc:
         raise _UsageError(f"invalid row budget file: {exc}") from None
