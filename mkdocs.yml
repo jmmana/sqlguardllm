@@ -53,6 +53,9 @@ nav:
   - Query advice (experimental):
       - English: ADVICE.md
       - Español: es/ADVICE.md
+  - Policy diff (experimental):
+      - English: POLICY_DIFF.md
+      - Español: es/POLICY_DIFF.md
   - Sensitive data classes (experimental):
       - English: CLASSES.md
       - Español: es/CLASSES.md

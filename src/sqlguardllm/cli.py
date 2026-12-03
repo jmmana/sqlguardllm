@@ -302,6 +302,30 @@ def _parser() -> argparse.ArgumentParser:
     test.add_argument("--policy", required=True, type=Path, help="policy or policy-set file")
     test.add_argument("--format", choices=("text", "junit"), default="text", help="output format")
 
+    diff = commands.add_parser(
+        "diff",
+        help="experimental: show what a policy change does to your test cases, and gate it in CI",
+        description="Runs every case under a base and a candidate policy (or policy set) and "
+        "compares the decision, violation codes, rewritten SQL, row filters, masks, limit and "
+        "advice score. It also compares the policies themselves. Cases: a `sqlguardllm test` "
+        "file, a .jsonl file or a .sql file. For authored fixtures that are safe to show in a "
+        "pull request; for private traffic use `shadow`. Exit code 0, 1 when a --fail-on gate "
+        "trips, 2 on usage or policy errors.",
+    )
+    diff.add_argument("cases", type=Path, nargs="?", default=None, help="case file (optional)")
+    diff.add_argument("--base", required=True, type=Path, help="the current policy file")
+    diff.add_argument("--candidate", required=True, type=Path, help="the proposed policy file")
+    diff.add_argument(
+        "--fail-on",
+        default="",
+        help="comma-separated gates that make the exit code 1: newly-allowed, newly-denied, "
+        "filter-removed, mask-removed, hidden-removed, limit-raised, any-change",
+    )
+    diff.add_argument("--format", choices=("text", "json", "md"), default="text", help="output")
+    diff.add_argument(
+        "--redact", action="store_true", help="replace literals in the SQL shown with ?"
+    )
+
     shadow = commands.add_parser(
         "shadow",
         help="experimental: compare a candidate policy with the active one on a query file",
@@ -450,6 +474,29 @@ def _test(args: argparse.Namespace, stdout: TextIO) -> int:
         raise _UsageError(str(exc)) from exc
     print(format_outcomes(outcomes, junit=args.format == "junit"), file=stdout)
     return EXIT_REJECTED if any(outcome.failure is not None for outcome in outcomes) else EXIT_OK
+
+
+def _diff(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm import policy_diff as pd  # noqa: PLC0415 - used only by this command
+
+    gates = [g.strip() for g in args.fail_on.split(",") if g.strip()]
+    unknown = sorted(set(gates) - set(pd.GATES))
+    if unknown:
+        raise _UsageError(
+            f"unknown --fail-on gate: {', '.join(unknown)} (known: {', '.join(pd.GATES)})"
+        )
+    try:
+        report = pd.run_diff(args.base, args.candidate, args.cases)
+    except pd.DiffError as exc:
+        raise _UsageError(str(exc)) from exc
+    data = pd.to_dict(report, redact=args.redact, gates=gates)
+    if args.format == "json":
+        print(json.dumps(data, indent=2, ensure_ascii=False), file=stdout)
+    elif args.format == "md":
+        print(pd.render_markdown(data), end="", file=stdout)
+    else:
+        print(pd.render_text(data), file=stdout)
+    return EXIT_REJECTED if data["gates_tripped"] else EXIT_OK
 
 
 def _shadow(args: argparse.Namespace, stdout: TextIO) -> int:
@@ -972,6 +1019,8 @@ def main(
             return _classify(args, stdout)
         if args.command == "lint":
             return _lint(args, stdout)
+        if args.command == "diff":
+            return _diff(args, stdout)
         if args.command == "shadow":
             return _shadow(args, stdout)
         if args.command == "mcp":
