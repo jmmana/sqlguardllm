@@ -98,19 +98,25 @@ Fuzzing is testing, not a proof. A clean run says that these queries, on this da
 An MCP row budget caps delivered rows for configured unqualified source names
 within one process and session. Configure views and tables that can expose the
 same data as separate sources. Budgets reset on process restart and do not
-identify paging patterns, compare aggregates, or coordinate across workers.
+compare aggregates or coordinate across workers.
 
 El presupuesto limita las filas entregadas para los nombres de origen
 configurados, dentro de un proceso y una sesión. Configura por separado las
 vistas y tablas que puedan exponer los mismos datos. El presupuesto se
-reinicia al reiniciar el proceso. La detección de paginación, la comparación
-entre agregados y la coordinación entre procesos quedan pendientes.
+reinicia al reiniciar el proceso. La comparación entre agregados y la
+coordinación entre procesos quedan pendientes.
 
 Set `reject_offset` to block explicit positive or computed offsets for budgeted
 sources in MCP and the proxy. This simple restriction also blocks legitimate
-offset pagination. Keyset pagination is still subject to row budgets only.
+offset pagination. Use `keyset_columns` to block limited reads on a configured
+table when their leading sort column has a literal range in WHERE. This can
+also refuse ordinary range reads. Other pagination shapes remain subject to
+row budgets. See [MCP row budgets](DESIGN.md#mcp-row-budgets).
 
 Activa `reject_offset` para bloquear desplazamientos positivos o calculados
 en orígenes con presupuesto de filas, tanto en MCP como en el proxy.
 La restricción también afecta a la paginación legítima con desplazamiento.
-La paginación por clave sigue sujeta al presupuesto de filas.
+Usa `keyset_columns` para bloquear lecturas con límite en una tabla configurada
+cuando la primera columna de ordenación tenga un rango literal en WHERE. La
+regla también puede rechazar lecturas ordinarias por rango. Las demás formas
+de paginación siguen sujetas al presupuesto de filas.

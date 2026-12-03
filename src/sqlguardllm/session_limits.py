@@ -15,7 +15,12 @@ class RowBudgets:
     """Track returned rows by session and configured unqualified table name."""
 
     def __init__(
-        self, limits: Mapping[str, int], window_seconds: int, *, reject_offset: bool = False
+        self,
+        limits: Mapping[str, int],
+        window_seconds: int,
+        *,
+        reject_offset: bool = False,
+        keyset_columns: Mapping[str, str] | None = None,
     ) -> None:
         if type(reject_offset) is not bool:
             raise ValueError("reject_offset must be true or false")
@@ -30,6 +35,14 @@ class RowBudgets:
         self._limits = {table.casefold(): limit for table, limit in limits.items()}
         if len(self._limits) != len(limits):
             raise ValueError("duplicate row budget table names")
+        self._keyset_columns: dict[str, str] = {}
+        for table, column in (keyset_columns or {}).items():
+            name = table.casefold() if isinstance(table, str) else ""
+            if name not in self._limits or not isinstance(column, str) or not column.isidentifier():
+                raise ValueError("keyset_columns requires budgeted tables and unqualified columns")
+            if name in self._keyset_columns:
+                raise ValueError("duplicate keyset_columns table names")
+            self._keyset_columns[name] = column.casefold()
         self._window = window_seconds
         self._usage: dict[tuple[str, str], tuple[float, int]] = {}
         self._lock = threading.Lock()
@@ -53,6 +66,52 @@ class RowBudgets:
             value = offset.expression
             if not isinstance(value, exp.Literal) or not value.is_int or value.this != "0":
                 return False
+        return True
+
+    def permits_keyset(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
+        """Restrict simple, explicitly limited reads with a range on the leading sort key."""
+        if not self._keyset_columns:
+            return True
+        if not self._covered_tables(tables).intersection(self._keyset_columns):
+            return True
+        try:
+            statement = sqlglot.parse_one(sql, read=dialect)
+        except SqlglotError:
+            return False
+        if not isinstance(statement, exp.Select) or not statement.args.get("limit"):
+            return True
+        source = statement.args.get("from_")
+        table = source.this if isinstance(source, exp.From) else None
+        if (
+            not isinstance(table, exp.Table)
+            or statement.args.get("joins")
+            or statement.args.get("with_")
+        ):
+            return True
+        key = self._keyset_columns.get(table.name.casefold())
+        order, where = statement.args.get("order"), statement.args.get("where")
+        if key is None or not isinstance(order, exp.Order) or not isinstance(where, exp.Where):
+            return True
+        if not order.expressions:
+            return True
+
+        def is_key(node: exp.Expr) -> bool:
+            return (
+                isinstance(node, exp.Column)
+                and node.name.casefold() == key
+                and not node.db
+                and (not node.table or node.table.casefold() == table.alias_or_name.casefold())
+            )
+
+        if not is_key(order.expressions[0].this):
+            return True
+        for node in where.walk(prune=lambda node: isinstance(node, exp.Query)):
+            if isinstance(node, (exp.GT, exp.GTE, exp.LT, exp.LTE)):
+                left, right = node.this.unnest(), node.expression.unnest()
+                if (is_key(left) and isinstance(right, exp.Literal)) or (
+                    is_key(right) and isinstance(left, exp.Literal)
+                ):
+                    return False
         return True
 
     def consume(self, session: str | None, tables: Iterable[str], rows: int) -> bool:

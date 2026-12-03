@@ -35,7 +35,9 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
         server = create_server(
             Policy(dialect="postgres", tables={f"public.{table}"}),
             engine,
-            row_budgets=RowBudgets({table: 2}, window_seconds=60, reject_offset=True),
+            row_budgets=RowBudgets(
+                {table: 2}, window_seconds=60, reject_offset=True, keyset_columns={table: "id"}
+            ),
             session_id=lambda: session,
         )
 
@@ -45,11 +47,18 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             with anyio.fail_after(30):
                 async with Client(server) as client:
                     page = await client.call_tool("query", {"sql": query["sql"] + " OFFSET 1"})
+                    cursor = await client.call_tool("query", {"sql": query["sql"] + " LIMIT 1"})
                     allowed = await client.call_tool("query", query)
                     blocked = await client.call_tool("query", query)
                     session = "second"
                     clean = await client.call_tool("query", query)
             assert page.is_error
+            assert cursor.is_error
+            assert any(
+                "paging_detected: Keyset pagination" in item.text
+                for item in cursor.content
+                if isinstance(item, TextContent)
+            )
             assert any(
                 "paging_detected" in item.text
                 for item in page.content

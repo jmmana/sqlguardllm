@@ -464,3 +464,18 @@ def test_proxy_refuses_offset_before_forwarding_a_budgeted_query() -> None:
     result = call(proxy, "execute_sql", {"sql": "SELECT id FROM invoices LIMIT 1 OFFSET 1"})
     assert text_of(result).startswith("paging_detected:")
     assert upstream.tool_calls() == []
+
+
+def test_proxy_refuses_keyset_before_forwarding_a_budgeted_query() -> None:
+    upstream = FakeUpstream()
+    proxy = Proxy(
+        Guard(Policy(dialect="postgres", tables={"invoices"})),
+        MAP,
+        upstream,
+        row_budgets=RowBudgets({"invoices": 2}, 60, keyset_columns={"invoices": "id"}),
+    )
+    result = call(
+        proxy, "execute_sql", {"sql": "SELECT id FROM invoices WHERE id > 1 ORDER BY id LIMIT 1"}
+    )
+    assert text_of(result).startswith("paging_detected: keyset pagination")
+    assert upstream.tool_calls() == []
