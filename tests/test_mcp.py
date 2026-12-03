@@ -936,6 +936,40 @@ def _add_salary(db_path: Path, ident: int, amount: int = 50) -> None:
         conn.execute("INSERT INTO salaries VALUES (?, 'it', ?)", (ident, amount))
 
 
+def test_cohort_and_aggregate_share_one_sqlite_snapshot(url: str, db_path: Path) -> None:
+    with sqlite3.connect(db_path) as writer:
+        assert writer.execute("PRAGMA journal_mode = WAL").fetchone() == ("wal",)
+
+    engine = create_engine(url)
+    server = create_server(
+        make_policy(),
+        engine,
+        row_budgets=RowBudgets(
+            {"salaries": 100},
+            60,
+            fixed_aggregate_sources=["salaries"],
+            cohorts={"salaries": ("id", 2)},
+        ),
+        single_session=True,
+    )
+    updated = False
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def write_after_membership(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+        nonlocal updated
+        if not updated and statement.startswith("SELECT SUM("):
+            updated = True
+            _add_salary(db_path, 4, 75)
+
+    total = {"sql": "SELECT SUM(amount) AS total FROM salaries"}
+    try:
+        assert call(server, "query", total)["rows"] == [[600]]
+        assert updated
+        assert call_error(server, "query", total).startswith("differencing:")
+    finally:
+        engine.dispose()
+
+
 def test_cohort_refuses_a_total_that_differs_by_one_person(url: str, db_path: Path) -> None:
     server = _cohort_server(url)
     total = {"sql": "SELECT SUM(amount) AS total FROM salaries"}

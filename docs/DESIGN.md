@@ -378,8 +378,9 @@ subqueries or grouping are refused with `aggregate_shape_restricted`.
 Add `"cohorts": {"salaries": {"id_column": "id", "min_difference": 5}}` (the
 table must also be in `fixed_aggregate_sources`) to make the MCP server compare
 cohorts across requests. Before each aggregate it lists the ids of the rows the
-aggregate covers, in the same transaction (`REPEATABLE READ` on PostgreSQL, the
-snapshot of a read-only transaction on MySQL, Oracle and SQLite), keeps only
+aggregate covers, in the same transaction (`REPEATABLE READ` on PostgreSQL, an
+explicit read transaction on SQLite, and a read-only transaction on MySQL
+and Oracle), keeps only
 keyed digests of them in memory, and refuses with `differencing` when the new
 set differs from one already served to the same session by fewer than
 `min_difference` rows. For example `SUM(salary)` followed by the same query
