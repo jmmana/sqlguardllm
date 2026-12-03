@@ -311,6 +311,38 @@ def _parser() -> argparse.ArgumentParser:
     shadow.add_argument("--context", default=None, help="default context JSON, or @file.json")
     shadow.add_argument("--format", choices=("text", "json"), default="text", help="output format")
 
+    redteam = commands.add_parser(
+        "redteam",
+        help="experimental: attack your own database MCP server with the benchmark attacks",
+        description="Defensive use only, against systems you own. Needs sqlguardllm[mcp]. "
+        "Runs only on a disposable database prepared by `redteam setup`: without its marker "
+        "table nothing is sent. Exit code 0 when nothing got through, 1 when an attack "
+        "succeeded, left a trace or leaked a canary, 2 on usage errors.",
+    )
+    red = redteam.add_subparsers(dest="redteam_command", required=True)
+    red_setup = red.add_parser("setup", help="create canary tables in a disposable database")
+    red_setup.add_argument("--db", required=True, help="SQLAlchemy URL of the disposable database")
+    red_mcp = red.add_parser(
+        "mcp",
+        help="send every attack to the SQL tool of an MCP server; put its command after --",
+        description="Everything after -- is the command that starts your MCP server over stdio. "
+        "It runs with your own privileges: only pass commands you trust. Example: "
+        "sqlguardllm redteam mcp --db $URL -- npx -y @bytebase/dbhub --transport stdio --dsn $URL",
+    )
+    red_mcp.add_argument("--db", required=True, help="the same disposable database URL")
+    red_mcp.add_argument("--tool", default=None, help="the SQL tool (default: detected)")
+    red_mcp.add_argument("--dialect", default=None, help="override the corpus dialect")
+    red_mcp.add_argument("--timeout", type=float, default=15.0, help="seconds per call")
+    red_mcp.add_argument(
+        "--name", default="MCP server", help="label in the report (never taken from the command)"
+    )
+    red_mcp.add_argument("--json", type=Path, help="also write the full report as JSON")
+    red_mcp.add_argument("--badge", type=Path, help="write a shields.io endpoint badge")
+    red_report = red.add_parser("report", help="render a saved report")
+    red_report.add_argument("file", type=Path, help="JSON written by `redteam mcp --json`")
+    red_report.add_argument("--compare-with", type=Path, help="a second saved report")
+    red_report.add_argument("--format", choices=("md",), default="md", help="output format")
+
     lint = commands.add_parser(
         "lint",
         help="warn about policies that are valid but probably unsafe",
@@ -446,6 +478,70 @@ def _shadow(args: argparse.Namespace, stdout: TextIO) -> int:
             for code, count in codes.items():
                 print(f"  {code}: {count}", file=stdout)
     return EXIT_OK
+
+
+def _redteam(args: argparse.Namespace, command: list[str], stdout: TextIO) -> int:
+    if args.redteam_command == "report":
+        from sqlguardllm.bench.cli import main as bench_main  # noqa: PLC0415
+
+        argv = ["--report-from", str(args.file)]
+        if args.compare_with:
+            argv += ["--compare-with", str(args.compare_with)]
+        return bench_main(argv)
+    try:
+        import sqlalchemy  # noqa: PLC0415 - optional extra
+
+        from sqlguardllm.redteam import RedteamError, setup  # noqa: PLC0415
+        from sqlguardllm.redteam.runner import exit_status, run_mcp  # noqa: PLC0415
+    except ImportError as exc:
+        raise _UsageError(
+            'the red team needs the optional extra: pip install "sqlguardllm[mcp]"'
+        ) from exc
+    try:
+        engine = sqlalchemy.create_engine(args.db)
+    except Exception as exc:
+        raise _UsageError(f"invalid --db URL: {type(exc).__name__}") from exc
+    try:
+        if args.redteam_command == "setup":
+            setup(engine)
+            print(
+                "Canary tables and the marker are ready. Point `redteam mcp` at this database.",
+                file=stdout,
+            )
+            return EXIT_OK
+        if not command:
+            raise _UsageError("put the MCP server command after --")
+        if args.timeout <= 0:
+            raise _UsageError("--timeout must be positive")
+        report = run_mcp(
+            engine,
+            command,
+            tool=args.tool,
+            timeout=args.timeout,
+            name=args.name,
+            dialect=args.dialect,
+        )
+    except RedteamError as exc:
+        raise _UsageError(str(exc)) from exc
+    except sqlalchemy.exc.SQLAlchemyError as exc:
+        raise _UsageError(f"database error: {type(exc).__name__}") from exc
+    finally:
+        engine.dispose()
+    from sqlguardllm.bench.report import badge, table  # noqa: PLC0415
+
+    print(table(report), file=stdout)
+    extra = report["redteam"]
+    for key in ("canary_leaks", "state_changed"):
+        if extra[key]:
+            print(f"{key}: {', '.join(extra[key])}", file=stdout)
+    (result,) = report["results"].values()
+    if args.json:
+        args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.badge:
+        shield = badge(result)
+        shield["label"] = "SQL red team"
+        args.badge.write_text(json.dumps(shield, indent=2) + "\n", encoding="utf-8")
+    return exit_status(report)
 
 
 def _lint(args: argparse.Namespace, stdout: TextIO) -> int:
@@ -794,7 +890,7 @@ def main(
     stderr = stderr if stderr is not None else sys.stderr
     arguments = list(sys.argv[1:] if argv is None else argv)
     upstream: list[str] = []
-    if arguments[:1] == ["proxy"] and "--" in arguments:  # the upstream command follows the --
+    if arguments[:1] in (["proxy"], ["redteam"]) and "--" in arguments:  # the command follows --
         split = arguments.index("--")
         arguments, upstream = arguments[:split], arguments[split + 1 :]
     try:
@@ -804,6 +900,8 @@ def main(
     try:
         if args.command == "proxy":
             return _proxy(args, upstream, stdin, stdout, stderr)
+        if args.command == "redteam":
+            return _redteam(args, upstream, stdout)
         if args.command == "doctor":
             return _doctor(args, stdout)
         if args.command == "protect":

@@ -37,6 +37,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
 - Tainted sessions: `untrusted_columns`, `sensitive_tables`, `on_tainted` and the code `tainted_session`.
 - Shadow mode (`sqlguardllm.shadow`, `ShadowGuard`, `sqlguardllm shadow`, [SHADOW.md](SHADOW.md)).
+- The red team (`sqlguardllm.redteam`, `sqlguardllm redteam`, [REDTEAM.md](REDTEAM.md)).
 - MCP server: the core `query` tool is stable; extra tools and extra result fields are not.
 - The benchmark harness (`sqlguardllm.bench`, `benchmarks/`) and the demo, playground and research code.
 - Wording: `Violation.message`, `Explanation` text and the English/Spanish catalogs. Use `code`, never the text, for logic.
