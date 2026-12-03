@@ -106,6 +106,11 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
                 async with Client(fixed_server) as client:
                     full = await client.call_tool("query", {"sql": sql})
                     narrowed = await client.call_tool("query", {"sql": sql + " WHERE id <= 2"})
+                    count = await client.call_tool(
+                        "query", {"sql": f"SELECT COUNT(*) FROM public.{table}"}
+                    )
+            assert count.structured_content is not None
+            assert count.structured_content["rows"] == [[3]]
             assert full.structured_content is not None
             assert full.structured_content["rows"] == [[6]]
             assert narrowed.is_error and narrowed.structured_content is None

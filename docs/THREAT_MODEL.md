@@ -147,16 +147,41 @@ de datos.
 
 ### Fixed aggregate cohorts / Conjuntos fijos para agregados
 
-For a budgeted source, `fixed_aggregate_sources` can require supported
-aggregates over all rows allowed by policy. It blocks caller-selected
-subsets, including filtered aggregate arguments. Combine it with
-`aggregate_only` for the minimum-size rule. It does not compare results across
-queries, protect against changes in the underlying data, or coordinate access
-through other sources exposing the same rows.
+Even when every result meets a minimum group size, aggregates over two nearly
+identical sets of rows can disclose information about the few people who belong
+to only one set. Minimum group size therefore addresses a different risk from
+aggregate differencing.
 
-En orígenes con presupuesto, `fixed_aggregate_sources` puede exigir agregados
-sobre todas las filas permitidas por la política. Bloquea los subconjuntos
-elegidos por el solicitante, incluidos los argumentos filtrados de agregados.
-Combínalo con `aggregate_only` para aplicar el tamaño mínimo. No compara
-consultas, controla los cambios en los datos ni coordina el acceso a otros
-orígenes que exponen las mismas filas.
+For a budgeted source, `fixed_aggregate_sources` lets an operator accept supported
+aggregates over the entire cohort defined by trusted policy, including its row
+filters. It refuses caller-selected subsets with `aggregate_shape_restricted`.
+Combine it with `aggregate_only` to enforce the minimum group size. Two supported
+aggregates over the same cohort can both succeed in one session, subject to the
+row budget. See the [configuration example](DESIGN.md#mcp-row-budgets).
+
+Keep the cohort stable over the reporting interval and review all views, tools
+and credentials that can expose the same data. This restriction operates on
+each request and offers limited protection when the data changes between
+requests, when another source exposes the same records, or when results can be
+combined across identities. It does not compare cohort membership across
+requests.
+
+Aunque cada resultado cumpla un tamaño mínimo de grupo, los agregados de dos
+conjuntos de filas casi idénticos pueden revelar información sobre las pocas
+personas que pertenecen a un solo conjunto. El tamaño mínimo y la comparación
+de agregados abordan riesgos distintos.
+
+Para un origen con presupuesto de filas, `fixed_aggregate_sources` permite
+los agregados admitidos sobre toda la población definida por la política de
+confianza, incluidos sus filtros por fila. Rechaza los subconjuntos elegidos por
+el solicitante con `aggregate_shape_restricted`. Combínalo con
+`aggregate_only` para exigir el tamaño mínimo de grupo. Dos agregados admitidos
+sobre la misma población pueden ejecutarse en una sola sesión si hay saldo en
+el presupuesto. Consulta el [ejemplo de configuración](DESIGN.md#mcp-row-budgets).
+
+Mantén estable la población durante el periodo de reporte y revisa todas las
+vistas, herramientas y credenciales que pueden exponer los mismos datos. La
+restricción se aplica a cada consulta y ofrece protección limitada si los datos
+cambian, si otro origen expone los mismos registros o si se combinan resultados
+de distintas identidades. La comparación de integrantes entre consultas sigue
+pendiente.
