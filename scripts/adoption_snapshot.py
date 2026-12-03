@@ -4,7 +4,7 @@ import argparse
 import gzip
 import json
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -37,6 +37,7 @@ BASELINE = {
     "listings": 2,
     "integrations": None,
 }
+MILESTONE_DATE = (date.fromisoformat(BASELINE["date"]) + timedelta(days=90)).isoformat()
 METRICS = {
     "stars": "Stars",
     "forks": "Forks",
@@ -134,10 +135,23 @@ def format_count(value):
     return "—" if value is None else f"{value:,}"
 
 
+def milestone_snapshot(history):
+    return next((row for row in history if row["date"] >= MILESTONE_DATE), None)
+
+
+def retain_snapshots(history):
+    """Keep the milestone evidence as older daily captures roll off."""
+    retained = {row["date"]: row for row in history[-365:]}
+    for row in (history[0], milestone_snapshot(history)):
+        if row is not None:
+            retained[row["date"]] = row
+    return [retained[key] for key in sorted(retained)]
+
+
 def render(history):
     newest = history[-1]
-    cutoff = datetime.fromisoformat(newest["date"]).date() - timedelta(days=90)
-    reference = next((row for row in reversed(history) if row["date"] <= cutoff.isoformat()), None)
+    baseline = history[0]
+    milestone = milestone_snapshot(history)
     sources = {
         "stars": f"[GitHub repository]({API})",
         "forks": f"[GitHub repository]({API})",
@@ -168,21 +182,27 @@ def render(history):
         for key, label in METRICS.items()
     )
     lines.extend(["", "## 90-day comparison", ""])
-    if reference is None:
-        lines.append("Comparison becomes available after the first 90 days of snapshots.")
+    if milestone is None:
+        lines.append(
+            f"Baseline **{baseline['date']}** (UTC). "
+            f"Waiting for the first snapshot on or after **{MILESTONE_DATE}** (UTC)."
+        )
     else:
         lines.extend(
             [
-                f"Reference snapshot **{reference['date']}**. Rolling download windows may differ.",
+                f"Baseline **{baseline['date']}** (UTC). "
+                f"Milestone snapshot **{milestone['date']}** (UTC), "
+                f"the first capture on or after **{MILESTONE_DATE}**. "
+                "Rolling download windows may differ.",
                 "",
-                "| Metric | Reference | Change |",
-                "| --- | ---: | ---: |",
+                "| Metric | Baseline | Milestone | Change |",
+                "| --- | ---: | ---: | ---: |",
             ]
         )
         for key, label in METRICS.items():
-            old, new = reference[key], newest[key]
+            old, new = baseline[key], milestone[key]
             change = "—" if old is None or new is None else f"{new - old:+,}"
-            lines.append(f"| {label} | {format_count(old)} | {change} |")
+            lines.append(f"| {label} | {format_count(old)} | {format_count(new)} | {change} |")
     lines.extend(
         [
             "",
@@ -253,7 +273,7 @@ def main():
     if not args.offline:
         row = collect(datetime.now(timezone.utc))
         history[row["date"]] = row
-    snapshots = [history[date] for date in sorted(history)][-365:]
+    snapshots = retain_snapshots([history[key] for key in sorted(history)])
     Path("docs/assets/adoption-history.json").write_text(
         json.dumps(snapshots, indent=2) + "\n", encoding="utf-8"
     )

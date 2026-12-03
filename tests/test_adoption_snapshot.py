@@ -1,4 +1,5 @@
 import runpy
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -31,3 +32,30 @@ def test_invalid_count_is_reported_unavailable(monkeypatch: pytest.MonkeyPatch) 
     )
     with pytest.raises(ValueError, match="download count unavailable"):
         collect()
+
+
+def test_90_day_comparison_stays_on_first_eligible_snapshot() -> None:
+    script = runpy.run_path(str(SCRIPT))
+    baseline = script["BASELINE"]
+    before = {**baseline, "date": "2027-02-26", "stars": 12}
+    milestone = {**baseline, "date": "2027-03-01", "stars": 14, "nuget": 25}
+    later = {**milestone, "date": "2027-03-08", "stars": 20}
+
+    pending = script["render"]([baseline, before])
+    assert "Waiting for the first snapshot on or after **2027-02-27**" in pending
+    dashboard = script["render"]([baseline, before, milestone, later])
+    assert "Milestone snapshot **2027-03-01**" in dashboard
+    assert "| Stars | 9 | 14 | +5 |" in dashboard
+    assert "| NuGet downloads | — | 25 | — |" in dashboard
+
+
+def test_rolling_history_retains_the_baseline_and_milestone() -> None:
+    script = runpy.run_path(str(SCRIPT))
+    baseline = script["BASELINE"]
+    target = date.fromisoformat(script["MILESTONE_DATE"])
+    milestone = {**baseline, "date": target.isoformat(), "stars": 12}
+    recent = [
+        {**baseline, "date": (target + timedelta(days=day)).isoformat()} for day in range(1, 370)
+    ]
+    retained = script["retain_snapshots"]([baseline, milestone, *recent])
+    assert retained == [baseline, milestone, *recent[-365:]]
