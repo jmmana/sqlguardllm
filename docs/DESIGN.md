@@ -374,3 +374,21 @@ trusted policy row filters where needed. MCP and the proxy accept direct,
 single-table SELECTs that project only `COUNT(*)`, `COUNT(column)`,
 `SUM(column)` or `AVG(column)`. Requests with caller-selected filters,
 subqueries or grouping are refused with `aggregate_shape_restricted`.
+
+### Aggregate cohort history for embedded applications
+
+`sqlguardllm.session_limits.AggregateCohorts` is an experimental Python
+interface for trusted applications that already obtain exact row membership
+from the same consistent database snapshot as their aggregate. Use a stable
+authenticated session and a canonical source key. Supply one source-scoped,
+keyed SHA-256 digest per unique row identifier. Call `admit` immediately
+before exposing the aggregate, and return no aggregate if it returns
+`differencing` or `cohort_unavailable`.
+
+The interface compares the symmetric difference against every admitted cohort
+in the active window. At capacity it refuses new cohorts and retains all
+live comparisons. State is process-local. Applications
+must enforce minimum group size and stable identities separately. Comparisons
+do not span identities, workers or windows, or cover inference from combinations
+of several queries. Built-in MCP and proxy execution still use their separate
+fixed-cohort restrictions.

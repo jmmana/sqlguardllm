@@ -1,14 +1,86 @@
-"""Bounded process-local row budgets for delivered MCP results."""
+"""Bounded process-local row budgets and aggregate cohort comparisons."""
 
 from __future__ import annotations
 
 import threading
 from collections.abc import Callable, Iterable, Mapping
+from itertools import islice
 from time import monotonic
+from typing import Literal
 
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import SqlglotError
+
+
+class AggregateCohorts:
+    """Compare trusted membership snapshots before aggregate delivery.
+
+    The application supplies source-scoped, keyed 32-byte digests of unique
+    row identifiers from the same database snapshot as the aggregate.
+    """
+
+    def __init__(
+        self,
+        min_difference: Mapping[str, int],
+        window_seconds: int,
+        *,
+        max_members: int = 512,
+        max_cohorts: int = 8,
+        max_scopes: int = 64,
+    ) -> None:
+        limits = (window_seconds, max_members, max_cohorts, max_scopes)
+        if any(type(limit) is not int or limit < 1 for limit in limits):
+            raise ValueError("aggregate history limits must be positive integers")
+        if any(type(limit) is not int or limit < 1 for limit in min_difference.values()):
+            raise ValueError("minimum cohort differences must be positive integers")
+        self._min_difference = dict(min_difference)
+        self._window = window_seconds
+        self._max_members = max_members
+        self._max_cohorts = max_cohorts
+        self._max_scopes = max_scopes
+        self._history: dict[tuple[str, str], tuple[float, list[frozenset[bytes]]]] = {}
+        self._lock = threading.Lock()
+
+    def admit(
+        self, session: str, source: str, members: Iterable[bytes]
+    ) -> Literal["differencing", "cohort_unavailable"] | None:
+        """Record an admissible cohort, or return a refusal without recording it."""
+        minimum = self._min_difference.get(source)
+        if not session or minimum is None:
+            return "cohort_unavailable"
+
+        tokens = list(islice(members, self._max_members + 1))
+        if len(tokens) > self._max_members or any(
+            type(token) is not bytes or len(token) != 32 for token in tokens
+        ):
+            return "cohort_unavailable"
+        cohort = frozenset(tokens)
+        if len(cohort) != len(tokens):
+            return "cohort_unavailable"
+
+        with self._lock:
+            now = monotonic()
+            expired = [key for key, (until, _) in self._history.items() if until <= now]
+            for key in expired:
+                del self._history[key]
+            key = (session, source)
+            scope = self._history.get(key)
+            if scope is None:
+                if len(self._history) >= self._max_scopes:
+                    return "cohort_unavailable"
+                self._history[key] = (now + self._window, [cohort])
+                return None
+            _, prior = scope
+            if any(
+                len(cohort) + len(previous) - 2 * len(cohort & previous) < minimum
+                for previous in prior
+            ):
+                return "differencing"
+            if len(prior) >= self._max_cohorts:
+                return "cohort_unavailable"
+            prior.append(cohort)
+        return None
 
 
 class RowBudgets:

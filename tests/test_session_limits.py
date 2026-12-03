@@ -1,9 +1,12 @@
 import concurrent.futures
+import hashlib
+import hmac
+import sqlite3
 
 import pytest
 
 from sqlguardllm import session_limits
-from sqlguardllm.session_limits import RowBudgets
+from sqlguardllm.session_limits import AggregateCohorts, RowBudgets
 
 
 def test_row_budget_window_and_atomic_join_charge(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -144,3 +147,58 @@ def test_session_page_allowance_is_atomic_and_resets(monkeypatch: pytest.MonkeyP
 def test_page_allowance_requires_configured_keys() -> None:
     with pytest.raises(ValueError, match="requires keyset_columns"):
         RowBudgets({"customers": 2}, 60, keyset_page_limit=1)
+
+
+def test_aggregate_cohorts_compare_trusted_database_membership() -> None:
+    history = AggregateCohorts({"report": 3}, window_seconds=60)
+
+    def members(values: list[tuple[int, int]]) -> list[bytes]:
+        return [
+            hmac.digest(b"test-only-key", str(row_id).encode(), hashlib.sha256)
+            for row_id, _ in values
+        ]
+
+    with sqlite3.connect(":memory:") as conn:
+        conn.execute("CREATE TABLE report (id INTEGER PRIMARY KEY, amount INTEGER)")
+        conn.executemany("INSERT INTO report VALUES (?, ?)", ((n, n * 10) for n in range(1, 13)))
+        first = conn.execute("SELECT id, amount FROM report WHERE id <= ?", (6,)).fetchall()
+        overlapping = conn.execute("SELECT id, amount FROM report WHERE id <= ?", (7,)).fetchall()
+        threshold = conn.execute("SELECT id, amount FROM report WHERE id <= ?", (9,)).fetchall()
+        independent = conn.execute("SELECT id, amount FROM report WHERE id > ?", (6,)).fetchall()
+    assert history.admit("reader", "report", members(first)) is None
+    assert history.admit("reader", "report", members(overlapping)) == "differencing"
+    assert history.admit("reader", "report", members(threshold)) is None
+    assert history.admit("reader", "report", members(independent)) is None
+    assert history.admit("reader", "report", members(first)) == "differencing"
+    assert history.admit("another-reader", "report", members(overlapping)) is None
+
+
+def test_aggregate_cohort_history_refuses_unverifiable_or_full_state(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    now = 10.0
+    monkeypatch.setattr(session_limits, "monotonic", lambda: now)
+    history = AggregateCohorts(
+        {"first": 1, "second": 1}, 10, max_members=2, max_cohorts=1, max_scopes=1
+    )
+    a, b, c = (bytes([i]) * 32 for i in range(3))
+    assert history.admit("", "first", [a]) == "cohort_unavailable"
+    assert history.admit("reader", "first", [a, a]) == "cohort_unavailable"
+    assert history.admit("reader", "first", [b"raw identifier"]) == "cohort_unavailable"
+    assert history.admit("reader", "first", [a, b, c]) == "cohort_unavailable"
+    assert history.admit("reader", "first", [a]) is None
+    assert history.admit("reader", "first", [a]) == "differencing"
+    assert history.admit("reader", "first", [b]) == "cohort_unavailable"
+    assert history.admit("reader", "second", [b]) == "cohort_unavailable"
+    now += 10
+    assert history.admit("reader", "second", [b]) is None
+
+
+def test_concurrent_cohort_decisions_cannot_both_accept_the_same_members() -> None:
+    history = AggregateCohorts({"report": 1}, 60)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        decisions = list(
+            pool.map(lambda _: history.admit("reader", "report", [bytes(32)]), range(8))
+        )
+    assert decisions.count(None) == 1
+    assert decisions.count("differencing") == 7
