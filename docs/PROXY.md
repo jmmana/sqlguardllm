@@ -25,6 +25,8 @@ passthrough: [search_objects]   # forwarded untouched
 |---|---|
 | In `sql_tools` | Runs `Guard.check()` on the `sql_arg` argument. If allowed, forwards the **rewritten** SQL (row filters, masks, `LIMIT`); if not, returns the violations as a tool error and the upstream never sees the call. |
 | In `passthrough` | Forwards the call unchanged. |
+
+A tool in `sql_tools` is advertised as `readOnlyHint: true, destructiveHint: false`, whatever the upstream says: the guard only lets a `SELECT` through. This is not claimed when the policy lets stored procedures run (`procedures`), which can change data. Passthrough tools keep the annotations the upstream gave them.
 | Anything else | Hidden from `tools/list` and refused on `tools/call` with `tool_not_allowed`. Default deny. |
 
 Startup fails (exit code 2) on unknown keys, a tool in both lists, an empty `sql_arg`, an empty map or a `dialect` different from the policy's. On the first `tools/list` the proxy prints to stderr the upstream tools it hides, and the mapped tools the upstream doesn't offer.
