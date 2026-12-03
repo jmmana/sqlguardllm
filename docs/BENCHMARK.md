@@ -253,6 +253,8 @@ relative to plain rejection. The 30-point difference between the unguarded and g
 tenant-filter rewriting. This pilot measures a single small model on 20 related questions, with only
 two opportunities for hints to change the result.
 
+Re-run on 2026-12-03 on `main` after the MCP result fields of #295, query advice and data classes: the same model hash, seed and cases gave the same 1 / 20, 7 / 20 and 7 / 20, with no gains or losses from hints. Those changes touch the fields of a successful result, not the text of a rejection.
+
 The run used 24 local CPU inference calls at zero API cost. Reproduction parameters are in the
 [published aggregate report](../research/accuracy/spider-pilot-remediation-v1.json). Download the
 [pinned Qwen2.5-Coder-0.5B-Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/ebb2015119c907b064c512bf053e945850b5875f/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf)
@@ -263,6 +265,6 @@ and `llama-cpp-python==0.3.38` installed. Pass the downloaded model path as the 
 python -m research.accuracy.run ./qwen2.5-coder-0.5b-instruct-q4_k_m.gguf --seed 217 --threads 2
 ```
 
-En español, el piloto de 20 preguntas obtuvo 1/20 sin política y 7/20 en cada variante con política.
+En español, el piloto de 20 preguntas obtuvo 1/20 sin política y 7/20 en cada variante con política. El 2026-12-03 se volvió a ejecutar sobre `main` tras los cambios de #295, los consejos y las clases de datos, con el mismo modelo, semilla y casos, y dio exactamente lo mismo.
 Hubo dos rechazos iniciales. Las sugerencias no cambiaron la precisión observada frente a la
 variante con rechazo simple. El comando reproduce el piloto con inferencia local y el modelo fijado.

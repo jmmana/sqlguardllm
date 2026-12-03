@@ -79,6 +79,7 @@ nav:
       - Red-team your own agent (experimental):
           - English: REDTEAM.md
           - Español: es/REDTEAM.md
+      - Qué dice el resultado de query (es): es/MCP_RESULT.md
       - HTTP server and clients: SERVER.md
       - Engine stdio protocol: PROTOCOL.md
 hooks:
