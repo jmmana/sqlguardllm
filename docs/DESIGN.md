@@ -345,7 +345,8 @@ direct table is refused before execution when its leading sort column is the
 configured key and its WHERE compares that key with a literal range bound.
 It also counts row-value comparisons whose columns match a prefix of the
 sort order and whose bounds are all literals. These checks can also match
-ordinary limited range reads. The rule covers a direct table with scalar or
+ordinary limited range reads. A sort alias or projection position is resolved
+when it names a directly projected source column. The rule covers a direct table with scalar or
 tuple literal bounds. Joins, CTEs, compound queries and expression-based
 bounds remain subject to the row budget. Aggregate results are evaluated
 separately from pagination.

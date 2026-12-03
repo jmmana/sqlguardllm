@@ -40,6 +40,10 @@ def test_keyset_rule_restricts_only_configured_range_reads(dialect: str) -> None
     budgets = RowBudgets({"customers": 2}, 60, keyset_columns={"CUSTOMERS": "id"})
     sql = "SELECT c.id FROM customers AS c WHERE 1 <= (c.id) ORDER BY c.id LIMIT 1"
     assert not budgets.permits_keyset(sql, dialect, ["public.customers"])
+    alias = "SELECT c.id AS cursor_id FROM customers c WHERE c.id > 1 ORDER BY cursor_id LIMIT 1"
+    ordinal = "SELECT c.name, c.id FROM customers c WHERE c.id > 1 ORDER BY 2 LIMIT 1"
+    for statement in (alias, ordinal):
+        assert not budgets.permits_keyset(statement, dialect, ["customers"])
     assert budgets.permits_keyset(sql, dialect, ["other"])
     assert RowBudgets({"customers": 2}, 60).permits_keyset(sql, dialect, ["customers"])
     for sql in (
@@ -47,6 +51,8 @@ def test_keyset_rule_restricts_only_configured_range_reads(dialect: str) -> None
         "SELECT id FROM customers WHERE id = 1 ORDER BY id LIMIT 1",
         "SELECT id FROM customers WHERE id > 1 ORDER BY id",
         "SELECT id FROM customers WHERE id > 1 ORDER BY name, id LIMIT 1",
+        "SELECT name AS first, id FROM customers WHERE id > 1 ORDER BY first LIMIT 1",
+        "SELECT name, id FROM customers WHERE id > 1 ORDER BY 1 LIMIT 1",
         "SELECT id FROM customers WHERE name > 'A' ORDER BY id LIMIT 1",
         "SELECT id FROM customers WHERE EXISTS (SELECT 1 WHERE id > 1) ORDER BY id LIMIT 1",
     ):
@@ -60,7 +66,10 @@ def test_composite_cursor_uses_the_same_session_allowance_as_one_column(dialect:
     )
 
     def permits(predicate: str, session: str = "first") -> bool:
-        sql = f"SELECT c.id FROM customers c WHERE {predicate} ORDER BY c.id, c.name LIMIT 1"
+        sql = (
+            f"SELECT c.id AS cursor_id, c.name FROM customers c WHERE {predicate} "
+            "ORDER BY cursor_id, 2 LIMIT 1"
+        )
         return budgets.permits_keyset(sql, dialect, ["customers"], lambda: session)
 
     assert permits("(c.name, c.id) > ('Ana', 1)")

@@ -114,6 +114,7 @@ covers a composite cursor when the compared columns match the start of the
 sort order and all bounds are literals. The rule can also refuse ordinary
 range reads. Other pagination shapes remain subject to row budgets. See
 [MCP row budgets](DESIGN.md#mcp-row-budgets).
+Sort aliases and positions count when they refer to directly projected columns.
 
 An optional `keyset_page_limit` admits a bounded number of these requests
 per configured source and trusted session during a budget window. It counts
@@ -128,6 +129,8 @@ También se incluyen los cursores compuestos si las columnas de la comparación
 coinciden con el inicio del orden y todos los límites son literales. La regla
 también puede rechazar lecturas ordinarias por rango. Las demás formas de
 paginación siguen sujetas al presupuesto de filas.
+Los alias y posiciones de ordenación cuentan cuando apuntan a columnas
+proyectadas directamente.
 
 `keyset_page_limit` permite un número limitado de estas solicitudes por
 origen configurado y sesión confiable durante la ventana del presupuesto.

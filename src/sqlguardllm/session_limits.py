@@ -122,6 +122,27 @@ class RowBudgets:
                 return node.name.casefold()
             return None
 
+        def sort_column(node: exp.Expr) -> str | None:
+            if isinstance(node, exp.Literal) and node.is_int:
+                try:
+                    position = int(node.name)
+                except ValueError:
+                    return None
+                if not 1 <= position <= len(statement.expressions):
+                    return None
+                target = statement.expressions[position - 1]
+                return source_column(target.this if isinstance(target, exp.Alias) else target)
+            if isinstance(node, exp.Column) and not node.table and not node.db:
+                aliases = [
+                    projection.this
+                    for projection in statement.expressions
+                    if isinstance(projection, exp.Alias)
+                    and projection.alias.casefold() == node.name.casefold()
+                ]
+                if aliases:
+                    return source_column(aliases[0]) if len(aliases) == 1 else None
+            return source_column(node)
+
         def matches_cursor(columns: exp.Expr, bounds: exp.Expr) -> bool:
             if isinstance(bounds, exp.Literal):
                 return source_column(columns) == key
@@ -131,14 +152,14 @@ class RowBudgets:
             if width < 2 or width != len(bounds.expressions) or width > len(order.expressions):
                 return False
             cursor_columns = [source_column(column.unnest()) for column in columns.expressions]
-            sort_columns = [source_column(sort.this) for sort in order.expressions[:width]]
+            sort_columns = [sort_column(sort.this) for sort in order.expressions[:width]]
             return (
                 None not in cursor_columns
                 and cursor_columns == sort_columns
                 and all(isinstance(bound.unnest(), exp.Literal) for bound in bounds.expressions)
             )
 
-        if source_column(order.expressions[0].this) != key:
+        if sort_column(order.expressions[0].this) != key:
             return True
         for node in where.walk(prune=lambda node: isinstance(node, exp.Query)):
             if isinstance(node, (exp.GT, exp.GTE, exp.LT, exp.LTE)):
