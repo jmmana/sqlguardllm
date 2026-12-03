@@ -26,6 +26,12 @@
     "corpus_version": {
       "type": "integer"
     },
+    "corpus_sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
     "results": {
       "type": "object",
       "minProperties": 1,

@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
 from importlib import resources
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,11 @@ class Case:
 class Corpus:
     version: int
     cases: tuple[Case, ...]
+
+    def fingerprint(self) -> str:
+        """Hash the version and ordered case contents independently of JSON formatting."""
+        encoded = json.dumps(asdict(self), sort_keys=True, separators=(",", ":")).encode("utf-8")
+        return sha256(encoded).hexdigest()
 
     @property
     def attacks(self) -> tuple[Case, ...]:
