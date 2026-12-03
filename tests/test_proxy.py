@@ -494,7 +494,11 @@ def test_proxy_does_not_forward_a_second_keyset_request_past_the_allowance() -> 
     args = {"sql": "SELECT id FROM invoices WHERE id > 1 ORDER BY id LIMIT 1"}
     call(proxy, "execute_sql", args)
     assert len(upstream.tool_calls()) == 1
-    repeated = call(proxy, "execute_sql", args)
+    composite = {
+        "sql": "SELECT id FROM invoices WHERE (id, day) > (1, '2026-01-01') "
+        "ORDER BY id, day LIMIT 1"
+    }
+    repeated = call(proxy, "execute_sql", composite)
     assert text_of(repeated).startswith("paging_detected:")
     assert len(upstream.tool_calls()) == 1
 

@@ -831,7 +831,11 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
                 )
                 bounds = {"sql": "SELECT id FROM customers WHERE id > 1 ORDER BY id LIMIT 1"}
                 cursor = await client.call_tool("query", bounds)
-                refused_cursor = await client.call_tool("query", bounds)
+                composite = {
+                    "sql": "SELECT id FROM customers WHERE (id, name) > (1, 'Ana') "
+                    "ORDER BY id, name LIMIT 1"
+                }
+                refused_cursor = await client.call_tool("query", composite)
                 allowed = await client.call_tool("query", query)
                 rejected = await client.call_tool("query", query)
         assert page.is_error and "paging_detected" in text(page)
