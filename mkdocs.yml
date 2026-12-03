@@ -67,6 +67,9 @@ nav:
       - Check what the agent can write (experimental):
           - English: DOCTOR.md
           - Español: es/DOCTOR.md
+      - Red-team your own agent (experimental):
+          - English: REDTEAM.md
+          - Español: es/REDTEAM.md
       - HTTP server and clients: SERVER.md
       - Engine stdio protocol: PROTOCOL.md
 hooks:

@@ -37,6 +37,7 @@ Esto puede cambiar, o eliminarse, en cualquier versión menor. Cada elemento lle
 - Procedimientos almacenados: `Policy.procedures` y los códigos `procedure_not_allowed`, `procedure_param_invalid`.
 - Sesiones contaminadas: `untrusted_columns`, `sensitive_tables`, `on_tainted` y el código `tainted_session`.
 - Modo sombra (`sqlguardllm.shadow`, `ShadowGuard`, `sqlguardllm shadow`, [SHADOW.md](SHADOW.md)).
+- El red team (`sqlguardllm.redteam`, `sqlguardllm redteam`, [REDTEAM.md](REDTEAM.md)).
 - Servidor MCP: la herramienta `query` básica es estable; las herramientas adicionales y los campos extra de los resultados no.
 - El banco de pruebas (`sqlguardllm.bench`, `benchmarks/`) y el código de demos, playground e investigación.
 - Redacción: `Violation.message`, el texto de `Explanation` y los catálogos en inglés y español. Usa `code`, nunca el texto, para la lógica.
