@@ -31,7 +31,8 @@ def table() -> Iterator[tuple[Any, str]]:
     engine = sa.create_engine(url)
     with engine.begin() as conn:
         conn.exec_driver_sql(
-            f"CREATE TABLE public.{name} (id SERIAL PRIMARY KEY, branch INT, label TEXT, phone TEXT)"
+            f"CREATE TABLE public.{name} "
+            "(id SERIAL PRIMARY KEY, branch INT, label TEXT, phone TEXT)"
         )
         for i in range(6):
             conn.exec_driver_sql(
