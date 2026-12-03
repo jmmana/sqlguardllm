@@ -3,6 +3,7 @@ export type { EngineEnv, PlatformInfo, ResolveEngineOptions } from "./engine";
 import { LocalEngine, type LocalOptions } from "./local";
 export type { LocalOptions } from "./local";
 export type * from "./generated";
+import type { WireExplainResult } from "./generated";
 
 export type Fetch =(input: string, init?: RequestInit) => Promise<Response>;
 
@@ -19,6 +20,10 @@ export interface Explanation extends Record<string, unknown> {
   sql?: string | null;
   tables?: string[];
   violations?: Violation[];
+  /** Experimental. Findings and the 1-100 score; present only when the policy has an `advice` section. */
+  advice?: WireExplainResult["advice"];
+  /** Experimental. Class to the `table.column` entries it reads; present only when the policy has data classes. */
+  data_classes?: WireExplainResult["data_classes"];
 }
 export interface SqlGuardOptions {
   baseUrl: string;

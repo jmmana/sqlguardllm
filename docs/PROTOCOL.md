@@ -8,7 +8,7 @@
 - Messages are JSON objects on one line (no embedded raw newlines). Responses are ASCII-only JSON.
 - SQL and context are never logged or echoed in errors.
 
-The single JSON Schema is [`schema/protocol/protocol.schema.json`](https://github.com/jmmana/sqlguardllm/blob/main/schema/protocol/protocol.schema.json). `CheckResult` and `ExplainResult` are the bodies of HTTP `POST /v1/check` and `/v1/explain` and the `result` of the `check` and `explain` responses. The server tests, the protocol tests and the clients all validate against it.
+The single JSON Schema is [`schema/protocol/protocol.schema.json`](https://github.com/jmmana/sqlguardllm/blob/main/schema/protocol/protocol.schema.json). `ExplainResult` also carries two optional, experimental fields: `advice` (when the policy has an [`advice`](ADVICE.md) section) and `data_classes` (when it has [data classes](CLASSES.md)); both are absent otherwise, and the Node.js and .NET clients type them. `CheckResult` and `ExplainResult` are the bodies of HTTP `POST /v1/check` and `/v1/explain` and the `result` of the `check` and `explain` responses. The server tests, the protocol tests and the clients all validate against it.
 
 ## Requests
 

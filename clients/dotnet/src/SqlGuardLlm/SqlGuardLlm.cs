@@ -27,7 +27,26 @@ public sealed record CheckResult
 
 /// <summary>Result of /v1/explain. <see cref="Raw"/> holds the whole JSON object.</summary>
 public sealed record ExplainResult(
-    bool Ok, string? Sql, IReadOnlyList<string> Tables, IReadOnlyList<Violation> Violations, JsonElement Raw);
+    bool Ok, string? Sql, IReadOnlyList<string> Tables, IReadOnlyList<Violation> Violations, JsonElement Raw)
+{
+    /// <summary>Experimental. Findings and the 1-100 score; <c>null</c> unless the policy has an <c>advice</c> section.</summary>
+    public QueryAdvice? Advice => Wire.ParseAdvice(Raw);
+
+    /// <summary>Experimental. Class to the <c>table.column</c> entries the query reads; empty unless the policy has data classes.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> DataClasses => Wire.ParseDataClasses(Raw);
+}
+
+/// <summary>Experimental. One thing that makes a query wasteful: a stable code, what it points at, and its penalty.</summary>
+public sealed record AdviceFinding(string Code, string Detail, int Penalty);
+
+/// <summary>
+/// Experimental. Query advice from an explanation. <see cref="Columns"/> is clause to column names as written;
+/// <see cref="Tables"/> is table to clause to column names, resolved to the physical table.
+/// </summary>
+public sealed record QueryAdvice(
+    int Score, bool Warn, IReadOnlyList<AdviceFinding> Findings,
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Columns,
+    IReadOnlyDictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>> Tables);
 
 /// <summary>Result of /v1/health.</summary>
 public sealed record HealthResult(

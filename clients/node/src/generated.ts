@@ -68,6 +68,25 @@ export type Policy = {
   }>;
   /** Experimental. Only read by sqlguardllm mcp --auth oidc: context path (user.tenant_id) to claim of the verified access token. The key role names the claim that selects the role of a policy set. A missing claim leaves the value out (missing_context). */
   context_from_claims?: Record<string, string>;
+  /** Experimental. Opt-in query advice: findings and a 1-100 score for allowed but wasteful queries. It never changes the decision unless min_score is set. */
+  advice?: (null | {
+    enabled?: boolean;
+    /** Tables where no-filter does not apply. */
+    small_tables?: string[];
+    /** Finding code to penalty, overriding the default. */
+    weights?: { [K in "select-star" | "no-filter" | "no-row-bound" | "leading-wildcard" | "function-on-filtered-column" | "or-chain" | "unlinked-join" | "deep-nesting" | "order-without-limit"]?: number };
+    warn_below?: (number | null);
+    min_score?: (number | null);
+  });
+  /** Experimental. Kinds of sensitive data and what happens to them. They compile into hidden_columns and masked_columns; an explicit entry there wins. */
+  data_classes?: (null | Record<string, {
+    action: "hide" | "mask";
+    strategy?: "null" | "redact" | "hash" | "partial";
+  }>);
+  /** Experimental. table.column -> a class defined in data_classes. */
+  column_classes?: (null | Record<string, string>);
+  /** Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it. */
+  not_sensitive?: (null | Record<string, string>);
 };
 
 /** Values for the {context.path} placeholders of the row filters. */
@@ -105,6 +124,20 @@ export type WireExplainResult = {
   limit: (number | null);
   violations: WireViolation[];
   text: string;
+  /** Present only when the policy has an advice section. Experimental. */
+  advice?: {
+    score: number;
+    warn: boolean;
+    findings: {
+      code: string;
+      detail: string;
+      penalty: number;
+    }[];
+    columns: Record<string, string[]>;
+    tables: Record<string, Record<string, string[]>>;
+  };
+  /** Present only when the policy has data classes. Experimental. */
+  data_classes?: Record<string, string[]>;
 };
 
 export type WireErrorBody = {

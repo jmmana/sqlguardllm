@@ -57,7 +57,44 @@
         "row_filters": {"type": "object", "additionalProperties": {"type": "string"}},
         "limit": {"type": ["integer", "null"]},
         "violations": {"type": "array", "items": {"$ref": "#/$defs/Violation"}},
-        "text": {"type": "string"}
+        "text": {"type": "string"},
+        "advice": {
+          "type": "object",
+          "description": "Present only when the policy has an advice section. Experimental.",
+          "required": ["score", "warn", "findings", "columns", "tables"],
+          "properties": {
+            "score": {"type": "integer", "minimum": 1, "maximum": 100},
+            "warn": {"type": "boolean"},
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "detail", "penalty"],
+                "properties": {
+                  "code": {"type": "string"},
+                  "detail": {"type": "string"},
+                  "penalty": {"type": "integer", "minimum": 0}
+                }
+              }
+            },
+            "columns": {
+              "type": "object",
+              "additionalProperties": {"type": "array", "items": {"type": "string"}}
+            },
+            "tables": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "additionalProperties": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        },
+        "data_classes": {
+          "type": "object",
+          "description": "Present only when the policy has data classes. Experimental.",
+          "additionalProperties": {"type": "array", "items": {"type": "string"}}
+        }
       }
     },
     "ErrorBody": {

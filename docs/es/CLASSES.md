@@ -53,4 +53,3 @@ Las clases que propone: `email`, `phone`, `national_id` (`curp`, `rfc`, `nss`, `
 - **Solo nombres.** Una columna sensible con nombre inocente (`contact`, `notes`) no se encuentra, y una inofensiva puede marcarse (`network_docs.rfc_number` arriba). Revisa la propuesta. Comprobar valores (por ejemplo formatos de correo, Luhn de tarjetas, CURP y CLABE sobre una muestra acotada) todavía no está construido.
 - **Columnas completas.** No se ven los valores sensibles dentro de una columna JSON o de texto libre.
 - **Inferencia con agregados.** Una clase oculta o enmascara una columna; no impide que alguien deduzca un valor con `COUNT` o `SUM` sobre ella. Véase el [modelo de amenazas](../THREAT_MODEL.md).
-- Los clientes de Node.js y .NET todavía no exponen `data_classes` en las explicaciones.
