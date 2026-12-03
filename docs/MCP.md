@@ -13,7 +13,11 @@ To enable [experimental controlled writes](WRITES.md), configure `writes` in the
 | `explain_query` | [`Guard.explain()`](DESIGN.md#richer-policies) without running anything: whether the query is allowed, the tables and columns it reads, the masks, group sizes, row filters (as written in the policy, with their `{user.…}` placeholders) and limit it gets, or the violations |
 | `query` | `Guard.enforce()`, then the safe SQL in a read-only transaction: `{"columns": [...], "rows": [[...]], "row_count": n, "limit_reached": bool}`, at most `max_rows` rows |
 
-A rejected query comes back as a tool error with one `code: message` line per violation, such as `hidden_column: customers.email is a hidden column`, so the model can repair it.
+A rejected `query` call returns one `code: message` line per violation. When a safe correction is available, the localized hint follows the message in parentheses. `explain_query` exposes the same guidance as an optional `fix` field on each violation. The machine-readable code stays at the beginning of each error line.
+
+Audit failures, tainted sessions and policy denials of write operations or stored procedures require application or operator review.
+
+En español, `--language es` también localiza las sugerencias. `query` agrega cada sugerencia al final de su línea y `explain_query` la devuelve en el campo opcional `fix`.
 
 For verified per-user identity over HTTP, see [the multi-tenant OIDC setup](MCP_OIDC.md) ([Español](es/MCP_OIDC.md)).
 

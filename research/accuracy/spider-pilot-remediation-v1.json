@@ -1,0 +1,36 @@
+{
+  "model_revision": "sha256:1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32",
+  "dataset_revision": "sha256:21477665af858e8088b1e897d24f26a3fca7692cb0335f83646f72996839362b",
+  "seed": 217,
+  "cases": 20,
+  "arms": {
+    "no_guard": {
+      "correct": 1,
+      "missing": 6,
+      "accuracy": 0.05
+    },
+    "plain": {
+      "correct": 7,
+      "missing": 7,
+      "accuracy": 0.35
+    },
+    "hints": {
+      "correct": 7,
+      "missing": 7,
+      "accuracy": 0.35
+    }
+  },
+  "hints_vs_plain": {
+    "gains": 0,
+    "losses": 0
+  },
+  "model_calls": 24,
+  "initial_refusal_codes": {
+    "hidden_column": 2
+  },
+  "prompt_revision": "spider-pilot-remediation-v1",
+  "llama_cpp_python": "0.3.38",
+  "sqlglot": "30.35.0",
+  "threads": 2,
+  "sqlite": "3.53.1"
+}

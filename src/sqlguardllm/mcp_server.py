@@ -237,8 +237,15 @@ def _type_name(column_type: Any) -> str:
         return type(column_type).__name__
 
 
-def _violation_text(violations: tuple[Violation, ...] | list[Violation]) -> str:
-    return "\n".join(f"{item.code.value}: {item.message}" for item in violations)
+def _violation_text(
+    violations: tuple[Violation, ...] | list[Violation], *, include_fix: bool = False
+) -> str:
+    return "\n".join(
+        f"{item.code.value}: {item.message} ({item.fix})"
+        if include_fix and item.fix is not None
+        else f"{item.code.value}: {item.message}"
+        for item in violations
+    )
 
 
 def _begin_read_only(conn: Connection, timeout: float) -> Callable[[], None]:
@@ -801,7 +808,7 @@ class _Tools:
                 raise ToolError(_violation_text([refusal]))
         decision = self.guard.check(sql, self._context)
         if not decision.ok or decision.sql is None:
-            raise ToolError(_violation_text(decision.violations))
+            raise ToolError(_violation_text(decision.violations, include_fix=True))
         safe_sql = decision.sql
 
         @functools.cache

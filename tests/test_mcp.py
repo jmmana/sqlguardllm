@@ -256,7 +256,10 @@ def test_hidden_column_is_rejected_with_a_message_the_model_can_use(
     server: MCPServer[Any],
 ) -> None:
     message = call_error(server, "query", {"sql": "SELECT name, email FROM customers"})
-    assert message == "hidden_column: customers.email is a hidden column"
+    assert message == (
+        "hidden_column: customers.email is a hidden column "
+        "(Use only columns the application has authorized for this task.)"
+    )
     assert "@example.com" not in message
     assert call_error(server, "query", {"sql": "SELECT * FROM customers"}).startswith(
         "hidden_column:"
@@ -270,7 +273,10 @@ def test_masked_column_comes_back_masked(server: MCPServer[Any]) -> None:
 
 def test_tables_outside_the_policy_are_rejected(server: MCPServer[Any]) -> None:
     message = call_error(server, "query", {"sql": "SELECT value FROM secrets"})
-    assert message == "table_not_allowed: secrets is not an allowed table"
+    assert message == (
+        "table_not_allowed: secrets is not an allowed table "
+        "(Use a data source already authorized for this task.)"
+    )
 
 
 def test_aggregate_only_table(server: MCPServer[Any]) -> None:
@@ -354,7 +360,10 @@ def test_slow_query_is_cancelled(url: str) -> None:
 def test_messages_in_spanish(url: str) -> None:
     server = create_server(make_policy(), url, context=CONTEXT, language="es")
     message = call_error(server, "query", {"sql": "SELECT value FROM secrets"})
-    assert message == "table_not_allowed: secrets no es una tabla permitida"
+    assert message == (
+        "table_not_allowed: secrets no es una tabla permitida "
+        "(Usa una fuente de datos que ya esté autorizada para esta tarea.)"
+    )
     message = call_error(server, "describe_table", {"table": "ghost"})
     assert message == "ghost no existe en la base de datos"
 
