@@ -416,6 +416,8 @@ def test_cli_usage_errors(files: dict[str, Path]) -> None:
 
 
 def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
+    forwarded: list[str] = []
+
     class RowsUpstream(FakeUpstream):
         def request(self, method: str, params: Any) -> dict[str, Any]:
             if method == "tools/list":
@@ -428,6 +430,7 @@ def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
                 }
             if method != "tools/call":
                 return super().request(method, params)
+            forwarded.append(params["arguments"]["sql"])
             sql = params["arguments"]["sql"]
             payload: dict[str, Any] = {"content": [{"type": "text", "text": "extra upstream data"}]}
             if "'valid'" in sql:
@@ -449,7 +452,9 @@ def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
     allowed = call(proxy, "execute_sql", statement)
     assert allowed["result"]["structuredContent"] == {"rows": [[1], [2]]}
     assert json.loads(text_of(allowed)) == {"rows": [[1], [2]]}
+    assert len(forwarded) == 2
     exhausted = call(proxy, "execute_sql", statement)
+    assert len(forwarded) == 2
     assert exhausted["result"]["isError"] is True
     assert text_of(exhausted).startswith("row_budget_exceeded:")
     assert exhausted["result"]["structuredContent"] == {"code": "row_budget_exceeded"}

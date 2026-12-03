@@ -955,6 +955,17 @@ class _Tools:
                 else "Offset pagination is restricted for this query."
             )
             raise ToolError(f"paging_detected: {message}")
+        if self.row_budgets is not None and self.row_budgets.covers(decision.tables):
+            session = budget_session()
+            if not session:
+                message = (
+                    "No se pudo identificar la sesión para aplicar el presupuesto de filas."
+                    if self.language == "es"
+                    else "The session could not be identified for row-budget accounting."
+                )
+                raise ToolError(f"row_budget_unavailable: {message}")
+            if self.row_budgets.exhausted(session, decision.tables):
+                raise self._row_budget_exceeded()
         if self.row_budgets is not None and not self.row_budgets.permits_keyset(
             sql, self.dialect, decision.tables, budget_session
         ):
@@ -964,17 +975,6 @@ class _Tools:
                 else "Keyset pagination is restricted for this query."
             )
             raise ToolError(f"paging_detected: {message}")
-        if (
-            self.row_budgets is not None
-            and self.row_budgets.covers(decision.tables)
-            and not budget_session()
-        ):
-            message = (
-                "No se pudo identificar la sesión para aplicar el presupuesto de filas."
-                if self.language == "es"
-                else "The session could not be identified for row-budget accounting."
-            )
-            raise ToolError(f"row_budget_unavailable: {message}")
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 
@@ -1042,15 +1042,18 @@ class _Tools:
         if self.row_budgets is not None and not self.row_budgets.consume(
             budget_session(), decision.tables, len(serialized_rows)
         ):
-            message = (
-                "Se agotó el presupuesto de filas de la sesión o no se pudo verificar."
-                if self.language == "es"
-                else "The session row budget was exceeded or could not be verified."
-            )
-            raise ToolError(f"row_budget_exceeded: {message}")
+            raise self._row_budget_exceeded()
         return self._query_output(
             sql, explanation, columns, serialized_rows, truncated, plan_warnings=plan_warnings
         )
+
+    def _row_budget_exceeded(self) -> ToolError:
+        message = (
+            "Se agotó el presupuesto de filas de la sesión o no se pudo verificar."
+            if self.language == "es"
+            else "The session row budget was exceeded or could not be verified."
+        )
+        return ToolError(f"row_budget_exceeded: {message}")
 
     def _query_output(
         self,

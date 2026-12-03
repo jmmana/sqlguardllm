@@ -547,6 +547,10 @@ class Proxy:
             sql, self.guard.policy.dialect, result.tables
         ):
             return reply(_privacy_error("paging_detected", "offset pagination is restricted"))
+        if budgets is not None and budgets.exhausted("stdio", result.tables):
+            return reply(
+                _privacy_error("row_budget_exceeded", "the session row budget was exceeded")
+            )
         if budgets is not None and not budgets.permits_keyset(
             sql, self.guard.policy.dialect, result.tables, lambda: "stdio"
         ):
