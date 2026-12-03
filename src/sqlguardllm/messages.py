@@ -146,6 +146,14 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
         "Use an expression that uses only functions approved for this task.",
         "Usa una expresión que solo invoque funciones aprobadas para esta tarea.",
     ),
+    ViolationCode.MISSING_CONTEXT: (
+        "Ask the application to provide the required authenticated context before retrying.",
+        "Pide a la aplicación el contexto autenticado requerido antes de reintentar.",
+    ),
+    ViolationCode.INVALID_CONTEXT: (
+        "Ask the application to validate the request context against its documented contract.",
+        "Pide a la aplicación que valide el contexto de la solicitud con su contrato documentado.",
+    ),
     ViolationCode.TOO_COMPLEX: (
         "Simplify the read-only query while preserving the requested result.",
         "Simplifica la consulta de solo lectura sin cambiar el resultado solicitado.",
@@ -157,6 +165,22 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
     ViolationCode.AGGREGATE_REQUIRED: (
         "Return grouped aggregates that meet the application's minimum group size.",
         "Devuelve agregados por grupos que cumplan el tamaño mínimo definido por la aplicación.",
+    ),
+    ViolationCode.WRITE_COLUMN_NOT_ALLOWED: (
+        "Request changes only to fields the application explicitly allows you to modify.",
+        "Solicita cambios solo en los campos que la aplicación permite modificar.",
+    ),
+    ViolationCode.MISSING_WHERE: (
+        "Use a WHERE clause that identifies the intended rows before requesting approval.",
+        "Usa una cláusula WHERE que identifique las filas previstas antes de solicitar aprobación.",
+    ),
+    ViolationCode.TOO_MANY_ROWS: (
+        "Confirm a smaller set of intended rows within the policy limit before proposing a change.",
+        "Confirma menos filas, dentro del límite de la política, antes de proponer cambios.",
+    ),
+    ViolationCode.PROCEDURE_PARAM_INVALID: (
+        "Check the approved procedure signature and supply only the documented arguments.",
+        "Revisa la firma del procedimiento autorizado y usa solo los argumentos documentados.",
     ),
 }
 
