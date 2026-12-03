@@ -11,7 +11,34 @@ To enable [experimental controlled writes](WRITES.md), configure `writes` in the
 | `list_tables` | The tables it may query with their usable columns, the SQL dialect and the row limit, plus masked columns, aggregate-only tables and required filters when the policy has them |
 | `describe_table` | Columns and types, primary key, foreign keys to other allowed tables, masked columns (with their strategy), whether rows are filtered for the user, required filters, aggregate-only (with its minimum group size) and whether `SELECT *` works |
 | `explain_query` | [`Guard.explain()`](DESIGN.md#richer-policies) without running anything: whether the query is allowed, the tables and columns it reads, the masks, group sizes, row filters (as written in the policy, with their `{user.…}` placeholders) and limit it gets, or the violations |
-| `query` | `Guard.enforce()`, then the safe SQL in a read-only transaction: `{"columns": [...], "rows": [[...]], "row_count": n, "limit_reached": bool}`, at most `max_rows` rows |
+| `query` | `Guard.enforce()`, then the safe SQL in a read-only transaction: columns and rows, at most `max_rows` rows, and what the guard did to the query ([below](#what-a-query-result-says)) |
+
+Every tool advertises a typed `outputSchema`. Fields that appear only sometimes (`advice`, `estimate`, the taint fields) are not in the required list, so a client can validate the response without losing them.
+
+### What a query result says
+
+```json
+{
+  "status": "rewritten",
+  "columns": ["id", "email"],
+  "rows": [[1, "ab***"]],
+  "row_count": 5,
+  "truncated": true,
+  "applied_limit": 5,
+  "rewrites": {"row_filters": ["customers"], "masked_columns": {"customers.email": "partial"}, "limit_added": true},
+  "warnings": [],
+  "limit_reached": true
+}
+```
+
+- **`truncated`** is exact: it is `true` only when the guard cut the result at the row limit, so there were more rows. A query with exactly `max_rows` rows, or one whose own `LIMIT` the model chose, is `false`. When it is `true` the model should narrow the query or aggregate instead of assuming it saw everything. The server runs the same query with one more row allowed to tell the two cases apart, and never returns that extra row.
+- **`status`** is `allowed` (the query ran as written), `rewritten` (the guard added row filters, masks or a limit) or `warned` (the policy's [advice](ADVICE.md) scored it below `warn_below`; `warnings` says why).
+- **`rewrites`** names the tables with row filters and the masked columns, never the filter text or its values (those hold the current user's context). `limit_added` is `true` when the guard added or lowered the `LIMIT`.
+- **`applied_limit`** is the row limit the query ran with, or `null` when there is none.
+- **`advice`** is present only when the policy has an [`advice`](ADVICE.md) section.
+- **`limit_reached`** is kept for compatibility and is deprecated: it is `true` whenever `row_count` equals the limit, even when nothing was cut. Use `truncated`.
+
+A refusal is still a tool error (`isError: true`), so clients that ignore structured content see it too.
 
 A rejected `query` call returns one `code: message` line per violation. When a safe correction is available, the localized hint follows the message in parentheses. `explain_query` exposes the same guidance as an optional `fix` field on each violation. The machine-readable code stays at the beginning of each error line.
 
