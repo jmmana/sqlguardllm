@@ -36,6 +36,7 @@ Esto puede cambiar, o eliminarse, en cualquier versión menor. Cada elemento lle
 - Escrituras controladas: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult` y los códigos `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Procedimientos almacenados: `Policy.procedures` y los códigos `procedure_not_allowed`, `procedure_param_invalid`.
 - Sesiones contaminadas: `untrusted_columns`, `sensitive_tables`, `on_tainted` y el código `tainted_session`.
+- Consultas verificadas (`sqlguardllm.catalog`, `sqlguardllm mcp --catalog`, las herramientas `list_verified_queries` y `run_verified_query`, `sqlguardllm catalog check`, los campos de auditoría `catalog_query` y `catalog_version`, [CATALOG.md](CATALOG.md)).
 - Comprobaciones de plan (`sqlguardllm.plan`, `PlanGuard`, `sqlguardllm mcp --plan-full-scan` y `--plan-on-exceed`, [PLAN_CHECKS.md](PLAN_CHECKS.md)).
 - Comparar políticas (`sqlguardllm.policy_diff`, `sqlguardllm diff`, [POLICY_DIFF.md](POLICY_DIFF.md)).
 - Clases de datos sensibles: `Policy.data_classes`, `Policy.column_classes`, `Policy.not_sensitive`, `Explanation.data_classes`, `sqlguardllm.classes` y `sqlguardllm classify` ([CLASSES.md](CLASSES.md)).

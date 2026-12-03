@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/jmmana/sqlguardllm/main/schema/policy-set.schema.json
+# The policy the verified queries run under. A catalog query gets no extra privileges: every one
+# still goes through these tables, masks and row filters, and the row limit.
+base:
+  dialect: postgres
+  tables: [invoices, customers]
+  schema:
+    invoices: [id, tenant_id, customer_id, status, issued_at, total, discount]
+    customers: [id, tenant_id, name, email]
+  row_filters:
+    # {user.tenant} comes from the authenticated user in the application, never from the model.
+    invoices: "tenant_id = {user.tenant}"
+    customers: "tenant_id = {user.tenant}"
+  max_rows: 50
+roles:
+  analyst:
+    add:
+      hidden_columns: [customers.email]
+  manager:
+    masked_columns:
+      customers.email: partial

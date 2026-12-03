@@ -1,0 +1,37 @@
+# Verified queries: reviewed definitions of business metrics, kept in git next to the policy.
+# Run `sqlguardllm catalog check examples/catalog/catalog.yaml --policy examples/catalog/policy.yaml
+# --role manager --context @examples/catalog/context.json` to check them against the policy.
+version: "2026-12-01"
+dialect: postgres
+queries:
+  - id: net_sales_by_month
+    description: >
+      Net sales per month: invoice total minus its discount, over invoices issued from from_date
+      (included) to to_date (excluded). Gross sales (total alone) is a different number.
+    params:
+      from_date: {type: date, description: First day included, required: true}
+      to_date: {type: date, description: First day NOT included, required: true}
+    sql: >
+      SELECT to_char(issued_at, 'YYYY-MM') AS month, SUM(total - discount) AS net_sales
+      FROM invoices
+      WHERE issued_at >= :from_date AND issued_at < :to_date
+      GROUP BY 1 ORDER BY 1
+
+  - id: top_customers_by_net_sales
+    description: The five customers with the highest net sales (total minus discount) since from_date.
+    roles: [analyst, manager]
+    params:
+      from_date: {type: date, description: First day included, required: true}
+    sql: >
+      SELECT c.name AS customer, SUM(i.total - i.discount) AS net_sales
+      FROM invoices i JOIN customers c ON c.id = i.customer_id
+      WHERE i.issued_at >= :from_date
+      GROUP BY c.name ORDER BY net_sales DESC, c.name LIMIT 5
+
+  - id: customer_directory
+    description: Customer names and e-mail addresses whose name matches a pattern such as 'A%'.
+    roles: [manager]
+    params:
+      pattern: {type: string, description: LIKE pattern for the name, max_length: 40, required: true}
+    sql: >
+      SELECT name, email FROM customers WHERE name LIKE :pattern ORDER BY name

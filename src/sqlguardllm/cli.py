@@ -41,7 +41,7 @@ from sqlguardllm.demo import DEMO_CONTEXT, DEMO_POLICY, build_demo_database
 from sqlguardllm.guard import Guard
 from sqlguardllm.lint import DEFAULT_MAX_ROWS_THRESHOLD, format_report, lint_file
 from sqlguardllm.messages import LANGUAGES
-from sqlguardllm.policy import Policy
+from sqlguardllm.policy import Policy, read_mapping
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import CheckResult, PolicyError, violation_to_dict
 from sqlguardllm.schema import policy_schema, policy_set_schema, policy_tests_schema
@@ -193,6 +193,14 @@ def _parser() -> argparse.ArgumentParser:
         type=float,
         default=None,
         help="refuse queries whose EXPLAIN row estimate exceeds this (not SQLite)",
+    )
+    mcp.add_argument(
+        "--catalog",
+        type=Path,
+        default=None,
+        metavar="FILE",
+        help="experimental: a catalog of verified queries (.yaml or .json) the agent may run "
+        "by id, with typed parameters, through run_verified_query",
     )
     mcp.add_argument(
         "--plan-full-scan",
@@ -385,6 +393,25 @@ def _parser() -> argparse.ArgumentParser:
     red_report.add_argument("file", type=Path, help="JSON written by `redteam mcp --json`")
     red_report.add_argument("--compare-with", type=Path, help="a second saved report")
     red_report.add_argument("--format", choices=("md",), default="md", help="output format")
+
+    catalog = commands.add_parser(
+        "catalog",
+        help="experimental: check a catalog of verified queries against a policy",
+        description="Validates the catalog file (ids, typed parameters, placeholders) and, with "
+        "--policy, that every query visible to --role passes the guard with its parameters "
+        "intact. Exit code 0 when it fits, 1 when the policy refuses a query, 2 when the catalog "
+        "or the policy cannot be read.",
+    )
+    catalog_commands = catalog.add_subparsers(dest="catalog_command", required=True)
+    catalog_check = catalog_commands.add_parser("check", help="validate a catalog")
+    catalog_check.add_argument("file", type=Path, help="the catalog (.yaml or .json)")
+    catalog_check.add_argument("--policy", type=Path, default=None, help="policy or policy set")
+    catalog_check.add_argument(
+        "--role", default=None, help="role of a policy set (or of the server)"
+    )
+    catalog_check.add_argument(
+        "--context", default=None, help="trusted context JSON, or @file.json, for row filters"
+    )
 
     classify = commands.add_parser(
         "classify",
@@ -635,6 +662,49 @@ def _redteam(args: argparse.Namespace, command: list[str], stdout: TextIO) -> in
     return exit_status(report)
 
 
+def _catalog(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm.catalog import (  # noqa: PLC0415 - only this command
+        Catalog,
+        CatalogError,
+        check_against_policy,
+    )
+
+    try:
+        catalog = Catalog.from_file(args.file)
+    except (CatalogError, PolicyError, ValueError) as exc:
+        raise _UsageError(f"invalid catalog {args.file}: {exc}") from exc
+    print(
+        f"catalog {catalog.version}: {len(catalog.queries)} queries, "
+        f"{', '.join(q.id for q in catalog.queries)}",
+        file=stdout,
+    )
+    if args.policy is None:
+        return EXIT_OK
+    context = _read_context(args.context)
+    guard_role = args.role
+    try:
+        data = read_mapping(args.policy)
+        if "base" in data or "roles" in data:
+            if guard_role is None:
+                raise _UsageError("a policy set needs --role")
+            guard = PolicySet.from_dict(data).guard(guard_role)
+        else:
+            guard = Guard(Policy.from_dict(data), role=guard_role)
+    except (OSError, PolicyError, ValueError) as exc:
+        raise _UsageError(f"invalid policy {args.policy}: {exc}") from exc
+    try:
+        visible = check_against_policy(catalog, guard, context, guard_role)
+    except CatalogError as exc:
+        print(f"refused: {exc}", file=stdout)
+        return EXIT_REJECTED
+    print(
+        f"ok: {len(visible)} queries pass the policy"
+        + (f" for role {guard_role}" if guard_role else ""),
+        file=stdout,
+    )
+    return EXIT_OK
+
+
 def _classify(args: argparse.Namespace, stdout: TextIO) -> int:
     from sqlguardllm.classes import (  # noqa: PLC0415 - only this command
         MAX_SAMPLE,
@@ -847,6 +917,7 @@ def _run_mcp(
             max_plan_rows=args.max_plan_rows,
             plan_full_scan=args.plan_full_scan,
             plan_on_exceed=args.plan_on_exceed,
+            catalog=args.catalog,
             audit=audit if audit is not None else _audit_log(args),
             role=args.role,
             demo=args.demo,
@@ -1050,6 +1121,8 @@ def main(
             return EXIT_OK
         if args.command == "test":
             return _test(args, stdout)
+        if args.command == "catalog":
+            return _catalog(args, stdout)
         if args.command == "classify":
             return _classify(args, stdout)
         if args.command == "lint":
