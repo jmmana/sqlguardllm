@@ -475,7 +475,7 @@ class Guard:
         problems += mask_problems
         aggregates, aggregate_problems = check_aggregate_only(refs, compiled)
         problems += aggregate_problems
-        advice = analyze(root, scopes, compiled)
+        advice = analyze(root, scopes, compiled, refs)
         if (
             advice is not None
             and compiled.advice.min_score is not None

@@ -44,7 +44,7 @@ La puntuación es `max(1, 100 − la suma de las penalizaciones)`. Un hallazgo r
 | `deep-nesting` | Más de 2 niveles de subconsultas, tablas derivadas y CTE | 8 |
 | `order-without-limit` | `ORDER BY` en la consulta más externa sin límite de filas | 5 |
 
-También lista las columnas por cláusula, **tal como están escritas en la consulta** (`o.total` o `total`): `projected`, `filtered`, `joined`, `grouped`, `ordered` e `in_functions`. Los nombres no se resuelven a sus tablas a través de alias.
+También lista las columnas por cláusula, en dos vistas: `columns` **tal como están escritas en la consulta** (`o.total` o `total`), y `tables`, resueltas a la tabla física como lo hace `Guard.explain()` (alias, subconsultas correlacionadas y columnas sin calificar mediante el `schema` de la política): `{"orders": {"projected": ["id"], "filtered": ["total"]}}`. Las cláusulas son `projected`, `filtered`, `joined`, `grouped`, `ordered` e `in_functions`. Una columna que no se puede asignar a una sola tabla no aparece en `tables`, y una columna de una tabla derivada o CTE se cuenta en la tabla de la que viene.
 
 ## Rechazar puntuaciones bajas
 
@@ -55,4 +55,3 @@ Con `min_score: 80`, `check()` rechaza una consulta con puntuación menor, con e
 - Puntúa el SQL del modelo **antes** de la reescritura. Los filtros por fila, las máscaras y el límite que agrega el guard no suman, y ningún valor de contexto aparece en los consejos.
 - No sabe nada de tamaños de tabla, índices ni planes. Para eso está el cost guard de [MCP.md](../MCP.md).
 - Es una heurística sobre el árbol sintáctico. Una consulta puede sacar 100 y ser lenta, y `no-filter` se activa en un reporte deliberado de toda la tabla.
-- Los clientes de Node.js y .NET todavía no exponen `advice`.

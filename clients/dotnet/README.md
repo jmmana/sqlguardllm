@@ -75,7 +75,7 @@ It works with `dotnet run`, `dotnet publish -r <rid>`, self-contained and single
 | --- | --- |
 | `CheckAsync(sql, context?, ct)` | `CheckResult { Ok, Sql, Tables, AppliedFilters, Violations }` |
 | `EnforceAsync(sql, context?, ct)` | the safe SQL, or throws `GuardViolationException` (has `Violations`) |
-| `ExplainAsync(sql, context?, ct)` | `ExplainResult { Ok, Sql, Tables, Violations, Raw }` (`Raw` is the full `JsonElement`) |
+| `ExplainAsync(sql, context?, ct)` | `ExplainResult { Ok, Sql, Tables, Violations, Raw }` (`Raw` is the full `JsonElement`), plus the experimental `Advice` (`QueryAdvice?`) and `DataClasses`, present when the policy has those sections |
 | `HealthAsync(ct)` | `HealthResult { Status, Version }` |
 
 ## Fails closed

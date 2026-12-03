@@ -257,3 +257,74 @@ def test_policy_files_accept_advice(tmp_path: Any) -> None:
     policy = Policy.from_file(path)
     assert policy.advice == {"warn_below": 60}
     assert Guard(policy).explain("SELECT * FROM ventas").advice is not None
+
+
+# --- per-table breakdown (#291) ----------------------------------------------------------
+
+TABLE_SCHEMA = {
+    "orders": ["id", "total", "customer_id", "created_at"],
+    "customers": ["id", "name", "email"],
+}
+
+
+def per_table(sql: str, **advice: Any) -> dict[str, Any]:
+    policy = Policy(
+        dialect="postgres", tables=list(TABLE_SCHEMA), schema=TABLE_SCHEMA, advice=advice
+    )
+    result = Guard(policy).explain(sql).advice
+    assert result is not None
+    return {t: dict(c) for t, c in result.tables.items()}
+
+
+def test_aliases_and_unqualified_columns_resolve_to_their_tables() -> None:
+    sql = (
+        "SELECT o.id, UPPER(c.name), total FROM orders o JOIN customers c ON c.id = o.customer_id "
+        "WHERE o.created_at >= '2026-01-01' AND LOWER(c.email) = 'a' "
+        "GROUP BY o.id, c.name, total ORDER BY o.id LIMIT 5"
+    )
+    tables = per_table(sql)
+    assert tables["orders"] == {
+        "filtered": ("created_at",),
+        "grouped": ("id", "total"),
+        "joined": ("customer_id",),
+        "ordered": ("id",),
+        "projected": ("id", "total"),
+    }
+    assert tables["customers"] == {
+        "filtered": ("email",),
+        "grouped": ("name",),
+        "in_functions": ("email", "name"),
+        "joined": ("id",),
+        "projected": ("name",),
+    }
+
+
+def test_subquery_columns_belong_to_the_physical_table() -> None:
+    tables = per_table(
+        "SELECT id FROM (SELECT id, total FROM orders WHERE total > 5) t WHERE id > 1"
+    )
+    assert tables == {"orders": {"filtered": ("total",), "projected": ("id", "total")}}
+
+
+def test_stars_and_correlated_subqueries() -> None:
+    tables = per_table(
+        "SELECT * FROM orders o WHERE EXISTS "
+        "(SELECT 1 FROM customers c WHERE c.id = o.customer_id) LIMIT 3"
+    )
+    assert tables["orders"] == {"filtered": ("customer_id",), "projected": ("*",)}
+    assert tables["customers"] == {"filtered": ("id",)}
+
+
+def test_an_unqualified_column_with_no_single_owner_is_left_out() -> None:
+    policy = Policy(
+        dialect="postgres",
+        tables=list(TABLE_SCHEMA),
+        advice={},  # no schema: an unqualified `id` over two tables belongs to neither
+    )
+    result = Guard(policy).explain("SELECT id FROM orders o JOIN customers c ON c.id = o.id").advice
+    assert result is not None and "projected" not in result.tables.get("orders", {})
+
+
+def test_the_breakdown_is_in_the_serialized_advice() -> None:
+    data = guard().explain("SELECT id FROM orders WHERE total > 1 LIMIT 5").to_dict()["advice"]
+    assert data["tables"] == {"orders": {"filtered": ["total"], "projected": ["id"]}}

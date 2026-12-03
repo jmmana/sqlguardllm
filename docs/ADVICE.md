@@ -44,7 +44,7 @@ The score is `max(1, 100 − the sum of the penalties)`. A finding that repeats 
 | `deep-nesting` | More than 2 levels of subqueries, derived tables and CTEs | 8 |
 | `order-without-limit` | `ORDER BY` in the outermost query with no row bound | 5 |
 
-It also lists the columns by clause, **as written in the query** (`o.total` or `total`): `projected`, `filtered`, `joined`, `grouped`, `ordered` and `in_functions`. Names are not resolved through aliases to their tables.
+It also lists the columns by clause, in two views: `columns` **as written in the query** (`o.total` or `total`), and `tables`, resolved to the physical table the way `Guard.explain()` does (aliases, correlated subqueries, and unqualified columns through the policy's `schema`): `{"orders": {"projected": ["id"], "filtered": ["total"]}}`. The clauses are `projected`, `filtered`, `joined`, `grouped`, `ordered` and `in_functions`. A column that can't be tied to one table is left out of `tables`, and a column of a derived table or CTE is counted at the table it comes from.
 
 ## Rejecting low scores
 
@@ -55,4 +55,3 @@ With `min_score: 80`, `check()` rejects a query whose score is lower, with the e
 - It scores the model's SQL **before** the rewrite. The row filters, masks and limit the guard adds are not credited, and no context value ever appears in the advice.
 - It knows nothing about table sizes, indexes or plans. For those see the cost guard in [MCP.md](MCP.md).
 - It is a heuristic over the syntax tree. A query can score 100 and still be slow, and `no-filter` fires on a deliberate full-table report.
-- The Node.js and .NET clients do not expose `advice` yet.

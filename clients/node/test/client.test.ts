@@ -16,6 +16,7 @@ beforeAll(async () => {
       if (sql === "slow") return void setTimeout(() => j(200, {}), 500);
       if (sql === "garbage") return j(200, "<html>");
       if (sql === "liar") return j(200, { ok: true, sql: null, tables: [], applied_filters: [], violations: [] });
+      if (req.url === "/v1/explain" && sql === "advised") return j(200, { ok: true, sql, tables: ["t"], violations: [], advice: { score: 50, warn: true, findings: [{ code: "select-star", detail: "*", penalty: 15 }], columns: { projected: ["id"] }, tables: { t: { projected: ["id"] } } }, data_classes: { email: ["t.email"] } });
       if (req.url === "/v1/explain") return j(200, { ok: true, sql, tables: ["t"], violations: [], steps: [1] });
       if (sql.startsWith("DROP")) return j(200, { ok: false, sql: null, tables: [], applied_filters: [], violations: [{ code: "NOT_SELECT", message: "only select", detail: "d" }] });
       j(200, { ok: true, sql: `${sql} LIMIT 10`, tables: ["t"], applied_filters: ["tenant"], violations: [] });
@@ -44,6 +45,15 @@ describe("SqlGuard", () => {
   });
   it("enforce returns safe sql", async () => expect(await g().enforce("SELECT 1")).toBe("SELECT 1 LIMIT 10"));
   it("explain", async () => expect((await g().explain("SELECT 1")).steps).toEqual([1]));
+  it("explain exposes typed advice and data classes when the policy has them", async () => {
+    const e = await g().explain("advised");
+    const score: number | undefined = e.advice?.score;
+    const first: string | undefined = e.advice?.findings[0]?.code;
+    const read: string[] | undefined = e.data_classes?.email;
+    expect([score, first, read]).toEqual([50, "select-star", ["t.email"]]);
+    expect(e.advice?.tables.t?.projected).toEqual(["id"]);
+    expect((await g().explain("SELECT 1")).advice).toBeUndefined();
+  });
   it("401 -> SqlGuardError with code, no token leak", async () => {
     const e = await new SqlGuard({ baseUrl: url, token: "bad" }).check("SELECT 1").catch((x) => x);
     expect(e).toBeInstanceOf(SqlGuardError); expect(e.code).toBe("unauthorized"); expect(e.status).toBe(401);

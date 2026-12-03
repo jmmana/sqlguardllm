@@ -53,4 +53,3 @@ The classes it proposes: `email`, `phone`, `national_id` (`curp`, `rfc`, `nss`, 
 - **Names only.** A sensitive column with an innocent name (`contact`, `notes`) is not found, and a harmless one can be flagged (`network_docs.rfc_number` above). Review the proposal. Checking values (for example email, card Luhn, CURP and CLABE formats on a bounded sample) is not built yet.
 - **Whole columns.** Sensitive values inside a JSON or free-text column are not seen.
 - **Inference through aggregates.** A class hides or masks a column; it does not stop someone from learning a value from `COUNT` or `SUM` over it. See the [threat model](THREAT_MODEL.md).
-- The Node.js and .NET clients do not expose `data_classes` in explanations yet.
