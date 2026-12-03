@@ -1,0 +1,42 @@
+name: Policy diff example
+# Runs the fixtures of examples/policy-diff/ through `sqlguardllm diff` the way the example
+# workflow there does, and writes the Markdown report to the job summary.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - "examples/policy-diff/**"
+      - "src/sqlguardllm/policy_diff.py"
+      - "src/sqlguardllm/cli.py"
+      - ".github/workflows/policy-diff-example.yml"
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - run: uv sync --extra yaml
+      - name: A loosened policy trips the gates and the report reaches the job summary
+        run: |
+          set +e
+          uv run sqlguardllm diff \
+            --base examples/policy-diff/base.yaml \
+            --candidate examples/policy-diff/candidate.yaml \
+            examples/policy-diff/cases.yaml \
+            --redact --format md --fail-on filter-removed,mask-removed > diff.md
+          code=$?
+          set -e
+          cat diff.md
+          cat diff.md >> "$GITHUB_STEP_SUMMARY"
+          test "$code" = 1
+          grep -q "Gates tripped: filter-removed, mask-removed" diff.md
+          grep -q '^```diff' diff.md
+      - name: An unchanged policy trips nothing
+        run: |
+          uv run sqlguardllm diff \
+            --base examples/policy-diff/base.yaml \
+            --candidate examples/policy-diff/base.yaml \
+            examples/policy-diff/cases.yaml --fail-on any-change
