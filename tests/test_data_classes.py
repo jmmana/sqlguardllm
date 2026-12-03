@@ -633,3 +633,24 @@ def test_replacing_column_classes_in_a_role_drops_the_inherited_protection() -> 
     """A role key replaces the inherited value; use `add` to extend. The docs warn about it."""
     careless = role_guards()["careless"]
     assert careless.check("SELECT rfc FROM customers").ok  # rfc is no longer classified here
+
+
+# --- classify on the demo database (#294) -------------------------------------------------
+
+
+def test_classify_on_the_demo_database_proposes_what_the_demo_policy_hides(tmp_path: Path) -> None:
+    from sqlguardllm.demo import DEMO_POLICY, build_demo_database  # noqa: PLC0415
+
+    url = build_demo_database(tmp_path)
+    code, out, err = run_cli("classify", "--db", url, "--format", "json")
+    assert code == 0, err
+    patch = json.loads(out)
+    assert patch["column_classes"] == {"customers.email": "email"}
+    assert patch["evidence"] == {"customers.email": "name only"}
+    assert DEMO_POLICY["hidden_columns"] == ["customers.email"]  # the demo already protects it
+
+    code, out, err = run_cli("classify", "--db", url, "--format", "json", "--sample", "100")
+    assert code == 0, err
+    sampled = json.loads(out)
+    assert sampled["column_classes"] == {"customers.email": "email"}
+    assert sampled["evidence"]["customers.email"].startswith("name and values")
