@@ -120,3 +120,19 @@ Usa `keyset_columns` para bloquear lecturas con límite en una tabla configurada
 cuando la primera columna de ordenación tenga un rango literal en WHERE. La
 regla también puede rechazar lecturas ordinarias por rango. Las demás formas
 de paginación siguen sujetas al presupuesto de filas.
+
+### Fixed aggregate cohorts / Conjuntos fijos para agregados
+
+For a budgeted source, `fixed_aggregate_sources` can require supported
+aggregates over all rows allowed by policy. It blocks caller-selected
+subsets, including filtered aggregate arguments. Combine it with
+`aggregate_only` for the minimum-size rule. It does not compare results across
+queries, protect against changes in the underlying data, or coordinate access
+through other sources exposing the same rows.
+
+En orígenes con presupuesto, `fixed_aggregate_sources` puede exigir agregados
+sobre todas las filas permitidas por la política. Bloquea los subconjuntos
+elegidos por el solicitante, incluidos los argumentos filtrados de agregados.
+Combínalo con `aggregate_only` para aplicar el tamaño mínimo. No compara
+consultas, controla los cambios en los datos ni coordina el acceso a otros
+orígenes que exponen las mismas filas.

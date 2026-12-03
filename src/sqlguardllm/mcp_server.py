@@ -803,6 +803,15 @@ class _Tools:
         if not decision.ok or decision.sql is None:
             raise ToolError(_violation_text(decision.violations))
         safe_sql = decision.sql
+        if self.row_budgets is not None and not self.row_budgets.permits_aggregate_shape(
+            sql, self.dialect, decision.tables
+        ):
+            message = (
+                "Este origen requiere agregados sobre el conjunto completo de filas permitido."
+                if self.language == "es"
+                else "This source requires aggregates over the full set of permitted rows."
+            )
+            raise ToolError(f"aggregate_shape_restricted: {message}")
         if self.row_budgets is not None and not self.row_budgets.permits_offset(
             sql, self.dialect, decision.tables
         ):

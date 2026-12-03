@@ -517,6 +517,10 @@ class Proxy:
         if not result.ok or result.sql is None:
             return reply(_tool_error(_violation_text(result.violations)))
         budgets = self._row_budgets
+        if budgets is not None and not budgets.permits_aggregate_shape(
+            sql, self.guard.policy.dialect, result.tables
+        ):
+            return reply(_tool_error("aggregate_shape_restricted: fixed aggregate cohort required"))
         if budgets is not None and not budgets.permits_offset(
             sql, self.guard.policy.dialect, result.tables
         ):
