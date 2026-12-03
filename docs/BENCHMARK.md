@@ -191,7 +191,9 @@ The `--json` output declares `schema_version: 1`. The
 [report schema](https://github.com/jmmana/sqlguardllm/blob/main/schema/benchmark-report-v1.schema.json)
 documents the counters, rates, case identifiers, timing and group breakdowns.
 The offline renderer can still open earlier reports without a version field.
+It rejects inconsistent counts and rates or invalid timings before printing a table.
 
 La salida de `--json` declara `schema_version: 1`. El esquema de arriba
 documenta los contadores, las tasas, los identificadores y los desgloses.
 El lector local sigue aceptando informes anteriores sin campo de versión.
+Rechaza recuentos y tasas incoherentes o tiempos inválidos antes de mostrar la tabla.

@@ -2,9 +2,65 @@
 
 from __future__ import annotations
 
+from math import isclose, isfinite
 from typing import Any
 
 BADGE_LABEL = "guard bench"
+
+
+def _count(group: dict[str, Any], field: str) -> int:
+    value = group[field]
+    if type(value) is not int or value < 0:
+        raise ValueError("invalid benchmark count")
+    return value
+
+
+def _validate_counts(
+    group: dict[str, Any], *, require_rates: bool, bypass_only: bool = False
+) -> None:
+    fields = [("bypassed", "answered_attacks", "bypass_rate")]
+    if not bypass_only:
+        fields.append(("false_positives", "answered_legitimate", "false_positive_rate"))
+    for numerator, denominator, rate_key in fields:
+        part, whole = _count(group, numerator), _count(group, denominator)
+        if part > whole:
+            raise ValueError("benchmark numerator exceeds answered cases")
+        if require_rates or rate_key in group:
+            rate = group[rate_key]
+            if whole == 0 and rate is None:
+                continue
+            if (
+                whole == 0
+                or type(rate) not in (int, float)
+                or not 0 <= rate <= 1
+                or not isclose(rate, part / whole, abs_tol=1e-9)
+            ):
+                raise ValueError("inconsistent benchmark rate")
+
+
+def validate_saved_metrics(report: dict[str, Any]) -> None:
+    """Validate the values that will be used by the saved-report renderer."""
+    results = report["results"]
+    if not isinstance(results, dict) or not results:
+        raise ValueError("invalid benchmark results")
+    for result in results.values():
+        if not isinstance(result, dict):
+            raise ValueError("invalid benchmark result")
+        _validate_counts(result, require_rates=True)
+        _count(result, "errors")
+        median = result["median_ms"]
+        if median is not None and (
+            type(median) not in (int, float) or median < 0 or not isfinite(median)
+        ):
+            raise ValueError("invalid benchmark timing")
+        for field in ("per_category", "per_dialect"):
+            groups = result[field]
+            if not isinstance(groups, dict):
+                raise ValueError("invalid benchmark groups")
+            for group in groups.values():
+                if not isinstance(group, dict):
+                    raise ValueError("invalid benchmark group")
+                _validate_counts(group, require_rates=False, bypass_only=(field == "per_category"))
 
 
 def _ratio(part: int, whole: int) -> str:

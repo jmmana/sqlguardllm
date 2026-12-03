@@ -19,7 +19,7 @@ from .adapters import (
     load_python_adapter,
 )
 from .corpus import CorpusError, load_corpus
-from .report import badge, table
+from .report import badge, table, validate_saved_metrics
 from .runner import evaluate
 
 REPORT_SCHEMA_VERSION = 1
@@ -122,6 +122,7 @@ def _read_saved_report(path: Path) -> dict[str, Any]:
     schema_version = report.get("schema_version", REPORT_SCHEMA_VERSION)
     if type(schema_version) is not int or schema_version != REPORT_SCHEMA_VERSION:
         raise ValueError("unsupported report schema")
+    validate_saved_metrics(report)
     return report
 
 
@@ -152,7 +153,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"## Baseline\n\n{rendered}\n\n## Candidate\n\n{table(candidate)}\n\n"
                     "Before comparing rates, confirm both runs used the same corpus and settings."
                 )
-        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        except (OSError, ValueError, TypeError, KeyError, OverflowError):
             print("error: could not read a saved benchmark report", file=sys.stderr)
             return 2
         print(rendered)
