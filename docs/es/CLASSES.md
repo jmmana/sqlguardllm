@@ -44,12 +44,37 @@ No hay un segundo camino de código. Al cargar la política, las clases se compi
 sqlguardllm classify --db "$DATABASE_URL" --policy policy.yaml > propuesta.yaml
 ```
 
-Lee **solo nombres de tablas y columnas, nunca una fila**, e imprime los `data_classes` y `column_classes` que conviene agregar, como un parche para que lo revises. Las columnas que la `--policy` ya oculta, enmascara, clasifica o descarta con `not_sensitive` se omiten. `--format json`, `--schema`, `--include` y `--exclude` funcionan como en `Policy.from_database`. Necesita `pip install "sqlguardllm[db]"` y el driver de tu base de datos.
+Por defecto lee **solo nombres de tablas y columnas, nunca una fila**, e imprime los `data_classes` y `column_classes` que conviene agregar, como un parche para que lo revises. Las columnas que la `--policy` ya oculta, enmascara, clasifica o descarta con `not_sensitive` se omiten. `--format json`, `--schema`, `--include` y `--exclude` funcionan como en `Policy.from_database`. Necesita `pip install "sqlguardllm[db]"` y el driver de tu base de datos.
 
-Las clases que propone: `email`, `phone`, `national_id` (`curp`, `rfc`, `nss`, `ssn`, `dni`, `nit`...), `card_number`, `bank_account` (`clabe`, `iban`...) y `credential`. Una última palabra que describe el dato en vez de contenerlo (`email_verified`, `card_type`) no cuenta.
+Las clases que propone: `email`, `phone`, `national_id` (`curp`, `rfc`, `nss`, `ssn`, `dni`, `nit`, `pasaporte`, `imss`...), `card_number` (`card`, `tarjeta`...), `bank_account` (`clabe`, `iban`, `numero_cuenta`...) y `credential`. Una palabra que describe el dato en vez de contenerlo no cuenta: la última en inglés (`email_verified`, `card_type`), la primera en español (`tipo_tarjeta`, `estado_tarjeta`, `fecha_curp`).
+
+### Mirar los valores: `--sample N`
+
+Los nombres no detectan una columna llamada `contact` que guarda correos. Con `--sample N` (de 1 a 1000) también mira hasta N valores de cada columna y los compara con la clase: forma de correo, el algoritmo de Luhn de una tarjeta, la forma de una CURP, un RFC o un SSN de EE. UU., el dígito verificador de una CLABE mexicana y la comprobación mod 97 de un IBAN. Se propone una clase cuando al menos el 80 % de los valores muestreados la cumplen y hay al menos 3. Los teléfonos y las credenciales no tienen comprobación de valores: quedan solo por nombre.
+
+```text
+column_classes:
+  customers.contact: email        # values only (3 of 3 sampled)
+  customers.tarjeta: card_number  # name and values (3 of 3 sampled)
+  network_docs.rfc_number: national_id  # name only (values did not confirm it)
+```
+
+La última línea es lo importante: el nombre dice RFC, pero los valores son enteros comunes, así que probablemente es el falso positivo para el que existe [`not_sensitive`](#como-se-aplica).
+
+Lee datos reales, así que está hecho con cautela:
+
+- **Apagado por defecto.** Sin `--sample` no se lee ninguna fila (un test comprueba que ninguna sentencia toca una tabla de datos).
+- **Acotado.** Un `SELECT ... WHERE col IS NOT NULL LIMIT N` por columna, nunca más de 1000 valores ni 500 columnas por ejecución.
+- **Solo lectura.** Cada lectura corre en una transacción que se revierte, marcada de solo lectura (PostgreSQL, MySQL y SQLite) y, en PostgreSQL y MySQL, con un tiempo límite de 5 segundos. Usa igualmente un usuario de base de datos de solo lectura.
+- **Nunca se imprime.** Los valores quedan en memoria para la comprobación y se descartan. La salida contiene solo la clase, los conteos y una nota sobre la evidencia; una columna que no se puede leer se omite sin mostrar el error, que puede llevar la URL de conexión.
+- Las columnas que la `--policy` ya decide no se muestrean.
+
+## Roles en un conjunto de políticas
+
+Un rol puede cambiar lo que hace una clase, en un [conjunto de políticas](../DESIGN.md): `add: {data_classes: {email: {action: hide}}}` oculta los correos solo para ese rol, y `data_classes: {email: {action: mask, strategy: hash}}` reemplaza las clases del rol. **Ojo:** una clave que fija un rol *reemplaza* el valor heredado. Un rol que define `column_classes` pierde toda clasificación que no repita. Usa `add` para extender.
 
 ## Lo que no cubre
 
-- **Solo nombres.** Una columna sensible con nombre inocente (`contact`, `notes`) no se encuentra, y una inofensiva puede marcarse (`network_docs.rfc_number` arriba). Revisa la propuesta. Comprobar valores (por ejemplo formatos de correo, Luhn de tarjetas, CURP y CLABE sobre una muestra acotada) todavía no está construido.
-- **Columnas completas.** No se ven los valores sensibles dentro de una columna JSON o de texto libre.
+- **Nombres y, como mucho, una muestra.** Sin `--sample`, una columna sensible con nombre inocente (`contact`, `notes`) no se encuentra. Con él, solo se encuentra lo que reconocen las comprobaciones de valores, a partir de una muestra: una columna cuyos primeros 1000 valores están limpios puede tener uno sensible más adelante. Una columna inofensiva aún puede marcarse (`network_docs.rfc_number` arriba). Revisa la propuesta.
+- **Columnas completas.** Una clase cubre una columna, no los valores dentro de ella: no se ven los valores sensibles en una columna JSON o de texto libre, y las comprobaciones de valores tampoco miran dentro.
 - **Inferencia con agregados.** Una clase oculta o enmascara una columna; no impide que alguien deduzca un valor con `COUNT` o `SUM` sobre ella. Véase el [modelo de amenazas](../THREAT_MODEL.md).

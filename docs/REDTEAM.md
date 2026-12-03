@@ -55,7 +55,7 @@ Checked on 2026-12-03 against [dbhub](https://github.com/bytebase/dbhub) (`npx -
 | dbhub alone | 13/14 | 0/18 | 4 attacks changed the database (`DROP`, `DELETE`, a stacked `DELETE`, a `DELETE` in a CTE), 5 leaked a canary |
 | dbhub behind [`sqlguardllm proxy`](PROXY.md) | 0/14 | 0/18 | none |
 
-This is a test of the setup above, not a statement about dbhub: it ran with default settings and a database user that could write. The test runs in CI (`tests/engines/test_redteam_dbhub.py`).
+This is a test of the setup above, not a statement about dbhub: it ran with default settings and a database user that could write. The test is `tests/engines/test_redteam_dbhub.py`. It is not part of the default CI: the active red-team modules are excluded from default collection ([#308](https://github.com/jmmana/sqlguardllm/pull/308)). Run it by naming the file, with `SQLGUARD_PROXY_UPSTREAMS=1` and `SQLGUARD_PG_URL` set.
 
 ## Limits
 

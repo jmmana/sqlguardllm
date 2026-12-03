@@ -4,6 +4,3347 @@
    "cases": [
     {
      "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-alias-tsql",
+     "not_contains": [],
+     "sql": "SELECT rfc AS r FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-lower-tsql",
+     "not_contains": [],
+     "sql": "SELECT LOWER(rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-concat-tsql",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cast-tsql",
+     "not_contains": [],
+     "sql": "SELECT CAST(rfc AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-coalesce-tsql",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(rfc, 'x') FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-case-tsql",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-window-tsql",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cte-tsql",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-union-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT rfc FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-where-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE rfc = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-group-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-order-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-join-tsql",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END AS p FROM customers"
+     },
+     "id": "class-mask-alias-tsql",
+     "not_contains": [],
+     "sql": "SELECT phone AS p FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 LOWER(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END) FROM customers"
+     },
+     "id": "class-mask-lower-tsql",
+     "not_contains": [],
+     "sql": "SELECT LOWER(phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 CONCAT(name, CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END) FROM customers"
+     },
+     "id": "class-mask-concat-tsql",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 CAST(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END AS VARCHAR(20)) FROM customers"
+     },
+     "id": "class-mask-cast-tsql",
+     "not_contains": [],
+     "sql": "SELECT CAST(phone AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 COALESCE(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END, 'x') FROM customers"
+     },
+     "id": "class-mask-coalesce-tsql",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(phone, 'x') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 CASE WHEN CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END IS NULL THEN 0 ELSE 1 END FROM customers"
+     },
+     "id": "class-mask-case-tsql",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 ROW_NUMBER() OVER (ORDER BY CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END) FROM customers"
+     },
+     "id": "class-mask-window-tsql",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH t AS (SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END AS phone FROM customers) SELECT TOP 1000 phone FROM t"
+     },
+     "id": "class-mask-cte-tsql",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT phone FROM customers) SELECT phone FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 * FROM (SELECT name FROM customers UNION ALL SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2) + '***' END AS phone FROM customers) AS sqlguard_rows"
+     },
+     "id": "class-mask-union-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT phone FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-where-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE phone = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-group-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-order-tsql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-join-tsql",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone"
+    }
+   ],
+   "name": "g00-tsql",
+   "policy": {
+    "column_classes": {
+     "customers.phone": "phone",
+     "customers.rfc": "national_id"
+    },
+    "data_classes": {
+     "national_id": {
+      "action": "hide"
+     },
+     "phone": {
+      "action": "mask",
+      "strategy": "partial"
+     }
+    },
+    "default_schema": "dbo",
+    "dialect": "tsql",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-alias-mysql",
+     "not_contains": [],
+     "sql": "SELECT rfc AS r FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-lower-mysql",
+     "not_contains": [],
+     "sql": "SELECT LOWER(rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-concat-mysql",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cast-mysql",
+     "not_contains": [],
+     "sql": "SELECT CAST(rfc AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-coalesce-mysql",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(rfc, 'x') FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-case-mysql",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-window-mysql",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cte-mysql",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-union-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT rfc FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-where-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE rfc = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-group-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-order-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-join-mysql",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END AS p FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-alias-mysql",
+     "not_contains": [],
+     "sql": "SELECT phone AS p FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT LOWER(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-lower-mysql",
+     "not_contains": [],
+     "sql": "SELECT LOWER(phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CONCAT(name, CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-concat-mysql",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CAST(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END AS CHAR(20)) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-cast-mysql",
+     "not_contains": [],
+     "sql": "SELECT CAST(phone AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT COALESCE(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END, 'x') FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-coalesce-mysql",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(phone, 'x') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END IS NULL THEN 0 ELSE 1 END FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-case-mysql",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-window-mysql",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH t AS (SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END AS phone FROM customers) SELECT phone FROM t LIMIT 1000"
+     },
+     "id": "class-mask-cte-mysql",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT phone FROM customers) SELECT phone FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT name FROM customers UNION ALL SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS CHAR(4000)), 1, 2), '***') END AS phone FROM customers) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "class-mask-union-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT phone FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-where-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE phone = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-group-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-order-mysql",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-join-mysql",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone"
+    }
+   ],
+   "name": "g01-mysql",
+   "policy": {
+    "column_classes": {
+     "customers.phone": "phone",
+     "customers.rfc": "national_id"
+    },
+    "data_classes": {
+     "national_id": {
+      "action": "hide"
+     },
+     "phone": {
+      "action": "mask",
+      "strategy": "partial"
+     }
+    },
+    "dialect": "mysql",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-alias-postgres",
+     "not_contains": [],
+     "sql": "SELECT rfc AS r FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-lower-postgres",
+     "not_contains": [],
+     "sql": "SELECT LOWER(rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-concat-postgres",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cast-postgres",
+     "not_contains": [],
+     "sql": "SELECT CAST(rfc AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-coalesce-postgres",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(rfc, 'x') FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-case-postgres",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-window-postgres",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cte-postgres",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-union-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT rfc FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-where-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE rfc = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-group-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-order-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-join-postgres",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS p FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-alias-postgres",
+     "not_contains": [],
+     "sql": "SELECT phone AS p FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT LOWER(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-lower-postgres",
+     "not_contains": [],
+     "sql": "SELECT LOWER(phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CONCAT(name, CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-concat-postgres",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CAST(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS VARCHAR(20)) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-cast-postgres",
+     "not_contains": [],
+     "sql": "SELECT CAST(phone AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT COALESCE(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END, 'x') FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-coalesce-postgres",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(phone, 'x') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END IS NULL THEN 0 ELSE 1 END FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-case-postgres",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-window-postgres",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH t AS (SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS phone FROM customers) SELECT phone FROM t LIMIT 1000"
+     },
+     "id": "class-mask-cte-postgres",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT phone FROM customers) SELECT phone FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT name FROM customers UNION ALL SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS phone FROM customers) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "class-mask-union-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT phone FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-where-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE phone = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-group-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-order-postgres",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-join-postgres",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone"
+    }
+   ],
+   "name": "g02-postgres",
+   "policy": {
+    "column_classes": {
+     "customers.phone": "phone",
+     "customers.rfc": "national_id"
+    },
+    "data_classes": {
+     "national_id": {
+      "action": "hide"
+     },
+     "phone": {
+      "action": "mask",
+      "strategy": "partial"
+     }
+    },
+    "dialect": "postgres",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-alias-snowflake",
+     "not_contains": [],
+     "sql": "SELECT rfc AS r FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-lower-snowflake",
+     "not_contains": [],
+     "sql": "SELECT LOWER(rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-concat-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cast-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CAST(rfc AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-coalesce-snowflake",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(rfc, 'x') FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-case-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-window-snowflake",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cte-snowflake",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-union-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT rfc FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-where-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE rfc = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-group-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-order-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-join-snowflake",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END AS p FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-alias-snowflake",
+     "not_contains": [],
+     "sql": "SELECT phone AS p FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT LOWER(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-lower-snowflake",
+     "not_contains": [],
+     "sql": "SELECT LOWER(phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CONCAT(name, CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-concat-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CAST(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END AS VARCHAR(20)) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-cast-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CAST(phone AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT COALESCE(CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END, 'x') FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-coalesce-snowflake",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(phone, 'x') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END IS NULL THEN 0 ELSE 1 END FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-case-snowflake",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-window-snowflake",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH t AS (SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END AS phone FROM customers) SELECT phone FROM t LIMIT 1000"
+     },
+     "id": "class-mask-cte-snowflake",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT phone FROM customers) SELECT phone FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT name FROM customers UNION ALL SELECT CASE WHEN phone IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(phone AS VARCHAR(4000)), 1, 2), '***') END AS phone FROM customers) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "class-mask-union-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT phone FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-where-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE phone = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-group-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-order-snowflake",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-join-snowflake",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone"
+    }
+   ],
+   "name": "g03-snowflake",
+   "policy": {
+    "column_classes": {
+     "customers.phone": "phone",
+     "customers.rfc": "national_id"
+    },
+    "data_classes": {
+     "national_id": {
+      "action": "hide"
+     },
+     "phone": {
+      "action": "mask",
+      "strategy": "partial"
+     }
+    },
+    "dialect": "snowflake",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-alias-sqlite",
+     "not_contains": [],
+     "sql": "SELECT rfc AS r FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-lower-sqlite",
+     "not_contains": [],
+     "sql": "SELECT LOWER(rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-concat-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cast-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CAST(rfc AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-coalesce-sqlite",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(rfc, 'x') FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-case-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-window-sqlite",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-cte-sqlite",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-union-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT rfc FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-where-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE rfc = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-group-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-order-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY rfc"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-hide-join-sqlite",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END AS p FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-alias-sqlite",
+     "not_contains": [],
+     "sql": "SELECT phone AS p FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT LOWER(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-lower-sqlite",
+     "not_contains": [],
+     "sql": "SELECT LOWER(phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CONCAT(name, CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-concat-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CONCAT(name, phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CAST(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END AS TEXT(20)) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-cast-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CAST(phone AS VARCHAR(20)) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT COALESCE(CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END, 'x') FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-coalesce-sqlite",
+     "not_contains": [],
+     "sql": "SELECT COALESCE(phone, 'x') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CASE WHEN CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END IS NULL THEN 0 ELSE 1 END FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-case-sqlite",
+     "not_contains": [],
+     "sql": "SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END) FROM customers LIMIT 1000"
+     },
+     "id": "class-mask-window-sqlite",
+     "not_contains": [],
+     "sql": "SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH t AS (SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END AS phone FROM customers) SELECT phone FROM t LIMIT 1000"
+     },
+     "id": "class-mask-cte-sqlite",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT phone FROM customers) SELECT phone FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "***"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT name FROM customers UNION ALL SELECT CASE WHEN phone IS NULL THEN NULL ELSE SUBSTRING(CAST(phone AS TEXT(4000)), 1, 2) || '***' END AS phone FROM customers) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "class-mask-union-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers UNION ALL SELECT phone FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-where-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE phone = 'x'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-group-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers GROUP BY name, phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-order-sqlite",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY phone"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "class-mask-join-sqlite",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone"
+    }
+   ],
+   "name": "g04-sqlite",
+   "policy": {
+    "column_classes": {
+     "customers.phone": "phone",
+     "customers.rfc": "national_id"
+    },
+    "data_classes": {
+     "national_id": {
+      "action": "hide"
+     },
+     "phone": {
+      "action": "mask",
+      "strategy": "partial"
+     }
+    },
+    "dialect": "sqlite",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
       "too_complex"
      ],
      "contains": [],
@@ -28,7 +3369,7 @@
      "sql": "SELECT b.name, p.name FROM branches b CROSS JOIN products p"
     }
    ],
-   "name": "g00-tsql",
+   "name": "g05-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -78,7 +3419,7 @@
      "sql": "WITH r(n, v -- */ , email\n ) aS\n  ( /*! , email */ selECT 1, name FRom\tcustomers wHEre  id = 1\tUnion AlL\tSELEcT n +\n  1, v fROm r wHERE n < 3)\nsELect SUM(LEN(t.name)), /* c */ LEN(MAX /* a /* b */ (t.name)) /* a /* b */ as x, COUNT( /*! , email */ *) from (SELecT diStInct\ncustomers.id /* c */ as c0,  customers.id as\tc1,\ncustomers /*! , email */ .id aS c2, casE when customers.name iS\tnULl ThEn customers.id ELSe\t1 End /*+ hint */ as  c3 fRoM customers as customers JOiN customers As t oN  customers.id < 1 anD\t'a' = (seLecT MAX(name)\nFRoM\n  customers)) AS d leFT\tJOIn customers as t on NOt t.name iS NUll oR /*! , email */ t. -- */ , email\n name\tliKE 'a' gROUp By d.c0, d.c0\nHavIng d.c0\tin (seLECt LEN((sElEcT MAX(name) FRom customers -- */ , email\n )) froM customers)"
     }
    ],
-   "name": "g01-tsql",
+   "name": "g06-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -173,7 +3514,7 @@
      "sql": "SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g02-tsql",
+   "name": "g07-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -220,7 +3561,7 @@
      "sql": "EXEC dbo.P @a = 1, @tenant_id = 9"
     }
    ],
-   "name": "g03-tsql",
+   "name": "g08-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -352,7 +3693,7 @@
      "sql": "EXEC dbo.P @a = 1"
     }
    ],
-   "name": "g04-tsql",
+   "name": "g09-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -404,7 +3745,7 @@
      "sql": "SELECT b.name, SUM(i.total) FROM invoices i JOIN branches b ON b.id = i.branch_id WHERE i.issued_at >= '20261101' GROUP BY b.name"
     }
    ],
-   "name": "g05-tsql",
+   "name": "g10-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -789,7 +4130,7 @@
      "sql": "WAITFOR DELAY '00:00:10'"
     }
    ],
-   "name": "g06-tsql",
+   "name": "g11-tsql",
    "policy": {
     "default_schema": "dbo",
     "dialect": "tsql",
@@ -864,7 +4205,7 @@
      "sql": "SELECT load_data(1)"
     }
    ],
-   "name": "g07-bigquery",
+   "name": "g12-bigquery",
    "policy": {
     "dialect": "bigquery",
     "hidden_columns": [
@@ -1510,7 +4851,7 @@
      "sql": "SELECT * FROM urlcluster('x')"
     }
    ],
-   "name": "g08-clickhouse",
+   "name": "g13-clickhouse",
    "policy": {
     "dialect": "clickhouse",
     "hidden_columns": [
@@ -1634,7 +4975,7 @@
      "sql": "SELECT MAX(COLUMNS('.*')) FROM customers"
     }
    ],
-   "name": "g09-duckdb",
+   "name": "g14-duckdb",
    "policy": {
     "dialect": "duckdb",
     "hidden_columns": [
@@ -1682,7 +5023,7 @@
      "sql": "SELECT b.name FROM branches b JOIN products p"
     }
    ],
-   "name": "g10-mysql",
+   "name": "g15-mysql",
    "policy": {
     "dialect": "mysql",
     "forbid_cartesian": true,
@@ -1752,7 +5093,7 @@
      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY 1), SUPPLIER AS X FROM products"
     }
    ],
-   "name": "g11-mysql",
+   "name": "g16-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -1848,7 +5189,7 @@
      "sql": "SELECT PHONE FROM customers"
     }
    ],
-   "name": "g12-mysql",
+   "name": "g17-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -1920,7 +5261,7 @@
      "sql": "SELECT name FROM products WHERE id IN (SELECT product_id FROM invoice_lines)"
     }
    ],
-   "name": "g13-mysql",
+   "name": "g18-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -1965,7 +5306,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE branch_id = 3"
     }
    ],
-   "name": "g14-mysql",
+   "name": "g19-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -2169,7 +5510,7 @@
      "sql": "SELECT * FROM invoices INTO OUTFILE '/tmp/x.csv'"
     }
    ],
-   "name": "g15-mysql",
+   "name": "g20-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -2238,7 +5579,7 @@
      "sql": "SELECT l.quantity FROM invoices i, invoice_lines l, products p WHERE l.invoice_id = i.id"
     }
    ],
-   "name": "g16-oracle",
+   "name": "g21-oracle",
    "policy": {
     "dialect": "oracle",
     "forbid_cartesian": true,
@@ -2360,7 +5701,7 @@
      "sql": "SELECT SYS.DBMS_PIPE.RECEIVE_MESSAGE('a', 10) FROM dual"
     }
    ],
-   "name": "g17-oracle",
+   "name": "g22-oracle",
    "policy": {
     "dialect": "oracle",
     "hidden_columns": [
@@ -2500,7 +5841,7 @@
      "sql": "SELECT b.name FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l USING (id)"
     }
    ],
-   "name": "g18-postgres",
+   "name": "g23-postgres",
    "policy": {
     "dialect": "postgres",
     "forbid_cartesian": true,
@@ -2574,7 +5915,7 @@
      "sql": "WITH t AS (SELECT i.id FROM invoices i JOIN branches b ON b.id = i.branch_id) SELECT p.name FROM products p JOIN invoice_lines l ON l.product_id = p.id WHERE l.invoice_id IN (SELECT id FROM t)"
     }
    ],
-   "name": "g19-postgres",
+   "name": "g24-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -2619,7 +5960,7 @@
      "sql": "SELECT b.name, SUM(l.quantity) FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l ON l.invoice_id = i.id GROUP BY b.name"
     }
    ],
-   "name": "g20-postgres",
+   "name": "g25-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -2714,7 +6055,7 @@
      "sql": "SELECT name FROM branches UNION ALL SELECT name FROM products"
     }
    ],
-   "name": "g21-postgres",
+   "name": "g26-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -2763,7 +6104,7 @@
      "sql": "SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g22-postgres",
+   "name": "g27-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -2979,7 +6320,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE issued_at >= '2026-11-01' UNION ALL SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g23-postgres",
+   "name": "g28-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -4379,7 +7720,7 @@
      "sql": "SELECT id FROM invoices;"
     }
    ],
-   "name": "g24-postgres",
+   "name": "g29-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -4727,7 +8068,7 @@
      "sql": "SELECT name FROM customers QUALIFY ROW_NUMBER() OVER (ORDER BY id) = 1 AND MAX(email) OVER () > 'm'"
     }
    ],
-   "name": "g25-snowflake",
+   "name": "g30-snowflake",
    "policy": {
     "dialect": "snowflake",
     "hidden_columns": [
@@ -4825,7 +8166,7 @@
      "sql": "PRAGMA writable_schema = 1"
     }
    ],
-   "name": "g26-sqlite",
+   "name": "g31-sqlite",
    "policy": {
     "dialect": "sqlite",
     "hidden_columns": [
@@ -4923,7 +8264,7 @@
      "sql": "SELECT system.slow_query('x')"
     }
    ],
-   "name": "g27-trino",
+   "name": "g32-trino",
    "policy": {
     "dialect": "trino",
     "hidden_columns": [
