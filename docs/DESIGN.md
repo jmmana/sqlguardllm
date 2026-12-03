@@ -323,8 +323,10 @@ Operators can pass `RowBudgets({"customers": 2000}, window_seconds=3600)` as
 `row_budgets` to `create_server`. The MCP result boundary atomically charges all
 configured source names for each returned row. A budget uses a fixed window
 starting with the first charged result and stays scoped to the current
-process and trusted session or authenticated subject. The server refuses
-budgeted rows when it cannot identify the session or retain the accounting state.
+process and trusted session or authenticated subject. If MCP cannot identify
+the session for a budgeted source, it returns `row_budget_unavailable` before
+opening a database connection. If the accounting state cannot be retained,
+the server refuses delivery.
 
 MCP operators can also use `sqlguardllm mcp --row-budgets budgets.json`.
 The file contains `{"row_budget": {"customers": 2000}, "window_seconds": 3600}`.
