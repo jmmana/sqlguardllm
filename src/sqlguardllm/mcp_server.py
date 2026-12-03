@@ -1551,10 +1551,11 @@ def create_server(
         name="explain_query",
         title="Explain a query",
         description=(
-            "Check a query against the policy without running it. Returns ok, the SQL that "
-            "would actually run (with the current user's row filters, masks and row limit "
-            "added), the tables and columns it reads, or the violations that explain why it "
-            "would be rejected." + note
+            "Check a query against the policy without running it. Returns ok, the tables and "
+            "columns it reads, the masks and minimum group sizes that apply, the row filters as "
+            "the policy states them, the row limit and the violations that explain why it would "
+            "be rejected. It does not return the SQL that would run: that SQL carries the "
+            "current user's values." + note
         ),
         annotations=_READ_ONLY,
     )

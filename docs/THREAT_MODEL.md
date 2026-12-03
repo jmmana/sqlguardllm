@@ -64,7 +64,7 @@ Places where sqlglot's tree did not say what the real engine would do. Each was 
 |---|---|---|
 | Unqualified columns in `HAVING`, `QUALIFY` and expressions of `ORDER BY` / `DISTINCT ON` (0.2.0a2) | sqlglot leaves them out of `Scope.columns` because they could be select aliases, so `HAVING MAX(email) > 'm'` skipped the hidden-column rule | `scope_columns()` adds them back and checks them as source columns |
 | `TOP n PERCENT`, `FETCH FIRST n PERCENT` and `WITH TIES` (0.3.0a1) | sqlglot keeps the flags in `limit_options`; the limit rule looked elsewhere, so `max_rows` was bypassed | Any inexact limit is replaced with a plain limit of `max_rows` |
-| Column names in another case on MySQL (unreleased, found by the fuzzer) | MySQL ignores the case of column names, even quoted, but sqlglot's MySQL dialect is case-sensitive (MySQL table names can be), so `SELECT EMAIL FROM customers` skipped the hidden-column rule and `PHONE` skipped masking | Hidden and masked columns are matched case-insensitively in every dialect, which can only reject or mask more |
+| Column names in another case on MySQL (fixed, found by the fuzzer) | MySQL ignores the case of column names, even quoted, but sqlglot's MySQL dialect is case-sensitive (MySQL table names can be), so `SELECT EMAIL FROM customers` skipped the hidden-column rule and `PHONE` skipped masking | Hidden and masked columns are matched case-insensitively in every dialect, which can only reject or mask more |
 
 The baseline attacks and allowed queries run in all ten supported dialects (`tests/test_dialect_matrix.py`), and the rewritten SQL runs on PostgreSQL 16, MySQL 8, SQL Server 2022, DuckDB and SQLite (`tests/engines/`, `.github/workflows/engines.yml`).
 
