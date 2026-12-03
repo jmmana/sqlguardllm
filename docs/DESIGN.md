@@ -375,6 +375,21 @@ single-table SELECTs that project only `COUNT(*)`, `COUNT(column)`,
 `SUM(column)` or `AVG(column)`. Requests with caller-selected filters,
 subqueries or grouping are refused with `aggregate_shape_restricted`.
 
+Add `"cohorts": {"salaries": {"id_column": "id", "min_difference": 5}}` (the
+table must also be in `fixed_aggregate_sources`) to make the MCP server compare
+cohorts across requests. Before each aggregate it lists the ids of the rows the
+aggregate covers, in the same transaction (`REPEATABLE READ` on PostgreSQL, the
+snapshot of a read-only transaction on MySQL, Oracle and SQLite), keeps only
+keyed digests of them in memory, and refuses with `differencing` when the new
+set differs from one already served to the same session by fewer than
+`min_difference` rows. For example `SUM(salary)` followed by the same query
+after one person joined would reveal that person's salary; the second request
+is refused. Asking twice for exactly the same rows is refused too. If the ids
+cannot be listed, the session is unknown, the cohort is larger than 512 ids, or
+the backend is SQL Server (no snapshot guarantee), the answer is
+`cohort_unavailable`. History is process-local and expires after
+`window_seconds`. Verified-catalog queries on a cohort source are refused.
+
 ### Aggregate cohort history for embedded applications
 
 `sqlguardllm.session_limits.AggregateCohorts` is an experimental Python
