@@ -55,6 +55,9 @@ nav:
   - Query advice (experimental):
       - English: ADVICE.md
       - Español: es/ADVICE.md
+  - Verified queries (experimental):
+      - English: CATALOG.md
+      - Español: es/CATALOG.md
   - Plan checks (experimental):
       - English: PLAN_CHECKS.md
       - Español: es/PLAN_CHECKS.md

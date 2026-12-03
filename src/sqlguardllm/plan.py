@@ -233,23 +233,36 @@ class PlanGuard:
         return "warn" if self.on_exceed == "warn" else "deny"
 
 
-def sqlalchemy_runner(connection: Any) -> Callable[[Sequence[str]], str]:
+def sqlalchemy_runner(
+    connection: Any, bind: Mapping[str, Any] | None = None
+) -> Callable[[Sequence[str]], str]:
     """A ``run_explain`` for a SQLAlchemy connection (anything with ``exec_driver_sql`` and a
     ``dialect.name``). It runs the statements in order and returns the plan text. Nothing is
-    committed; roll the transaction back as you do for the query itself."""
+    committed; roll the transaction back as you do for the query itself.
+
+    ``bind`` gives the values of ``:name`` placeholders in the SQL (a verified query); the
+    statements then run through ``text()``, with only the values each one uses."""
+
+    def execute(statement: str) -> Any:
+        if bind is None:
+            return connection.exec_driver_sql(statement)
+        from sqlalchemy import text  # noqa: PLC0415 - only needed with bound values
+
+        used = {name: value for name, value in bind.items() if f":{name}" in statement}
+        return connection.execute(text(statement), used)
 
     def run(statements: Sequence[str]) -> str:
         backend = connection.dialect.name
         if backend == "mssql":  # SHOWPLAN is a session setting: ON, the query returns the plan, OFF
-            connection.exec_driver_sql(statements[0])
+            execute(statements[0])
             try:
-                row = connection.exec_driver_sql(statements[1]).fetchone()
+                row = execute(statements[1]).fetchone()
             finally:
-                connection.exec_driver_sql(statements[2])
+                execute(statements[2])
             if row is None:
                 raise ValueError("SQL Server returned no plan")
             return _text(row[0])
-        result = connection.exec_driver_sql(statements[0])
+        result = execute(statements[0])
         if backend == "sqlite":  # rows of (id, parent, notused, detail)
             return "\n".join(str(row[3]) for row in result)
         row = result.fetchone()

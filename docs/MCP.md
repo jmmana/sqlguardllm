@@ -13,6 +13,8 @@ To enable [experimental controlled writes](WRITES.md), configure `writes` in the
 | `explain_query` | [`Guard.explain()`](DESIGN.md#richer-policies) without running anything: whether the query is allowed, the tables and columns it reads, the masks, group sizes, row filters (as written in the policy, with their `{user.…}` placeholders) and limit it gets, or the violations |
 | `query` | `Guard.enforce()`, then the safe SQL in a read-only transaction: columns and rows, at most `max_rows` rows, and what the guard did to the query ([below](#what-a-query-result-says)) |
 
+With `--catalog`, two more tools: `list_verified_queries` (the approved queries this role may run, with their typed parameters) and `run_verified_query` (an id and its values; the server owns the SQL, and the result is shaped like `query`'s plus `query_id` and `catalog_version`). See [verified queries](CATALOG.md).
+
 Every tool advertises a typed `outputSchema`. Fields that appear only sometimes (`advice`, `estimate`, the taint fields) are not in the required list, so a client can validate the response without losing them.
 
 ### What a query result says
@@ -87,7 +89,7 @@ The `mcp` extra brings the [MCP Python SDK](https://github.com/modelcontextproto
 sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
                 [--language en|es] [--timeout SECONDS]
                 [--max-cost N] [--max-plan-rows N]
-                [--plan-full-scan TABLE] [--plan-on-exceed deny|warn] [--write-db URL] [--ledger PATH]
+                [--plan-full-scan TABLE] [--plan-on-exceed deny|warn] [--catalog FILE] [--write-db URL] [--ledger PATH]
 ```
 
 | Option | |
@@ -103,6 +105,7 @@ sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
 | `--max-cost` | Plan check: refuse queries whose planner cost is above this (PostgreSQL, MySQL and SQL Server) |
 | `--max-plan-rows` | Plan check: refuse queries whose planner row estimate is above this (not SQLite) |
 | `--plan-full-scan` | Plan check: refuse queries whose plan reads this table in full, whatever the cost (repeatable) |
+| `--catalog` | Experimental: a [catalog of verified queries](CATALOG.md) the agent runs by id, with typed parameters, through two extra tools |
 | `--plan-on-exceed` | What a broken plan rule does: `deny` the query (default) or let it run and add a warning |
 
 ### Plan checks (cost guard)
