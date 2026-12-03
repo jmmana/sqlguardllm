@@ -278,6 +278,7 @@ def test_render_saved_report_without_running_validators(tmp_path, capsys, monkey
     assert "## Baseline" in baseline_text and "| 1 | n/a |" in baseline_text
     assert "| 2 | n/a |" in candidate_text
     assert "Corpus contents could not be verified" in candidate_text
+    assert "Count changes" not in compared
 
     candidate.write_text(json.dumps({**sample, "corpus_version": 2}))
     assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 2
@@ -290,9 +291,17 @@ def test_render_saved_report_without_running_validators(tmp_path, capsys, monkey
     assert "different corpus contents" in captured.err
     assert captured.out == ""
 
-    candidate.write_text(json.dumps({**sample, "corpus_sha256": "a" * 64}))
+    matched = {**sample, "corpus_sha256": "a" * 64}
+    candidate.write_text(json.dumps({**matched, "results": {"synthetic": candidate_metrics}}))
     assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 0
-    assert "Corpus fingerprints match" in capsys.readouterr().out
+    compared = capsys.readouterr().out
+    assert "Corpus fingerprints match" in compared
+    assert "Count changes (candidate minus baseline)" in compared
+    assert "| synthetic | 0 | 0 | 0 | 0 | +1 |" in compared
+
+    candidate.write_text(json.dumps({**matched, "results": {"other": candidate_metrics}}))
+    assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 0
+    assert "No validator name is shared" in capsys.readouterr().out
 
     candidate.write_text(json.dumps({**sample, "corpus_sha256": "bad"}))
     assert main(["--report-from", str(candidate)]) == 2
