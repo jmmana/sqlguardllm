@@ -347,6 +347,8 @@ class Proxy:
         self._context = context  # set by the operator at startup, never by a tool argument
         self._log = log or (lambda message: print(message, file=sys.stderr))
         self._strict = strict or config.strict
+        if row_budgets is not None and row_budgets.has_cohorts:
+            raise ValueError("cohorts are only enforced by the MCP server, not by the proxy")
         self._row_budgets = row_budgets
         self._reported = False
         self._verified = False

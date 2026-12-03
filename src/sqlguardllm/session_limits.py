@@ -307,6 +307,11 @@ class RowBudgets:
                 return False
         return bool(statement.expressions)
 
+    @property
+    def has_cohorts(self) -> bool:
+        """Whether cross-request cohort checks are configured."""
+        return bool(self._cohort_columns)
+
     def cohort_source(self, tables: Iterable[str]) -> str | None:
         """Return the cohort-tracked source a read touches, if any."""
         found = self._covered_tables(tables) & self._cohort_columns.keys()
