@@ -55,6 +55,13 @@ Una forma de lograr que `check()` devuelva `ok` para un SQL que rompa una de las
 - **Procedimientos almacenados.** Las llamadas permitidas usan argumentos tipados y pueden vincular valores del contexto confiable. El cuerpo se ejecuta con sus permisos de base de datos, fuera de los filtros por fila del guard. Revisa cada procedimiento antes de permitirlo. Consulta la [guía de procedimientos](../PROCEDURES.md#security).
 - **Validación.** El [índice de seguridad para agentes](../AGENT_SAFETY_VALIDATION.md) enlaza las regresiones, pruebas con motores y demostraciones.
 
+## Presupuestos de filas en MCP
+
+El presupuesto limita la cantidad de filas entregadas por origen y sesión
+dentro de un solo proceso. Si el servidor MCP carece de una identidad de
+sesión para un origen con presupuesto, devuelve `row_budget_unavailable` antes
+de conectarse a la base de datos. Consulta los [límites y la configuración](../DESIGN.md#mcp-row-budgets).
+
 ## Diferenciales de parser encontrados
 
 Lugares donde el árbol de sqlglot no decía lo que haría el motor real. Cada uno se corrigió y tiene un caso en el corpus.

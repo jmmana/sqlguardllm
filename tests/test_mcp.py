@@ -20,7 +20,7 @@ import pytest
 from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 
 from sqlguardllm import AuditLog, Policy
 from sqlguardllm.cli import main
@@ -799,6 +799,28 @@ def test_row_budget_isolates_mcp_sessions(url: str) -> None:
     session = "first"
     other = {"sql": "SELECT id FROM branches ORDER BY id"}
     assert call(server, "query", other)["row_count"] == 2
+
+
+def test_mcp_requires_budget_session_before_connecting(url: str) -> None:
+    engine = create_engine(url)
+    server = create_server(
+        make_policy(),
+        engine,
+        session_id=lambda: None,
+        row_budgets=RowBudgets({"customers": 2}, window_seconds=60),
+    )
+    checkouts: list[None] = []
+
+    @event.listens_for(engine, "checkout")
+    def record_checkout(*_args: Any) -> None:
+        checkouts.append(None)
+
+    protected = {"sql": "SELECT id FROM customers ORDER BY id"}
+    assert call_error(server, "query", protected).startswith("row_budget_unavailable:")
+    assert checkouts == []
+    unrestricted = {"sql": "SELECT id FROM branches ORDER BY id"}
+    assert call(server, "query", unrestricted)["row_count"] == 2
+    assert checkouts == [None]
 
 
 def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
