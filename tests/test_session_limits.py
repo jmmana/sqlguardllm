@@ -33,3 +33,29 @@ def test_opt_in_offset_restriction_uses_the_parsed_statement(dialect: str) -> No
     assert budgets.permits_offset("SELECT id FROM customers LIMIT 1 OFFSET 0", dialect, tables)
     assert not budgets.permits_offset("SELECT id FROM customers LIMIT 1 OFFSET 1", dialect, tables)
     assert budgets.permits_offset("SELECT id FROM other LIMIT 1 OFFSET 1", dialect, ["other"])
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "sqlite"])
+def test_keyset_rule_restricts_only_configured_range_reads(dialect: str) -> None:
+    budgets = RowBudgets({"customers": 2}, 60, keyset_columns={"CUSTOMERS": "id"})
+    sql = "SELECT c.id FROM customers AS c WHERE 1 <= (c.id) ORDER BY c.id LIMIT 1"
+    assert not budgets.permits_keyset(sql, dialect, ["public.customers"])
+    assert budgets.permits_keyset(sql, dialect, ["other"])
+    assert RowBudgets({"customers": 2}, 60).permits_keyset(sql, dialect, ["customers"])
+    for sql in (
+        "SELECT id FROM customers ORDER BY id LIMIT 1",
+        "SELECT id FROM customers WHERE id = 1 ORDER BY id LIMIT 1",
+        "SELECT id FROM customers WHERE id > 1 ORDER BY id",
+        "SELECT id FROM customers WHERE id > 1 ORDER BY name, id LIMIT 1",
+        "SELECT id FROM customers WHERE name > 'A' ORDER BY id LIMIT 1",
+        "SELECT id FROM customers WHERE EXISTS (SELECT 1 WHERE id > 1) ORDER BY id LIMIT 1",
+    ):
+        assert budgets.permits_keyset(sql, dialect, ["customers"])
+
+
+@pytest.mark.parametrize(
+    "columns", [{"other": "id"}, {"customers": "a.id"}, {"customers": "id", "CUSTOMERS": "id"}]
+)
+def test_keyset_config_rejects_ambiguous_or_unbudgeted_names(columns: dict[str, str]) -> None:
+    with pytest.raises(ValueError, match="keyset_columns"):
+        RowBudgets({"customers": 2}, 60, keyset_columns=columns)

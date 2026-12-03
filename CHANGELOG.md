@@ -12,6 +12,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 - Experimental optional per-session row budgets for MCP result delivery, configurable in Python and via `mcp --row-budgets budgets.json` (#220).
 - Optional stdio proxy row budgets for mapped SQL tools that return structured rows (#220).
 - Optional offset pagination restriction for budgeted MCP and proxy sources (#220).
+- Optional restriction for simple keyset pagination on configured, budgeted MCP and proxy sources (#220).
 - Optional English and Spanish remediation hints for selected guard violations, including context validation, controlled write restrictions and invalid procedure parameters. Hints on `CheckResult` are also available in MCP, HTTP, stdio, and the Node.js and .NET clients (#217).
 - **Shadow mode** (#222, [shadow](docs/SHADOW.md), experimental), off by default: `sqlguardllm.shadow.ShadowGuard(active, candidate=...)` returns the active guard's decision untouched and records what a candidate policy would have decided (`would_allow`, `would_rewrite`, `would_deny`, `error`, with violation codes). The report keeps only counters, codes and SQL shape fingerprints: no SQL, literals, context or names. Also `sqlguardllm shadow --policy A --candidate B queries.sql` and `examples/shadow_demo.py`. No stable API changed and nothing was added to `sqlguardllm.__all__`.
 

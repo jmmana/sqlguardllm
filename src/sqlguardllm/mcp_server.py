@@ -812,6 +812,15 @@ class _Tools:
                 else "Offset pagination is restricted for this query."
             )
             raise ToolError(f"paging_detected: {message}")
+        if self.row_budgets is not None and not self.row_budgets.permits_keyset(
+            sql, self.dialect, decision.tables
+        ):
+            message = (
+                "La paginación por clave está restringida para esta consulta."
+                if self.language == "es"
+                else "Keyset pagination is restricted for this query."
+            )
+            raise ToolError(f"paging_detected: {message}")
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 

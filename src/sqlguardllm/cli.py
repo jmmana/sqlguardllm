@@ -558,14 +558,24 @@ def _read_row_budgets(path: Path) -> RowBudgets:
         data = json.loads(path.read_text(encoding="utf-8"))
         required = {"row_budget", "window_seconds"}
         if not isinstance(data, dict) or not required <= data.keys() <= required | {
-            "reject_offset"
+            "reject_offset",
+            "keyset_columns",
         }:
-            raise ValueError("expected row_budget and window_seconds, with optional reject_offset")
+            raise ValueError(
+                "expected row_budget and window_seconds, with optional reject_offset and "
+                "keyset_columns"
+            )
         limits = data["row_budget"]
         if not isinstance(limits, dict) or not limits:
             raise ValueError("row_budget must be a nonempty object")
+        keyset_columns = data.get("keyset_columns", {})
+        if not isinstance(keyset_columns, dict):
+            raise ValueError("keyset_columns must be an object")
         return RowBudgets(
-            limits, data["window_seconds"], reject_offset=data.get("reject_offset", False)
+            limits,
+            data["window_seconds"],
+            reject_offset=data.get("reject_offset", False),
+            keyset_columns=keyset_columns,
         )
     except (OSError, ValueError) as exc:
         raise _UsageError(f"invalid row budget file: {exc}") from None
