@@ -860,3 +860,14 @@ def test_invalid_row_budget_file_refuses_to_start(
     )
     assert code == 2
     assert "invalid row budget file" in stderr
+
+
+def test_explain_query_description_matches_its_output(server: MCPServer[Any]) -> None:
+    async def go() -> Any:
+        async with Client(server) as client:
+            return await client.list_tools()
+
+    tools = {tool.name: tool for tool in anyio.run(go).tools}
+    description = tools["explain_query"].description or ""
+    assert "does not return the SQL" in description
+    assert "the SQL that would actually run" not in description

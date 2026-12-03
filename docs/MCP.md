@@ -308,6 +308,6 @@ Limits: it cuts the exfiltration step after an injection. It doesn't stop the mo
 - **No secrets in output or logs.** The database URL never appears in tool results, error messages or logs; neither does the context. Database errors come back as their first line (`no such column: nope`), without the SQL. Put a password in the client's `env` block (`DATABASE_URL`), not in `args`, where any process listing shows it.
 - **The model only learns what it may use.** `list_tables` and `describe_table` show allowed tables and visible columns only; foreign keys to other tables or hidden columns are left out, and `describe_table` on any other table answers `table_not_allowed`.
 
-What it doesn't do (yet): the optional cost guard that runs the engine's `EXPLAIN` before a query ([design](DESIGN.md#mcp-server)), and several users in one server process; for those, use the library inside your own application ([integrations](INTEGRATIONS.md)). The [threat model](THREAT_MODEL.md) covers the rest.
+What it doesn't do: the cost guard covers PostgreSQL and MySQL only, and one stdio server process serves one user. For several users over HTTP see [the OIDC setup](MCP_OIDC.md); for anything else, use the library inside your own application ([integrations](INTEGRATIONS.md)). The [threat model](THREAT_MODEL.md) covers the rest.
 
 See [result field protection](RESULT_DELIVERY.md) ([Español](es/RESULT_DELIVERY.md)) for backend-selected delivery policies.
