@@ -36,7 +36,11 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             Policy(dialect="postgres", tables={f"public.{table}"}),
             engine,
             row_budgets=RowBudgets(
-                {table: 2}, window_seconds=60, reject_offset=True, keyset_columns={table: "id"}
+                {table: 3},
+                window_seconds=60,
+                reject_offset=True,
+                keyset_columns={table: "id"},
+                keyset_page_limit=1,
             ),
             session_id=lambda: session,
         )
@@ -48,15 +52,18 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
                 async with Client(server) as client:
                     page = await client.call_tool("query", {"sql": query["sql"] + " OFFSET 1"})
                     cursor = await client.call_tool("query", {"sql": query["sql"] + " LIMIT 1"})
+                    repeated = await client.call_tool("query", {"sql": query["sql"] + " LIMIT 1"})
                     allowed = await client.call_tool("query", query)
                     blocked = await client.call_tool("query", query)
                     session = "second"
                     clean = await client.call_tool("query", query)
             assert page.is_error
-            assert cursor.is_error
+            assert cursor.structured_content is not None
+            assert cursor.structured_content["rows"] == [[1]]
+            assert repeated.is_error
             assert any(
                 "paging_detected: Keyset pagination" in item.text
-                for item in cursor.content
+                for item in repeated.content
                 if isinstance(item, TextContent)
             )
             assert any(

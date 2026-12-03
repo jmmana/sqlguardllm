@@ -481,6 +481,24 @@ def test_proxy_refuses_keyset_before_forwarding_a_budgeted_query() -> None:
     assert upstream.tool_calls() == []
 
 
+def test_proxy_does_not_forward_a_second_keyset_request_past_the_allowance() -> None:
+    upstream = FakeUpstream()
+    proxy = Proxy(
+        Guard(Policy(dialect="postgres", tables={"invoices"})),
+        MAP,
+        upstream,
+        row_budgets=RowBudgets(
+            {"invoices": 2}, 60, keyset_columns={"invoices": "id"}, keyset_page_limit=1
+        ),
+    )
+    args = {"sql": "SELECT id FROM invoices WHERE id > 1 ORDER BY id LIMIT 1"}
+    call(proxy, "execute_sql", args)
+    assert len(upstream.tool_calls()) == 1
+    repeated = call(proxy, "execute_sql", args)
+    assert text_of(repeated).startswith("paging_detected:")
+    assert len(upstream.tool_calls()) == 1
+
+
 def test_proxy_checks_fixed_aggregate_shape_before_forwarding() -> None:
     upstream = FakeUpstream()
     proxy = Proxy(

@@ -80,3 +80,28 @@ def test_fixed_aggregate_sources_require_plain_aggregate_projections(dialect: st
 def test_fixed_aggregate_source_has_to_be_budgeted() -> None:
     with pytest.raises(ValueError, match="fixed_aggregate_sources"):
         RowBudgets({"customers": 2}, 60, fixed_aggregate_sources=["salaries"])
+
+
+def test_session_page_allowance_is_atomic_and_resets(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr(session_limits, "monotonic", lambda: now)
+    budgets = RowBudgets(
+        {"customers": 10}, 60, keyset_columns={"customers": "id"}, keyset_page_limit=2
+    )
+    sql = "SELECT id FROM customers WHERE id > 1 ORDER BY id LIMIT 1"
+
+    def reserve(session: str | None) -> bool:
+        return budgets.permits_keyset(sql, "sqlite", ["customers"], lambda: session)
+
+    assert not reserve(None)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        assert sum(pool.map(reserve, ["one"] * 8)) == 2
+    assert reserve("two")
+    now = 160.0
+    assert reserve("one")
+    assert budgets.consume("one", ["customers"], 10)
+
+
+def test_page_allowance_requires_configured_keys() -> None:
+    with pytest.raises(ValueError, match="requires keyset_columns"):
+        RowBudgets({"customers": 2}, 60, keyset_page_limit=1)

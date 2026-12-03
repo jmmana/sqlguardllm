@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from time import monotonic
 
 import sqlglot
@@ -21,6 +21,7 @@ class RowBudgets:
         *,
         reject_offset: bool = False,
         keyset_columns: Mapping[str, str] | None = None,
+        keyset_page_limit: int = 0,
         fixed_aggregate_sources: Iterable[str] = (),
     ) -> None:
         if type(reject_offset) is not bool:
@@ -44,11 +45,17 @@ class RowBudgets:
             if name in self._keyset_columns:
                 raise ValueError("duplicate keyset_columns table names")
             self._keyset_columns[name] = column.casefold()
+        if type(keyset_page_limit) is not int or keyset_page_limit < 0:
+            raise ValueError("keyset_page_limit must be a nonnegative integer")
+        if keyset_page_limit and not self._keyset_columns:
+            raise ValueError("keyset_page_limit requires keyset_columns")
+        self._page_limits = dict.fromkeys(self._keyset_columns, keyset_page_limit)
         self._fixed_aggregate_sources = {source.casefold() for source in fixed_aggregate_sources}
         if not self._fixed_aggregate_sources <= self._limits.keys():
             raise ValueError("fixed_aggregate_sources must name budgeted tables")
         self._window = window_seconds
         self._usage: dict[tuple[str, str], tuple[float, int]] = {}
+        self._page_usage: dict[tuple[str, str], tuple[float, int]] = {}
         self._lock = threading.Lock()
 
     def _covered_tables(self, tables: Iterable[str]) -> set[str]:
@@ -72,8 +79,14 @@ class RowBudgets:
                 return False
         return True
 
-    def permits_keyset(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
-        """Restrict simple, explicitly limited reads with a range on the leading sort key."""
+    def permits_keyset(
+        self,
+        sql: str,
+        dialect: str,
+        tables: Iterable[str],
+        session: Callable[[], str | None] | None = None,
+    ) -> bool:
+        """Reserve an allowed keyset request before it reaches the database."""
         if not self._keyset_columns:
             return True
         if not self._covered_tables(tables).intersection(self._keyset_columns):
@@ -92,7 +105,8 @@ class RowBudgets:
             or statement.args.get("with_")
         ):
             return True
-        key = self._keyset_columns.get(table.name.casefold())
+        source_name = table.name.casefold()
+        key = self._keyset_columns.get(source_name)
         order, where = statement.args.get("order"), statement.args.get("where")
         if key is None or not isinstance(order, exp.Order) or not isinstance(where, exp.Where):
             return True
@@ -115,7 +129,11 @@ class RowBudgets:
                 if (is_key(left) and isinstance(right, exp.Literal)) or (
                     is_key(right) and isinstance(left, exp.Literal)
                 ):
-                    return False
+                    if session is None or not self._page_limits[source_name]:
+                        return False
+                    return self._consume(
+                        session(), {source_name}, 1, self._page_limits, self._page_usage
+                    )
         return True
 
     def permits_aggregate_shape(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
@@ -164,25 +182,36 @@ class RowBudgets:
         """Charge all relevant tables atomically, or refuse without charging any."""
         if rows < 0:
             raise ValueError("delivered row count cannot be negative")
-        matching = self._covered_tables(tables)
-        if not matching or rows == 0:
+        return self._consume(session, self._covered_tables(tables), rows, self._limits, self._usage)
+
+    def _consume(
+        self,
+        session: str | None,
+        tables: set[str],
+        count: int,
+        limits: Mapping[str, int],
+        usage: dict[tuple[str, str], tuple[float, int]],
+    ) -> bool:
+        if not tables or count == 0:
             return True
         if not session:
             return False
         with self._lock:
             now = monotonic()
             updates = {}
-            for table in matching:
+            for table in tables:
                 key = session, table
-                expires, used = self._usage.get(key, (0.0, 0))
+                expires, used = usage.get(key, (0.0, 0))
                 if expires <= now:
                     expires, used = now + self._window, 0
-                if used + rows > self._limits[table]:
+                if used + count > limits[table]:
                     return False
-                updates[key] = expires, used + rows
-            if len(self._usage) + len(updates.keys() - self._usage.keys()) > 10_000:
-                self._usage = {key: entry for key, entry in self._usage.items() if entry[0] > now}
-                if len(self._usage) + len(updates.keys() - self._usage.keys()) > 10_000:
+                updates[key] = expires, used + count
+            if len(usage) + len(updates.keys() - usage.keys()) > 10_000:
+                expired = [key for key, entry in usage.items() if entry[0] <= now]
+                for key in expired:
+                    del usage[key]
+                if len(usage) + len(updates.keys() - usage.keys()) > 10_000:
                     return False
-            self._usage.update(updates)
+            usage.update(updates)
         return True
