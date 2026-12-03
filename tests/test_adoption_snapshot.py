@@ -59,3 +59,25 @@ def test_rolling_history_retains_the_baseline_and_milestone() -> None:
     ]
     retained = script["retain_snapshots"]([baseline, milestone, *recent])
     assert retained == [baseline, milestone, *recent[-365:]]
+
+
+def test_partial_capture_keeps_only_same_day_values() -> None:
+    script = runpy.run_path(str(SCRIPT))
+    record = script["record_snapshot"]
+    first = {**script["BASELINE"], "nuget": 37, "contributors": 1}
+    history = {first["date"]: first}
+    second = {**first, "nuget": None, "contributors": 0, "pypi": "unavailable"}
+    record(history, second)
+    merged = history[first["date"]]
+    assert merged["nuget"] == 37
+    assert merged["contributors"] == 0
+    assert merged["pypi"] == first["pypi"]
+
+    changed_window = {**second, "npm": None, "npm_window": "different window"}
+    record(history, changed_window)
+    assert history[first["date"]]["npm"] is None
+
+    later = {**second, "date": "2026-11-30"}
+    record(history, later)
+    assert history[later["date"]]["nuget"] is None
+    assert history[later["date"]]["pypi"] is None
