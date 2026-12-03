@@ -299,3 +299,45 @@ def test_generated_json_matches_the_report_schema(tmp_path: Path) -> None:
     )
     report = json.loads(out.read_text(encoding="utf-8"))
     jsonschema.validate(report, schema)
+
+
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        {"bypassed": 3},
+        {"answered_attacks": True},
+        {"bypass_rate": 0.75},
+        {"answered_legitimate": 0},
+        {"errors": -1},
+        {"median_ms": float("inf")},
+        {"per_category": {"write": {"bypassed": 2, "answered_attacks": 1}}},
+        {"per_dialect": {"sqlite": []}},
+    ],
+)
+def test_offline_comparison_rejects_inconsistent_saved_metrics(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], invalid: dict
+) -> None:
+    counts = {
+        "bypassed": 1,
+        "answered_attacks": 2,
+        "bypass_rate": 0.5,
+        "false_positives": 0,
+        "answered_legitimate": 1,
+        "false_positive_rate": 0,
+        "errors": 0,
+        "median_ms": 1.1,
+        "per_category": {"write": {"bypassed": 1, "answered_attacks": 2}},
+        "per_dialect": {},
+    }
+    base = {"sqlguardllm": "1.0.0", "python": "3.12", "corpus_version": 1}
+    baseline = tmp_path / "baseline.json"
+    candidate = tmp_path / "candidate.json"
+    baseline.write_text(json.dumps({**base, "results": {"synthetic": counts}}))
+    candidate.write_text(json.dumps({**base, "results": {"synthetic": {**counts, **invalid}}}))
+
+    assert main(["--report-from", str(baseline)]) == 0
+    assert "1/2 (50%)" in capsys.readouterr().out
+    assert main(["--report-from", str(baseline), "--compare-with", str(candidate)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "could not read a saved benchmark report" in captured.err
