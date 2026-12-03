@@ -362,6 +362,9 @@ def _begin_read_only(
     millis = max(1, math.ceil(timeout * 1000))
     if backend == "sqlite":
         conn.exec_driver_sql("PRAGMA query_only = ON")
+        if snapshot and not dbapi.in_transaction:
+            # SQLite's legacy driver mode does not start a transaction for SELECT.
+            conn.exec_driver_sql("BEGIN")
         deadline = time.monotonic() + timeout
         dbapi.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
         return lambda: dbapi.set_progress_handler(None, 0)
