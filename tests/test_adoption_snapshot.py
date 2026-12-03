@@ -1,3 +1,4 @@
+import json
 import runpy
 from datetime import date, timedelta
 from pathlib import Path
@@ -81,3 +82,35 @@ def test_partial_capture_keeps_only_same_day_values() -> None:
     record(history, later)
     assert history[later["date"]]["nuget"] is None
     assert history[later["date"]]["pypi"] is None
+
+
+def test_restored_history_preserves_baseline_and_combines_daily_captures(tmp_path: Path) -> None:
+    script = runpy.run_path(str(SCRIPT))
+    baseline = script["BASELINE"]
+    day = "2027-02-27"
+    restored = {**baseline, "date": day, "stars": 31, "nuget": 44}
+    previous = tmp_path / "adoption-history.json"
+    previous.write_text(
+        json.dumps(
+            [
+                {**baseline, "date": "2026-11-28", "stars": 1},
+                {**baseline, "stars": 25},
+                restored,
+                {"date": day, "stars": 32, "npm_window": restored["npm_window"]},
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    history = script["load_history"](previous)
+    assert history == {baseline["date"]: baseline, day: {**restored, "stars": 32}}
+    assert "| Stars | 9 | 32 | +23 |" in script["render"](list(history.values()))
+
+
+def test_restored_history_rejects_noncanonical_dates(tmp_path: Path) -> None:
+    script = runpy.run_path(str(SCRIPT))
+    previous = tmp_path / "adoption-history.json"
+    previous.write_text(json.dumps([{"date": "20270227"}]), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="YYYY-MM-DD"):
+        script["load_history"](previous)

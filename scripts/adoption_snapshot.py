@@ -157,10 +157,36 @@ def record_snapshot(history, row):
         if type(value) is int and value >= 0:
             continue
         prior = previous.get(metric)
-        if metric == "npm" and previous.get("npm_window") != row.get("npm_window"):
-            prior = None
+        if metric == "npm":
+            window = row.get("npm_window")
+            if not isinstance(window, str) or not window or window != previous.get("npm_window"):
+                prior = None
         merged[metric] = prior if type(prior) is int and prior >= 0 else None
     history[row["date"]] = merged
+
+
+def load_history(previous):
+    """Restore daily captures while keeping the published baseline authoritative."""
+    history = {BASELINE["date"]: BASELINE}
+    if previous is None or not previous.is_file():
+        return history
+
+    rows = json.loads(previous.read_text(encoding="utf-8"))
+    if not isinstance(rows, list):
+        raise ValueError("Adoption history must be a list of daily captures")
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("date"), str):
+            raise ValueError("Adoption history contains a capture without a date")
+        day = row["date"]
+        try:
+            canonical = date.fromisoformat(day).isoformat()
+        except ValueError as error:
+            raise ValueError("Adoption capture dates must use YYYY-MM-DD") from error
+        if canonical != day:
+            raise ValueError("Adoption capture dates must use YYYY-MM-DD")
+        if day > BASELINE["date"]:
+            record_snapshot(history, row)
+    return history
 
 
 def render(history):
@@ -175,10 +201,13 @@ def render(history):
         ),
         "npm": (
             "[npm downloads API](https://api.npmjs.org/downloads/point/last-month/sqlguardllm), "
-            f"{newest['npm_window']}"
+            f"{newest.get('npm_window') or 'window unavailable'}"
         ),
         "pypi": f"[PyPI Stats]({PYPI_STATS}), reported rolling month",
-        "nuget": f"[NuGet Search]({NUGET}) with a [regional fallback]({NUGET_SECONDARY}), lifetime downloads of the core package",
+        "nuget": (
+            f"[NuGet Search]({NUGET}) with a [regional fallback]({NUGET_SECONDARY}), "
+            "lifetime downloads of the core package"
+        ),
         "listings": f"[Distribution tracker]({REPO}/issues/132) and [MCP Registry]({REGISTRY})",
         "integrations": f"[Python MCP SDK stdio smoke test]({REPO}/issues/148)",
     }
@@ -223,8 +252,9 @@ def render(history):
             "",
             "## Snapshots",
             "",
-            "The scheduled Docs workflow carries snapshots forward. "
-            "For captures on the same UTC date, the latest successful value is kept for "
+            "The scheduled Docs workflow keeps the published baseline and carries later "
+            "snapshots forward. For captures on the same UTC date, "
+            "the latest successful value is kept for "
             "each metric. npm values must also describe the same download window.",
             "",
             "| Date | " + " | ".join(METRICS.values()) + " |",
@@ -282,13 +312,11 @@ def main():
         "--offline", action="store_true", help="Render without collecting live metrics"
     )
     args = parser.parse_args()
-    history = {BASELINE["date"]: BASELINE}
-    if args.previous and args.previous.is_file():
-        for row in json.loads(args.previous.read_text(encoding="utf-8")):
-            history[row["date"]] = row
+    history = load_history(args.previous)
     if not args.offline:
         row = collect(datetime.now(timezone.utc))
-        record_snapshot(history, row)
+        if row["date"] > BASELINE["date"]:
+            record_snapshot(history, row)
     snapshots = retain_snapshots([history[key] for key in sorted(history)])
     Path("docs/assets/adoption-history.json").write_text(
         json.dumps(snapshots, indent=2) + "\n", encoding="utf-8"
