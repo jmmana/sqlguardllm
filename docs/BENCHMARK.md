@@ -197,3 +197,19 @@ La salida de `--json` declara `schema_version: 1`. El esquema de arriba
 documenta los contadores, las tasas, los identificadores y los desgloses.
 El lector local sigue aceptando informes anteriores sin campo de versión.
 Rechaza recuentos y tasas incoherentes o tiempos inválidos antes de mostrar la tabla.
+
+## Execution accuracy with remediation hints
+
+After collecting matched execution outcomes, run
+`python research/accuracy/score.py outcomes.json` from the repository.
+The local input specifies `model_revision`, `dataset_revision`, the integer
+`seed`, and a `cases` array. Each case has a unique `id` and three outcomes
+for the same question and model: `no_guard`, `plain` and `hints`. Use
+`true` for a result that matches the reference, `false` for one that does
+not, and `null` when there was no usable result. Use the same initial prompt
+for all three arms and a single retry after rejection in each guarded arm.
+
+The summary counts missing results in the denominator and shows how many
+cases gained or lost correctness with hints compared with plain rejections.
+It reads outcomes from disk and computes no new model outputs. Record the
+prompt revision, scoring setup, and inference cost with the collected data.
