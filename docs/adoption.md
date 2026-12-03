@@ -21,7 +21,7 @@ Baseline **2026-11-29** (UTC). Waiting for the first snapshot on or after **2027
 
 ## Snapshots
 
-The scheduled Docs workflow carries snapshots forward. Multiple captures on one UTC date replace that day's row.
+The scheduled Docs workflow carries snapshots forward. For captures on the same UTC date, the latest successful value is kept for each metric. npm values must also describe the same download window.
 
 | Date | Stars | Forks | External contributors | npm downloads | PyPI downloads | NuGet downloads | Public directory listings | Verified integrations |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
