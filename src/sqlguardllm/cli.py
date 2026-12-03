@@ -349,6 +349,22 @@ def _parser() -> argparse.ArgumentParser:
     red_report.add_argument("--compare-with", type=Path, help="a second saved report")
     red_report.add_argument("--format", choices=("md",), default="md", help="output format")
 
+    classify = commands.add_parser(
+        "classify",
+        help="experimental: propose data classes for the columns of a database, by their names",
+        description="Reads only table and column names (never a row) and prints the "
+        "data_classes and column_classes to add to a policy, for you to review. Needs "
+        'pip install "sqlguardllm[db]" and your database driver.',
+    )
+    classify.add_argument("--db", required=True, help="SQLAlchemy URL of the database")
+    classify.add_argument("--schema", action="append", default=None, help="schema to read")
+    classify.add_argument("--include", action="append", default=None, help="table glob to read")
+    classify.add_argument("--exclude", action="append", default=None, help="table glob to skip")
+    classify.add_argument(
+        "--policy", type=Path, default=None, help="leave out columns this policy already decides"
+    )
+    classify.add_argument("--format", choices=("yaml", "json"), default="yaml", help="output")
+
     lint = commands.add_parser(
         "lint",
         help="warn about policies that are valid but probably unsafe",
@@ -548,6 +564,25 @@ def _redteam(args: argparse.Namespace, command: list[str], stdout: TextIO) -> in
         shield["label"] = "SQL red team"
         args.badge.write_text(json.dumps(shield, indent=2) + "\n", encoding="utf-8")
     return exit_status(report)
+
+
+def _classify(args: argparse.Namespace, stdout: TextIO) -> int:
+    from sqlguardllm.classes import proposal, to_yaml  # noqa: PLC0415 - only this command
+    from sqlguardllm.introspect import read_database  # noqa: PLC0415
+
+    policy = _load_policy(args.policy, None) if args.policy else None
+    try:
+        schema, _dialect = read_database(
+            args.db, include=args.include, exclude=args.exclude, schemas=args.schema
+        )
+    except PolicyError as exc:
+        raise _UsageError(str(exc)) from exc
+    patch = proposal(schema, policy)
+    if args.format == "json":
+        print(json.dumps(patch, indent=2, ensure_ascii=False), file=stdout)
+    else:
+        print(to_yaml(patch), end="", file=stdout)
+    return EXIT_OK
 
 
 def _lint(args: argparse.Namespace, stdout: TextIO) -> int:
@@ -933,6 +968,8 @@ def main(
             return EXIT_OK
         if args.command == "test":
             return _test(args, stdout)
+        if args.command == "classify":
+            return _classify(args, stdout)
         if args.command == "lint":
             return _lint(args, stdout)
         if args.command == "shadow":

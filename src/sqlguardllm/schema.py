@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlguardllm.advice import FINDING_CODES
 from sqlguardllm.lint import LintCode
-from sqlguardllm.policy import Policy
+from sqlguardllm.policy import MASK_STRATEGIES, Policy
 from sqlguardllm.result import ViolationCode
 
 SCHEMA_ID = "https://raw.githubusercontent.com/jmmana/sqlguardllm/main/schema/policy.schema.json"
@@ -176,6 +176,32 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "(user.tenant_id) to claim of the verified access token. The key role names the claim "
         "that selects the role of a policy set. A missing claim leaves the value out "
         "(missing_context).",
+    },
+    "data_classes": {
+        "type": ["object", "null"],
+        "propertyNames": {"pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+        "additionalProperties": {
+            "type": "object",
+            "additionalProperties": False,
+            "required": ["action"],
+            "properties": {
+                "action": {"enum": ["hide", "mask"]},
+                "strategy": {"enum": list(MASK_STRATEGIES)},
+            },
+        },
+        "description": "Experimental. Kinds of sensitive data and what happens to them. They "
+        "compile into hidden_columns and masked_columns; an explicit entry there wins.",
+    },
+    "column_classes": {
+        "type": ["object", "null"],
+        "additionalProperties": {"type": "string", "pattern": r"\S"},
+        "description": "Experimental. table.column -> a class defined in data_classes.",
+    },
+    "not_sensitive": {
+        "type": ["object", "null"],
+        "additionalProperties": {"type": "string", "pattern": r"\S"},
+        "description": "Experimental. table.column -> why a column that looks sensitive is not. "
+        "Only the linter reads it.",
     },
     "advice": {
         "type": ["object", "null"],

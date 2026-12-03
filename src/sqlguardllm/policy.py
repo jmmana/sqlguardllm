@@ -173,6 +173,14 @@ class Policy:
             wasteful queries (``select-star``, ``no-filter``...). ``{"small_tables": [...],
             "weights": {...}, "warn_below": 60, "min_score": None}``. Advice never changes
             the decision unless ``min_score`` is set. ``None`` (default) turns it off.
+        data_classes: Experimental (not covered by the 1.x stability guarantee, see
+            docs/STABILITY.md). Kinds of sensitive data and what happens to them:
+            ``{"email": {"action": "mask", "strategy": "partial"}, "national_id": {"action":
+            "hide"}}``. They compile into ``hidden_columns`` and ``masked_columns``; an explicit
+            entry in either wins over its class.
+        column_classes: ``"table.column"`` -> class name from ``data_classes``.
+        not_sensitive: ``"table.column"`` -> why a column that looks sensitive is not (the
+            linter skips it). A column can't be here and in ``column_classes``.
     """
 
     dialect: str
@@ -201,6 +209,9 @@ class Policy:
     procedures: Mapping[str, Mapping[str, Any]] | None = None
     context_from_claims: Mapping[str, str] = field(default_factory=dict)
     advice: Mapping[str, Any] | None = None
+    data_classes: Mapping[str, Any] | None = None
+    column_classes: Mapping[str, str] | None = None
+    not_sensitive: Mapping[str, str] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -307,6 +318,17 @@ class Policy:
         )
         self._check_lint_suppress()
         self._check_advice()
+        self._check_classes()
+
+    def _check_classes(self) -> None:
+        from sqlguardllm.classes import validate  # noqa: PLC0415 - classes imports this module
+
+        if self.data_classes is None and self.column_classes is None and self.not_sensitive is None:
+            return
+        classes, columns, reasons = validate(self)
+        object.__setattr__(self, "data_classes", classes)
+        object.__setattr__(self, "column_classes", columns)
+        object.__setattr__(self, "not_sensitive", reasons)
 
     def _check_advice(self) -> None:
         from sqlguardllm.advice import parse_config  # noqa: PLC0415 - advice imports the rules

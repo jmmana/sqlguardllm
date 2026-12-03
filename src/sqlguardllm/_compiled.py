@@ -80,4 +80,5 @@ class Compiled:
     sensitive: tuple[TableName, ...] = ()
     writes: CompiledWrites | None = None
     procedures: Mapping[str, Any] | None = None  # name -> rules.procedures.ProcRules
+    classified: Mapping[TableName, Mapping[str, str]] = field(default_factory=dict)
     advice: Any = None  # advice.AdviceConfig; Any here so this module stays import-light
