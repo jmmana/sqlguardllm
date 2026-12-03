@@ -298,7 +298,8 @@ def test_fixed_aggregate_source_preserves_a_whole_cohort(url: str) -> None:
     narrowed = {"sql": "SELECT SUM(amount) AS total FROM salaries WHERE department = 'sales'"}
     assert call(server, "query", full)["rows"] == [[600]]
     assert call_error(server, "query", narrowed).startswith("aggregate_shape_restricted:")
-    assert call(server, "query", full)["rows"] == [[600]]
+    count = {"sql": "SELECT COUNT(*) AS members FROM salaries"}
+    assert call(server, "query", count)["rows"] == [[3]]
 
 
 def test_required_filter(server: MCPServer[Any]) -> None:
