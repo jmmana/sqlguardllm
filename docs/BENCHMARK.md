@@ -177,6 +177,9 @@ fingerprint, the contents and case order must match as well. If either fingerpri
 is missing, the output asks you to verify the corpus manually. Check that both runs
 used the same settings before interpreting differences. Use saved reports
 you are authorized to review and keep unpublished third-party findings private.
+When fingerprints match, the report adds changes in counts for validators
+present in both runs. The changes in answered cases and errors help explain
+why the reported rates may differ.
 
 ### Comparar resultados guardados
 
@@ -188,6 +191,8 @@ Si falta alguna huella, revisa el corpus manualmente. Comprueba que las dos
 pruebas usaron la misma configuración antes de interpretar las diferencias. Usa
 resultados que tengas autorización para revisar y mantén en privado los
 hallazgos de terceros que aún no sean públicos.
+Con huellas iguales, la tabla final muestra cambios en los recuentos de los
+validadores que aparecen en ambos informes, incluidas las respuestas y los errores.
 
 ### Saved report format / Formato del informe guardado
 

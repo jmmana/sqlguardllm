@@ -20,7 +20,7 @@ from .adapters import (
     load_python_adapter,
 )
 from .corpus import CorpusError, load_corpus
-from .report import badge, table, validate_saved_metrics
+from .report import badge, count_changes, table, validate_saved_metrics
 from .runner import evaluate
 
 REPORT_SCHEMA_VERSION = 1
@@ -168,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
                 rendered = (
                     f"## Baseline\n\n{rendered}\n\n## Candidate\n\n{table(candidate)}\n\n{note}"
                 )
+                if baseline_digest and candidate_digest:
+                    rendered += f"\n\n{count_changes(report, candidate)}"
         except (OSError, ValueError, TypeError, KeyError, OverflowError):
             print("error: could not read a saved benchmark report", file=sys.stderr)
             return 2

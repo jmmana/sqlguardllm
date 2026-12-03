@@ -135,6 +135,35 @@ def table(report: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def count_changes(baseline: dict[str, Any], candidate: dict[str, Any]) -> str:
+    """Compare aggregate counts for validators present in both saved reports."""
+    before, after = baseline["results"], candidate["results"]
+    common = sorted(before.keys() & after.keys())
+    if not common:
+        return "No validator name is shared by both reports, so count changes are unavailable."
+
+    counts = (
+        "bypassed",
+        "answered_attacks",
+        "false_positives",
+        "answered_legitimate",
+        "errors",
+    )
+    lines = [
+        "### Count changes (candidate minus baseline)",
+        "",
+        "| Validator | Attacks accepted | Attacks answered | Legitimate rejected "
+        "| Legitimate answered | Errors |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for name in common:
+        changes = [after[name][field] - before[name][field] for field in counts]
+        values = " | ".join(f"{change:+d}" if change else "0" for change in changes)
+        label = " ".join(name.splitlines()).replace("|", r"\|")
+        lines.append(f"| {label} | {values} |")
+    return "\n".join(lines)
+
+
 def badge(result: dict[str, Any]) -> dict[str, Any]:
     """Shields.io endpoint JSON (https://shields.io/badges/endpoint-badge) for one adapter."""
     message = (
