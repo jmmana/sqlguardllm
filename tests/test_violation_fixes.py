@@ -41,15 +41,32 @@ def test_corpus_hints_depend_only_on_language_and_violation_code() -> None:
         assert checked > 0
 
 
-def test_common_read_only_remediations_are_available_in_both_languages() -> None:
+def test_actionable_remediations_are_available_in_both_languages() -> None:
     for code in (
         ViolationCode.WRITE_OPERATION,
         ViolationCode.ROW_LOCK,
         ViolationCode.DENIED_FUNCTION,
         ViolationCode.AGGREGATE_REQUIRED,
+        ViolationCode.MISSING_CONTEXT,
+        ViolationCode.INVALID_CONTEXT,
+        ViolationCode.WRITE_COLUMN_NOT_ALLOWED,
+        ViolationCode.MISSING_WHERE,
+        ViolationCode.TOO_MANY_ROWS,
+        ViolationCode.PROCEDURE_PARAM_INVALID,
     ):
         english = violation(code, "private-policy-value").fix
         spanish = violation(code, "private-policy-value", "es").fix
         assert english and spanish and english != spanish
         assert "private-policy-value" not in english
         assert "private-policy-value" not in spanish
+
+
+def test_policy_denials_without_a_safe_retry_have_no_hint() -> None:
+    for code in (
+        ViolationCode.AUDIT_FAILURE,
+        ViolationCode.TAINTED_SESSION,
+        ViolationCode.WRITE_NOT_ALLOWED,
+        ViolationCode.PROCEDURE_NOT_ALLOWED,
+    ):
+        assert violation(code).fix is None
+        assert violation(code, language="es").fix is None
