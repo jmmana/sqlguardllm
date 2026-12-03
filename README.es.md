@@ -9,6 +9,8 @@
 
 Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos. Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
+[![Descargas totales en PyPI, npm y NuGet](https://img.shields.io/endpoint?url=https%3A%2F%2Fjmmana.github.io%2Fsqlguardllm%2Fassets%2Ftotal-downloads.json&style=for-the-badge&label=Descargas%20totales)](https://jmmana.github.io/sqlguardllm/adoption/)
+
 [![Descargas totales de PyPI](https://img.shields.io/pepy/dt/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=Descargas%20PyPI&color=10B981)](https://pepy.tech/projects/sqlguardllm)
 [![Descargas de npm por mes](https://img.shields.io/npm/dm/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=Descargas%20npm&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
 [![Descargas totales de NuGet](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=Descargas%20NuGet&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)

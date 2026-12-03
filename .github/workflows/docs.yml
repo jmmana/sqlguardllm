@@ -38,6 +38,9 @@ jobs:
             unzip -p "$RUNNER_TEMP/adoption-history.zip" adoption-history.json > "$previous"
           fi
           python scripts/adoption_snapshot.py --previous "$previous"
+      - name: Sum downloads across PyPI, npm and NuGet
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
+        run: python scripts/total_downloads.py
       # Built under site/sqlguardllm/ like the published URL, so root-relative links resolve.
       - run: uv run mkdocs build --strict --site-dir site/sqlguardllm
       # The playground is static and uses relative paths: ship it inside the site.
