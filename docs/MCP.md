@@ -38,7 +38,29 @@ Every tool advertises a typed `outputSchema`. Fields that appear only sometimes 
 - **`advice`** is present only when the policy has an [`advice`](ADVICE.md) section.
 - **`limit_reached`** is kept for compatibility and is deprecated: it is `true` whenever `row_count` equals the limit, even when nothing was cut. Use `truncated`.
 
-A refusal is still a tool error (`isError: true`), so clients that ignore structured content see it too.
+One example for each `status`:
+
+```json
+{"status": "allowed", "columns": ["name"], "rows": [["Ana"]], "row_count": 1, "truncated": false,
+ "applied_limit": 5, "limit_reached": false, "warnings": [],
+ "rewrites": {"row_filters": [], "masked_columns": {}, "limit_added": false}}
+```
+
+```json
+{"status": "rewritten", "columns": ["name"], "rows": [["Ana"]], "row_count": 1, "truncated": false,
+ "applied_limit": 100, "limit_reached": false, "warnings": [],
+ "rewrites": {"row_filters": ["customers"], "masked_columns": {}, "limit_added": true}}
+```
+
+```json
+{"status": "warned", "columns": ["id", "name"], "rows": [[1, "Ana"]], "row_count": 1,
+ "truncated": false, "applied_limit": 100, "limit_reached": false,
+ "warnings": ["query score 50/100 is below the policy's warn_below (no-filter, select-star)"],
+ "rewrites": {"row_filters": [], "masked_columns": {}, "limit_added": true},
+ "advice": {"score": 50, "warn": true, "findings": [], "columns": {}}}
+```
+
+A refusal is still a tool error (`isError: true`), so clients that ignore structured content see it too. Spanish: [es/MCP_RESULT.md](es/MCP_RESULT.md).
 
 A rejected `query` call returns one `code: message` line per violation. When a safe correction is available, the localized hint follows the message in parentheses. `explain_query` exposes the same guidance as an optional `fix` field on each violation. The machine-readable code stays at the beginning of each error line.
 

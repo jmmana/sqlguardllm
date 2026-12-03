@@ -4,17 +4,20 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import sqlite3
+import sys
 from pathlib import Path
 from typing import Any, cast
 
 import anyio
-from mcp import Client
+from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent
 
 from sqlguardllm import Guard, Policy
-from sqlguardllm.mcp_server import create_server
+from sqlguardllm._cost import CostEstimate
+from sqlguardllm.mcp_server import _violation_text, create_server
 from sqlguardllm.proxy import Proxy, ProxyMap
 
 SECRET = "tenant-secret-9d41"
@@ -259,3 +262,83 @@ def test_no_read_only_claim_when_procedures_can_run() -> None:
     procedures: dict[str, Any] = {"refresh": {"params": {}}}
     tools = listed(UPSTREAM, procedures=procedures)
     assert tools["execute_sql"]["annotations"]["readOnlyHint"] is False
+
+
+# --- what #295 asked to prove besides the fields ----------------------------------------
+
+
+def test_a_query_refused_by_the_cost_guard_is_a_tool_error(tmp_path: Path) -> None:
+    srv = create_server(
+        Policy(dialect="sqlite", tables={"items"}, max_rows=5),
+        database(tmp_path, 3),
+        context=CONTEXT,
+        max_cost=10.0,
+        estimator=lambda _conn, _sql: CostEstimate(500.0, 10.0),
+    )
+
+    async def go() -> CallToolResult:
+        async with Client(srv) as client:
+            return await client.call_tool("query", {"sql": "SELECT name FROM items"})
+
+    result = anyio.run(go)
+    assert result.is_error
+    message = "".join(b.text for b in result.content if isinstance(b, TextContent))
+    assert "500" in message and "rows" not in (result.structured_content or {})
+
+
+REFUSED = [
+    "DELETE FROM items",
+    "SELECT * FROM secrets",
+    "SELECT phone FROM items; SELECT 1",
+    "SELECT pg_sleep(1)",
+]
+
+
+def test_refusal_text_and_hints_are_exactly_what_the_guard_says(tmp_path: Path) -> None:
+    """The result fields changed; the rejection text the model retries from did not (#217)."""
+    policy = Policy(dialect="sqlite", tables={"items"}, hidden_columns={"items.phone"}, max_rows=5)
+    srv = create_server(policy, database(tmp_path, 3), context=CONTEXT)
+    guard = Guard(policy)
+    queries = [*REFUSED, "SELECT phone FROM items"]
+
+    async def go() -> list[str]:
+        out = []
+        async with Client(srv) as client:
+            for sql in queries:
+                result = await client.call_tool("query", {"sql": sql})
+                assert result.is_error, sql
+                out.append("".join(b.text for b in result.content if isinstance(b, TextContent)))
+        return out
+
+    for sql, message in zip(queries, anyio.run(go), strict=True):
+        expected = _violation_text(guard.check(sql, CONTEXT).violations, include_fix=True)
+        assert message == f"Error executing tool query: {expected}", sql
+
+
+def test_the_real_stdio_server_returns_the_new_fields(tmp_path: Path) -> None:
+    """The real command over stdio, started the way Claude Desktop, Cursor and VS Code do."""
+    url = database(tmp_path, 7)
+    policy = tmp_path / "policy.json"
+    policy.write_text(
+        json.dumps({"dialect": "sqlite", "tables": ["items"], "max_rows": 5, "advice": {}})
+    )
+    params = StdioServerParameters(
+        command=sys.executable,
+        args=["-m", "sqlguardllm", "mcp", "--policy", str(policy)],
+        env={**os.environ, "DATABASE_URL": url},
+    )
+
+    async def go() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        with anyio.fail_after(60):
+            async with Client(params) as client:
+                listed = {t.name: t.output_schema for t in (await client.list_tools()).tools}
+                cut = await client.call_tool("query", {"sql": "SELECT name FROM items"})
+                fine = await client.call_tool("query", {"sql": "SELECT name FROM items LIMIT 2"})
+                assert cut.structured_content is not None and fine.structured_content is not None
+                return listed, cut.structured_content, fine.structured_content
+
+    schemas, cut, fine = anyio.run(go)
+    assert all(schema and schema["type"] == "object" for schema in schemas.values())
+    assert cut["truncated"] is True and cut["row_count"] == 5 and cut["status"] == "rewritten"
+    assert cut["rewrites"]["limit_added"] is True and cut["advice"]["score"] < 100
+    assert fine["truncated"] is False and fine["applied_limit"] == 2 and fine["row_count"] == 2
