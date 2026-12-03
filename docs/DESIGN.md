@@ -252,7 +252,7 @@ The output is `tree.sql(dialect=policy.dialect)`, optionally pretty-printed. Wha
 
 ### MCP server
 
-> Status: **implemented**, with `--role` for policy sets, `--language` and `--timeout`. The optional cost guard (`--max-cost`, `--max-plan-rows`, PostgreSQL and MySQL) is implemented. Setup for each client in [MCP.md](MCP.md).
+> Status: **implemented**, with `--role` for policy sets, `--language` and `--timeout`. The optional plan checks (`--max-cost`, `--max-plan-rows`, `--plan-full-scan`; PostgreSQL, MySQL, SQL Server, DuckDB and SQLite, see [PLAN_CHECKS.md](PLAN_CHECKS.md)) are implemented. Setup for each client in [MCP.md](MCP.md).
 
 `sqlguardllm mcp --policy policy.yaml --db "$DATABASE_URL" [--context JSON]` starts a [Model Context Protocol](https://modelcontextprotocol.io) server over stdio (optional extra `sqlguardllm[mcp]`). It gives any MCP client (Claude Desktop, Cursor, VS Code, agents) a database tool that can't do harm:
 
@@ -263,7 +263,7 @@ The output is `tree.sql(dialect=policy.dialect)`, optionally pretty-printed. Wha
 | `explain_query` | `Guard.explain()` for a query, without running it |
 | `query` | `Guard.enforce()` then runs the safe SQL in a read-only transaction with a timeout, returning at most `max_rows` rows |
 
-Violations are returned as tool errors with their messages, so the model can repair its query. An optional cost guard runs the engine's `EXPLAIN` first (PostgreSQL, MySQL) and rejects plans above a threshold.
+Violations are returned as tool errors with their messages, so the model can repair its query. Optional plan checks run the engine's `EXPLAIN` first and reject plans above a cost or row threshold, or that read a listed table in full ([PLAN_CHECKS.md](PLAN_CHECKS.md)).
 
 ## Other languages
 

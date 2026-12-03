@@ -1,0 +1,1 @@
+SEARCH plan_t USING INTEGER PRIMARY KEY (rowid=?)

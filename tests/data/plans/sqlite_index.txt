@@ -1,0 +1,1 @@
+SEARCH plan_t USING INDEX plan_idx (grp=?)
