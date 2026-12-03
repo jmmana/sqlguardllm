@@ -16,6 +16,7 @@ from sqlglot.optimizer.scope import Scope, traverse_scope
 
 from sqlguardllm._compiled import Compiled, CompiledWrites, RowFilter, WriteRules
 from sqlguardllm._names import TableName, find, norm, parse_column_entry, parse_table_entry
+from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.explain import Explanation, protections, read_columns
@@ -213,6 +214,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         max_joins=policy.max_joins,
         max_subquery_depth=policy.max_subquery_depth,
         forbid_cartesian=policy.forbid_cartesian,
+        advice=parse_config(policy.advice),
         required=required,
         masked=masked,
         aggregate_only=aggregate_only,
@@ -236,6 +238,7 @@ class _State:
     aggregates: AggregatePlan = field(default_factory=AggregatePlan)
     filters: list[tuple[str, str]] = field(default_factory=list)  # (table, bound condition)
     sql: str | None = None
+    advice: Advice | None = None
 
 
 class Guard:
@@ -393,6 +396,7 @@ class Guard:
             limit=current_limit(state.root) if result.ok and state.root is not None else None,
             violations=result.violations,
             language=self._compiled.language,
+            advice=state.advice,
         )
 
     def enforce(self, sql: str, context: Mapping[str, Any] | None = None) -> str:
@@ -461,8 +465,22 @@ class Guard:
         problems += mask_problems
         aggregates, aggregate_problems = check_aggregate_only(refs, compiled)
         problems += aggregate_problems
+        advice = analyze(root, scopes, compiled)
+        if (
+            advice is not None
+            and compiled.advice.min_score is not None
+            and advice.score < compiled.advice.min_score
+        ):
+            detail = f"score {advice.score}, minimum {compiled.advice.min_score}"
+            problems.append(violation(ViolationCode.LOW_QUERY_SCORE, detail, lang))
         return _State(
-            problems, root=root, scopes=scopes, refs=refs, masks=masks, aggregates=aggregates
+            problems,
+            root=root,
+            scopes=scopes,
+            refs=refs,
+            masks=masks,
+            aggregates=aggregates,
+            advice=advice,
         )
 
     def _call_procedure(self, state: _State, context: Mapping[str, Any] | None) -> None:

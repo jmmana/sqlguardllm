@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from sqlguardllm import __version__
+from sqlguardllm.advice import Advice
 from sqlguardllm.audit import AuditLog
 from sqlguardllm.demo import DEMO_CONTEXT, DEMO_POLICY, build_demo_database
 from sqlguardllm.guard import Guard
@@ -98,6 +99,11 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     check.add_argument("--format", choices=("text", "json"), default="text", help="output format")
     check.add_argument("--pretty", action="store_true", help="pretty-print the rewritten SQL")
+    check.add_argument(
+        "--advice",
+        action="store_true",
+        help="experimental: also print the query score and findings (as SQL comments in text)",
+    )
     _add_audit_options(check)
 
     schema = commands.add_parser("schema", help="print the JSON Schema of policy files")
@@ -559,18 +565,24 @@ def _lint(args: argparse.Namespace, stdout: TextIO) -> int:
     return EXIT_REJECTED if args.strict and report.warnings else EXIT_OK
 
 
-def _as_json(result: CheckResult) -> str:
-    return json.dumps(
-        {
-            "ok": result.ok,
-            "sql": result.sql,
-            "tables": sorted(result.tables),
-            "applied_filters": list(result.applied_filters),
-            "violations": [violation_to_dict(v) for v in result.violations],
-        },
-        ensure_ascii=False,
-        indent=2,
-    )
+def _as_json(result: CheckResult, advice: Advice | None = None) -> str:
+    data: dict[str, Any] = {
+        "ok": result.ok,
+        "sql": result.sql,
+        "tables": sorted(result.tables),
+        "applied_filters": list(result.applied_filters),
+        "violations": [violation_to_dict(v) for v in result.violations],
+    }
+    if advice is not None:
+        data["advice"] = advice.to_dict()
+    return json.dumps(data, ensure_ascii=False, indent=2)
+
+
+def _advice_comments(advice: Advice) -> list[str]:
+    """The advice as SQL comments, so the rewritten SQL on stdout stays valid SQL."""
+    lines = [f"-- query score: {advice.score}/100" + (" (below warn_below)" if advice.warn else "")]
+    lines += [f"-- {f.code}: {f.detail} (-{f.penalty})" for f in advice.findings]
+    return lines
 
 
 def _mcp(args: argparse.Namespace, stderr: TextIO) -> int:
@@ -862,19 +874,25 @@ def _check(args: argparse.Namespace, stdin: TextIO, stdout: TextIO) -> int:
     context = _read_context(args.context)
     sql = _read_sql(args.sql, stdin)
     audit = _audit_log(args)
+    if args.advice:  # turn advice on even when the policy file has no advice section
+        policy = dataclasses.replace(policy, advice=dict(policy.advice or {}))
     try:
         guard = Guard(policy, language=args.language, pretty=args.pretty, audit=audit)
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from exc
     result = guard.check(sql, context)
+    advice = guard.explain(sql, context).advice if args.advice else None
 
     if args.format == "json":
-        print(_as_json(result), file=stdout)
-    elif result.ok:
-        print(result.sql, file=stdout)
+        print(_as_json(result, advice), file=stdout)
     else:
-        for item in result.violations:
-            print(f"{item.code.value}: {item.message}", file=stdout)
+        if result.ok:
+            print(result.sql, file=stdout)
+        else:
+            for item in result.violations:
+                print(f"{item.code.value}: {item.message}", file=stdout)
+        if advice is not None:
+            print("\n".join(_advice_comments(advice)), file=stdout)
     return EXIT_OK if result.ok else EXIT_REJECTED
 
 

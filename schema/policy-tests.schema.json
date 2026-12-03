@@ -65,7 +65,8 @@
               "missing_where",
               "too_many_rows",
               "procedure_not_allowed",
-              "procedure_param_invalid"
+              "procedure_param_invalid",
+              "low_query_score"
             ]
           },
           "sql_contains": {

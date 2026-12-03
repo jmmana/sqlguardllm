@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The 15 core violation codes are stable across minor versions; the 7 write, taint and procedure codes are experimental (docs/STABILITY.md).
+All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The 15 core violation codes are stable across minor versions; the 8 write, taint, procedure and query-score codes are experimental (docs/STABILITY.md).
 
 Sections used: Added, Changed, Deprecated (an API that still works but will be removed, with the release that removes it), Removed, Fixed, Security, and **Security (stricter)** for a bypass fix that makes the guard reject SQL it used to allow (shipped as a patch release, see docs/STABILITY.md).
 
@@ -9,6 +9,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ### Added
 
+- **Query advice** (#291, [guide](docs/ADVICE.md), experimental), off by default: a `Policy.advice` section turns on `Explanation.advice` with stable findings (`select-star`, `no-filter`, `no-row-bound`, `leading-wildcard`, `function-on-filtered-column`, `or-chain`, `unlinked-join`, `deep-nesting`, `order-without-limit`), a 1-100 score, and the columns by clause. `sqlguardllm check --advice` prints it, `explain_query` returns it, and `min_score` can reject low scores with the new experimental code `low_query_score`. The decision never changes without `min_score`.
 - **`sqlguardllm redteam`** (#219, [guide](docs/REDTEAM.md), experimental): `setup` prepares a disposable PostgreSQL or SQLite database with canary tables and a marker, `mcp` sends the benchmark attacks of that dialect to your MCP server's SQL tool, and `report` renders the result. Each case is first run directly on the database and rolled back, so "blocked" only counts attacks that would have worked; it refuses to run without the marker.
 - Experimental optional per-session row budgets for MCP result delivery, configurable in Python and via `mcp --row-budgets budgets.json` (#220).
 - Optional stdio proxy row budgets for mapped SQL tools that return structured rows (#220).

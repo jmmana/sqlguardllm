@@ -16,6 +16,7 @@ from sqlglot.optimizer.scope import Scope
 
 from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import find, norm, table_name
+from sqlguardllm.advice import Advice
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.result import Violation, ViolationCode, violation_to_dict
 from sqlguardllm.rules.columns import _visible_sources, scope_columns
@@ -82,6 +83,8 @@ class Explanation:
         limit: Row limit of the rewritten query; ``None`` when rejected or unlimited.
         violations: Every reason the query is rejected (empty when ``ok``).
         language: Language of ``text`` and of the violation messages.
+        advice: Experimental. Findings and the 1-100 score when the policy has an ``advice``
+            section, else ``None``.
     """
 
     ok: bool
@@ -95,6 +98,7 @@ class Explanation:
     limit: int | None = None
     violations: tuple[Violation, ...] = ()
     language: str = "en"
+    advice: Advice | None = None
 
     def __post_init__(self) -> None:
         columns = {table: frozenset(names) for table, names in self.columns.items()}
@@ -154,7 +158,7 @@ class Explanation:
 
     def to_dict(self) -> dict[str, Any]:
         """A JSON-ready dictionary, for audit logs and APIs."""
-        return {
+        data = {
             "ok": self.ok,
             "sql": self.sql,
             "tables": sorted(self.tables),
@@ -167,6 +171,9 @@ class Explanation:
             "violations": [violation_to_dict(v) for v in self.violations],
             "text": self.text,
         }
+        if self.advice is not None:  # only present when the policy asks for it
+            data["advice"] = self.advice.to_dict()
+        return data
 
     def _read_items(self, words: Mapping[str, str]) -> list[str]:
         items: list[str] = []
