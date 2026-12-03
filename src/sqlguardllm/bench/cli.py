@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import re
 import sys
 from importlib.metadata import version
 from pathlib import Path
@@ -111,6 +112,7 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
         "python": platform.python_version(),
         "platform": platform.platform(),
         "corpus_version": corpus.version,
+        "corpus_sha256": corpus.fingerprint(),
         "results": results,
     }
 
@@ -122,6 +124,10 @@ def _read_saved_report(path: Path) -> dict[str, Any]:
     schema_version = report.get("schema_version", REPORT_SCHEMA_VERSION)
     if type(schema_version) is not int or schema_version != REPORT_SCHEMA_VERSION:
         raise ValueError("unsupported report schema")
+    if "corpus_sha256" in report:
+        digest = report["corpus_sha256"]
+        if not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None:
+            raise ValueError("invalid corpus fingerprint")
     validate_saved_metrics(report)
     return report
 
@@ -149,9 +155,18 @@ def main(argv: list[str] | None = None) -> int:
                 if report["corpus_version"] != candidate["corpus_version"]:
                     print("error: saved reports use different corpus versions", file=sys.stderr)
                     return 2
+                baseline_digest = report.get("corpus_sha256")
+                candidate_digest = candidate.get("corpus_sha256")
+                if baseline_digest and candidate_digest and baseline_digest != candidate_digest:
+                    print("error: saved reports use different corpus contents", file=sys.stderr)
+                    return 2
+                note = (
+                    "Corpus fingerprints match. Confirm that both runs used the same settings."
+                    if baseline_digest and candidate_digest
+                    else "Corpus contents could not be verified. Confirm the corpus and settings."
+                )
                 rendered = (
-                    f"## Baseline\n\n{rendered}\n\n## Candidate\n\n{table(candidate)}\n\n"
-                    "Before comparing rates, confirm both runs used the same corpus and settings."
+                    f"## Baseline\n\n{rendered}\n\n## Candidate\n\n{table(candidate)}\n\n{note}"
                 )
         except (OSError, ValueError, TypeError, KeyError, OverflowError):
             print("error: could not read a saved benchmark report", file=sys.stderr)

@@ -172,16 +172,20 @@ The counts and errors describe the original run.
 
 To review two saved reports in one Markdown file, run
 `python -m sqlguardllm.bench --report-from baseline.json --compare-with candidate.json > comparison.md`.
-Reports must declare the same corpus version. Verify that both runs used the same
-corpus contents and settings before interpreting differences. Use saved reports
+Reports must declare the same corpus version. When both include a corpus
+fingerprint, the contents and case order must match as well. If either fingerprint
+is missing, the output asks you to verify the corpus manually. Check that both runs
+used the same settings before interpreting differences. Use saved reports
 you are authorized to review and keep unpublished third-party findings private.
 
 ### Comparar resultados guardados
 
 Para revisar dos informes existentes en Markdown, ejecuta
 `python -m sqlguardllm.bench --report-from base.json --compare-with candidato.json > comparacion.md`.
-El comando solo lee los archivos locales. Comprueba que las dos pruebas usaron
-el mismo corpus y configuración antes de interpretar las diferencias. Usa
+El comando solo lee los archivos locales. Si ambos archivos incluyen una huella
+del corpus, verifica automáticamente el contenido y el orden de los casos.
+Si falta alguna huella, revisa el corpus manualmente. Comprueba que las dos
+pruebas usaron la misma configuración antes de interpretar las diferencias. Usa
 resultados que tengas autorización para revisar y mantén en privado los
 hallazgos de terceros que aún no sean públicos.
 
@@ -190,11 +194,15 @@ hallazgos de terceros que aún no sean públicos.
 The `--json` output declares `schema_version: 1`. The
 [report schema](https://github.com/jmmana/sqlguardllm/blob/main/schema/benchmark-report-v1.schema.json)
 documents the counters, rates, case identifiers, timing and group breakdowns.
+New reports include `corpus_sha256`, a SHA-256 fingerprint of the decoded corpus
+version and the ordered cases.
 The offline renderer can still open earlier reports without a version field.
 It rejects inconsistent counts and rates or invalid timings before printing a table.
 
 La salida de `--json` declara `schema_version: 1`. El esquema de arriba
 documenta los contadores, las tasas, los identificadores y los desgloses.
+Los informes nuevos incluyen `corpus_sha256`, la huella SHA-256 de la
+versión y los casos ordenados del corpus.
 El lector local sigue aceptando informes anteriores sin campo de versión.
 Rechaza recuentos y tasas incoherentes o tiempos inválidos antes de mostrar la tabla.
 

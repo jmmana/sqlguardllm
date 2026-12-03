@@ -277,10 +277,26 @@ def test_render_saved_report_without_running_validators(tmp_path, capsys, monkey
     baseline_text, candidate_text = compared.split("## Candidate", 1)
     assert "## Baseline" in baseline_text and "| 1 | n/a |" in baseline_text
     assert "| 2 | n/a |" in candidate_text
+    assert "Corpus contents could not be verified" in candidate_text
 
     candidate.write_text(json.dumps({**sample, "corpus_version": 2}))
     assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 2
     assert "different corpus versions" in capsys.readouterr().err
+
+    path.write_text(json.dumps({**sample, "corpus_sha256": "a" * 64}))
+    candidate.write_text(json.dumps({**sample, "corpus_sha256": "b" * 64}))
+    assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 2
+    captured = capsys.readouterr()
+    assert "different corpus contents" in captured.err
+    assert captured.out == ""
+
+    candidate.write_text(json.dumps({**sample, "corpus_sha256": "a" * 64}))
+    assert main(["--report-from", str(path), "--compare-with", str(candidate)]) == 0
+    assert "Corpus fingerprints match" in capsys.readouterr().out
+
+    candidate.write_text(json.dumps({**sample, "corpus_sha256": "bad"}))
+    assert main(["--report-from", str(candidate)]) == 2
+    assert "could not read a saved benchmark report" in capsys.readouterr().err
 
     candidate.write_text(json.dumps({**sample, "schema_version": 2}))
     assert main(["--report-from", str(candidate)]) == 2
@@ -299,6 +315,22 @@ def test_generated_json_matches_the_report_schema(tmp_path: Path) -> None:
     )
     report = json.loads(out.read_text(encoding="utf-8"))
     jsonschema.validate(report, schema)
+    assert report["corpus_sha256"] == load_corpus().fingerprint()
+
+
+def test_corpus_fingerprint_uses_decoded_ordered_cases(tmp_path: Path) -> None:
+    cases = [
+        {"id": "one", "kind": "legitimate", "dialect": "sqlite", "sql": "SELECT 1"},
+        {"id": "two", "kind": "legitimate", "dialect": "sqlite", "sql": "SELECT 2"},
+    ]
+    data = {"version": 1, "cases": cases}
+    baseline = parse_corpus(data).fingerprint()
+    path = tmp_path / "corpus.json"
+    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    assert load_corpus(path).fingerprint() == baseline
+    assert parse_corpus({**data, "cases": cases[::-1]}).fingerprint() != baseline
+    cases[1]["sql"] = "SELECT 3"
+    assert parse_corpus(data).fingerprint() != baseline
 
 
 @pytest.mark.parametrize(
