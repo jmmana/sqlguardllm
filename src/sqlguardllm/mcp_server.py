@@ -964,6 +964,17 @@ class _Tools:
                 else "Keyset pagination is restricted for this query."
             )
             raise ToolError(f"paging_detected: {message}")
+        if (
+            self.row_budgets is not None
+            and self.row_budgets.covers(decision.tables)
+            and not budget_session()
+        ):
+            message = (
+                "No se pudo identificar la sesión para aplicar el presupuesto de filas."
+                if self.language == "es"
+                else "The session could not be identified for row-budget accounting."
+            )
+            raise ToolError(f"row_budget_unavailable: {message}")
         if explanation is not None:
             reading = self._untrusted_in(explanation, sql)
 
