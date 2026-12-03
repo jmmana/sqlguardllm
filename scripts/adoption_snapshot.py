@@ -148,6 +148,21 @@ def retain_snapshots(history):
     return [retained[key] for key in sorted(retained)]
 
 
+def record_snapshot(history, row):
+    """Keep successful counts if a later capture on the same date is incomplete."""
+    previous = history.get(row["date"], {})
+    merged = dict(row)
+    for metric in METRICS:
+        value = row.get(metric)
+        if type(value) is int and value >= 0:
+            continue
+        prior = previous.get(metric)
+        if metric == "npm" and previous.get("npm_window") != row.get("npm_window"):
+            prior = None
+        merged[metric] = prior if type(prior) is int and prior >= 0 else None
+    history[row["date"]] = merged
+
+
 def render(history):
     newest = history[-1]
     baseline = history[0]
@@ -209,7 +224,8 @@ def render(history):
             "## Snapshots",
             "",
             "The scheduled Docs workflow carries snapshots forward. "
-            "Multiple captures on one UTC date replace that day's row.",
+            "For captures on the same UTC date, the latest successful value is kept for "
+            "each metric. npm values must also describe the same download window.",
             "",
             "| Date | " + " | ".join(METRICS.values()) + " |",
             "| --- | " + " | ".join(["---:"] * len(METRICS)) + " |",
@@ -272,7 +288,7 @@ def main():
             history[row["date"]] = row
     if not args.offline:
         row = collect(datetime.now(timezone.utc))
-        history[row["date"]] = row
+        record_snapshot(history, row)
     snapshots = retain_snapshots([history[key] for key in sorted(history)])
     Path("docs/assets/adoption-history.json").write_text(
         json.dumps(snapshots, indent=2) + "\n", encoding="utf-8"
