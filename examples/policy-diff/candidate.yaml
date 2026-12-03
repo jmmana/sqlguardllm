@@ -1,0 +1,6 @@
+# A pull request that loosens the policy: it drops the row filter on invoices and the mask on
+# email. `sqlguardllm diff --fail-on filter-removed,mask-removed` fails on it.
+dialect: postgres
+tables: [invoices, customers]
+hidden_columns: [customers.rfc]
+max_rows: 100

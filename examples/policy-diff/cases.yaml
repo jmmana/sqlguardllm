@@ -1,0 +1,10 @@
+# Authored fixtures: safe to show in a pull request. Same format as `sqlguardllm test`
+# (expect is optional here and ignored).
+cases:
+  - name: total per branch
+    sql: SELECT SUM(total) FROM invoices
+    context: {user: {branches: [1, 2]}}
+  - name: customer contact
+    sql: SELECT name, email FROM customers
+  - name: tax id stays hidden
+    sql: SELECT rfc FROM customers

@@ -1,0 +1,28 @@
+# Copy to .github/workflows/policy-diff.yml. On every pull request that touches the policy it
+# compares the policy with the one on the base branch, fails when a safety gate trips, and
+# writes the report to the job summary.
+name: Policy diff
+on:
+  pull_request:
+    paths: ["policy.yaml", "policy-cases.yaml"]
+permissions:
+  contents: read
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install sqlguardllm pyyaml
+      - name: Compare with the policy on the base branch
+        run: |
+          git show "origin/${{ github.base_ref }}:policy.yaml" > base-policy.yaml
+          sqlguardllm diff --base base-policy.yaml --candidate policy.yaml policy-cases.yaml \
+            --redact --format md \
+            --fail-on newly-allowed,filter-removed,mask-removed,hidden-removed,limit-raised \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
