@@ -59,7 +59,7 @@ def test_main_survives_every_source_being_down(monkeypatch: Any, tmp_path: Path)
     main = namespace["main"]
     monkeypatch.setitem(main.__globals__, "get_json", down)
     monkeypatch.setitem(main.__globals__, "urlopen", down)
-    monkeypatch.setitem(main.__globals__, "nuget_downloads", lambda: down())
+    monkeypatch.setitem(main.__globals__, "nuget_downloads", down)
     monkeypatch.setattr("sys.argv", ["total_downloads.py", "--out-dir", str(tmp_path)])
     main()
     assert '"message": "16"' in (tmp_path / "total-downloads.json").read_text(encoding="utf-8")
