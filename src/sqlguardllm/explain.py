@@ -85,6 +85,8 @@ class Explanation:
         language: Language of ``text`` and of the violation messages.
         advice: Experimental. Findings and the 1-100 score when the policy has an ``advice``
             section, else ``None``.
+        data_classes: Experimental. Class -> the ``table.column`` entries of that class the query
+            reads, masked or not (only when ``ok``). Empty when the policy has no classes.
     """
 
     ok: bool
@@ -99,11 +101,12 @@ class Explanation:
     violations: tuple[Violation, ...] = ()
     language: str = "en"
     advice: Advice | None = None
+    data_classes: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         columns = {table: frozenset(names) for table, names in self.columns.items()}
         object.__setattr__(self, "columns", MappingProxyType(columns))
-        for name in ("masked_columns", "aggregate_only", "row_filters"):
+        for name in ("masked_columns", "aggregate_only", "row_filters", "data_classes"):
             object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
 
     @property
@@ -171,6 +174,8 @@ class Explanation:
             "violations": [violation_to_dict(v) for v in self.violations],
             "text": self.text,
         }
+        if self.data_classes:  # only present when the policy has classes
+            data["data_classes"] = {k: list(v) for k, v in sorted(self.data_classes.items())}
         if self.advice is not None:  # only present when the policy asks for it
             data["advice"] = self.advice.to_dict()
         return data
@@ -287,6 +292,24 @@ def protections(
         if entry is not None:
             groups[table] = compiled.aggregate_only[entry]
     return masked, groups
+
+
+def classes_read(
+    reads: ColumnsRead, refs: list[PhysicalRef], compiled: Compiled
+) -> dict[str, tuple[str, ...]]:
+    """Class -> the classified columns the query reads, in every clause (masked or not)."""
+    found: dict[str, set[str]] = {}
+    for ref in refs:
+        table = str(ref.name)
+        entry = find(compiled.classified.keys(), ref.name, compiled.default_schema)
+        if entry is None:
+            continue
+        used = reads.columns.get(table, frozenset()) | reads.unresolved
+        folded = {name.casefold() for name in used}
+        for column, name in compiled.classified[entry].items():
+            if column.casefold() in folded or STAR in used:
+                found.setdefault(name, set()).add(f"{table}.{column}")
+    return {name: tuple(sorted(columns)) for name, columns in sorted(found.items())}
 
 
 def _schema_owner(
