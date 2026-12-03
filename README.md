@@ -9,7 +9,7 @@
 
 Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit, in 30+ dialects. Writes, stored procedures and untrusted data are opt-in and controlled.
 
-[![PyPI downloads per month](https://img.shields.io/pypi/dm/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pypi.org/project/sqlguardllm/)
+[![PyPI total downloads](https://img.shields.io/pepy/dt/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/sqlguardllm)
 [![npm downloads per month](https://img.shields.io/npm/dm/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
 [![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
 
