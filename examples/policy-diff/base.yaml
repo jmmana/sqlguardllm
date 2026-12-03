@@ -1,0 +1,8 @@
+# The policy on main.
+dialect: postgres
+tables: [invoices, customers]
+hidden_columns: [customers.rfc]
+masked_columns: {customers.email: partial}
+row_filters:
+  invoices: "branch_id IN ({user.branches})"
+max_rows: 100

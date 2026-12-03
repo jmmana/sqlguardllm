@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SQLGuardLLM policy diff JSON report v1",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "redacted",
+    "summary",
+    "gates_tripped",
+    "static",
+    "cases"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "redacted": {
+      "type": "boolean"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "cases",
+        "changed",
+        "static_changes"
+      ],
+      "properties": {
+        "cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "static_changes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "gates_tripped": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "newly-allowed",
+          "newly-denied",
+          "filter-removed",
+          "mask-removed",
+          "hidden-removed",
+          "limit-raised",
+          "any-change"
+        ]
+      }
+    },
+    "static": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "detail",
+          "role"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "role",
+          "sql",
+          "changes",
+          "base",
+          "candidate",
+          "sql_diff"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sql": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "base": {
+            "type": "object",
+            "required": [
+              "decision",
+              "codes",
+              "sql",
+              "row_filters",
+              "masked_columns",
+              "limit",
+              "score"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "allow",
+                  "deny"
+                ]
+              },
+              "codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sql": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "row_filters": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "masked_columns": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "score": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "candidate": {
+            "type": "object",
+            "required": [
+              "decision",
+              "codes",
+              "sql",
+              "row_filters",
+              "masked_columns",
+              "limit",
+              "score"
+            ],
+            "properties": {
+              "decision": {
+                "enum": [
+                  "allow",
+                  "deny"
+                ]
+              },
+              "codes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "sql": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "row_filters": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "masked_columns": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "limit": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "score": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            }
+          },
+          "sql_diff": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
