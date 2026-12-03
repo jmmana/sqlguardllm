@@ -17,7 +17,7 @@ An em dash indicates unavailable data.
 
 ## 90-day comparison
 
-Comparison becomes available after the first 90 days of snapshots.
+Baseline **2026-11-29** (UTC). Waiting for the first snapshot on or after **2027-02-27** (UTC).
 
 ## Snapshots
 
