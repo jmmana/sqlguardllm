@@ -421,13 +421,29 @@ class Proxy:
         for name, tool in present.items():
             if name not in allowed:
                 continue
+            offered = self._guarded_tool(tool) if name in self.config.sql_tools else tool
             if self._row_budgets is not None and name in self.config.sql_tools:
                 # Protected replies carry a smaller payload than the upstream may advertise.
-                shown.append({key: value for key, value in tool.items() if key != "outputSchema"})
+                shown.append(
+                    {key: value for key, value in offered.items() if key != "outputSchema"}
+                )
             else:
-                shown.append(tool)
+                shown.append(offered)
         self._report(upstream_tools, present)
         return {"jsonrpc": "2.0", "id": request_id, "result": {"tools": shown}}
+
+    def _guarded_tool(self, tool: dict[str, Any]) -> dict[str, Any]:
+        """A mapped SQL tool as the client should see it: the guard only lets a SELECT through.
+
+        So it is read-only whatever the upstream says (many upstream servers advertise nothing,
+        or ``readOnlyHint: false``). Not claimed when the policy lets stored procedures run,
+        which can change data. Passthrough tools are never touched.
+        """
+        if self.guard.policy.procedures:
+            return tool
+        annotations = {**(tool.get("annotations") or {}), "readOnlyHint": True}
+        annotations["destructiveHint"] = False
+        return {**tool, "annotations": annotations}
 
     def _check_passthrough(self, present: Mapping[str, dict[str, Any]]) -> None:
         """Warn (or, in strict mode, refuse) when a passthrough tool seems to take SQL."""

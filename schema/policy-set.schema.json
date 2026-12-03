@@ -326,6 +326,65 @@
             "pattern": "\\S"
           },
           "description": "Experimental. Only read by sqlguardllm mcp --auth oidc: context path (user.tenant_id) to claim of the verified access token. The key role names the claim that selects the role of a policy set. A missing claim leaves the value out (missing_context)."
+        },
+        "advice": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "small_tables": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Tables where no-filter does not apply."
+            },
+            "weights": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "select-star",
+                  "no-filter",
+                  "no-row-bound",
+                  "leading-wildcard",
+                  "function-on-filtered-column",
+                  "or-chain",
+                  "unlinked-join",
+                  "deep-nesting",
+                  "order-without-limit"
+                ]
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "description": "Finding code to penalty, overriding the default."
+            },
+            "warn_below": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 100
+            },
+            "min_score": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "description": "Experimental. Opt-in query advice: findings and a 1-100 score for allowed but wasteful queries. It never changes the decision unless min_score is set."
         }
       }
     },
@@ -515,6 +574,62 @@
                 "pattern": "\\S"
               },
               "description": "Added to the inherited context_from_claims."
+            },
+            "advice": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "small_tables": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": "Tables where no-filter does not apply."
+                },
+                "weights": {
+                  "type": "object",
+                  "propertyNames": {
+                    "enum": [
+                      "select-star",
+                      "no-filter",
+                      "no-row-bound",
+                      "leading-wildcard",
+                      "function-on-filtered-column",
+                      "or-chain",
+                      "unlinked-join",
+                      "deep-nesting",
+                      "order-without-limit"
+                    ]
+                  },
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "description": "Finding code to penalty, overriding the default."
+                },
+                "warn_below": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 100
+                },
+                "min_score": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "minimum": 1,
+                  "maximum": 100
+                }
+              },
+              "description": "Added to the inherited advice."
             }
           },
           "description": "Joined to inherited lists, merged into inherited mappings."
@@ -811,6 +926,65 @@
             "pattern": "\\S"
           },
           "description": "Experimental. Only read by sqlguardllm mcp --auth oidc: context path (user.tenant_id) to claim of the verified access token. The key role names the claim that selects the role of a policy set. A missing claim leaves the value out (missing_context)."
+        },
+        "advice": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "small_tables": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Tables where no-filter does not apply."
+            },
+            "weights": {
+              "type": "object",
+              "propertyNames": {
+                "enum": [
+                  "select-star",
+                  "no-filter",
+                  "no-row-bound",
+                  "leading-wildcard",
+                  "function-on-filtered-column",
+                  "or-chain",
+                  "unlinked-join",
+                  "deep-nesting",
+                  "order-without-limit"
+                ]
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "description": "Finding code to penalty, overriding the default."
+            },
+            "warn_below": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 100
+            },
+            "min_score": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "description": "Experimental. Opt-in query advice: findings and a 1-100 score for allowed but wasteful queries. It never changes the decision unless min_score is set."
         }
       }
     }

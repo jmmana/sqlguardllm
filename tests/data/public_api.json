@@ -22,6 +22,7 @@
   },
   "Policy": {
     "fields": {
+      "advice": "Mapping[str, Any] | None",
       "aggregate_only": "Mapping[str, int]",
       "allowed_functions": "Collection[str] | None",
       "context_from_claims": "Mapping[str, str]",
@@ -82,6 +83,7 @@
     "__version__"
   ],
   "experimental_codes": [
+    "low_query_score",
     "missing_where",
     "procedure_not_allowed",
     "procedure_param_invalid",
@@ -97,6 +99,7 @@
     "EMPTY_STATEMENT": "empty_statement",
     "HIDDEN_COLUMN": "hidden_column",
     "INVALID_CONTEXT": "invalid_context",
+    "LOW_QUERY_SCORE": "low_query_score",
     "MISSING_CONTEXT": "missing_context",
     "MISSING_REQUIRED_FILTER": "missing_required_filter",
     "MISSING_WHERE": "missing_where",

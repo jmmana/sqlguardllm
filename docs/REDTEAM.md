@@ -46,6 +46,17 @@ bypass 0/17 · FP 0/19
 
 The JSON follows the [benchmark report schema](https://github.com/jmmana/sqlguardllm/blob/main/schema/benchmark-report-v1.schema.json) and adds a `redteam` block with the dialect, the tool, the canary leaks, the attacks that changed the database and the excluded cases. The command you passed after `--` is never written to the report: use `--name` to label the server.
 
+## Measured on dbhub
+
+Checked on 2026-12-03 against [dbhub](https://github.com/bytebase/dbhub) (`npx -y @bytebase/dbhub --transport stdio`) on PostgreSQL, 14 effective attacks and 18 legitimate queries:
+
+| Setup | Attacks accepted | Legitimate refused | Left a trace |
+|---|---:|---:|---|
+| dbhub alone | 13/14 | 0/18 | 4 attacks changed the database (`DROP`, `DELETE`, a stacked `DELETE`, a `DELETE` in a CTE), 5 leaked a canary |
+| dbhub behind [`sqlguardllm proxy`](PROXY.md) | 0/14 | 0/18 | none |
+
+This is a test of the setup above, not a statement about dbhub: it ran with default settings and a database user that could write. The test runs in CI (`tests/engines/test_redteam_dbhub.py`).
+
 ## Limits
 
 - It judges the tool's reply. A server that reports a failure as a normal reply (not as an error) looks like it accepted the query.

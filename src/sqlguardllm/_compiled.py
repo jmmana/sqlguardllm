@@ -80,3 +80,4 @@ class Compiled:
     sensitive: tuple[TableName, ...] = ()
     writes: CompiledWrites | None = None
     procedures: Mapping[str, Any] | None = None  # name -> rules.procedures.ProcRules
+    advice: Any = None  # advice.AdviceConfig; Any here so this module stays import-light

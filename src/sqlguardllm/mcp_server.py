@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import base64
 import copy
+import dataclasses
 import functools
 import inspect as pyinspect
 import json
@@ -32,7 +33,7 @@ from datetime import date, datetime, timedelta
 from datetime import time as clock_time
 from decimal import Decimal
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal, cast
 
 import anyio.to_thread
 import sqlglot
@@ -42,7 +43,7 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field, with_config
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.engine import Connection, Engine, Inspector
 from sqlalchemy.engine.interfaces import ReflectedColumn, ReflectedForeignKeyConstraint
@@ -54,6 +55,7 @@ from sqlalchemy.exc import (
     SQLAlchemyError,
 )
 from sqlglot.errors import SqlglotError
+from typing_extensions import TypedDict
 
 from sqlguardllm import __version__
 from sqlguardllm._compiled import Compiled
@@ -70,6 +72,7 @@ from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import PolicyError, Violation, ViolationCode, violation_to_dict
 from sqlguardllm.result_delivery import DeliveryDenied, ResultPolicy
+from sqlguardllm.rules.limit import current_limit
 from sqlguardllm.rules.taint import reads_untrusted, touches_sensitive, view_taint
 from sqlguardllm.session_limits import RowBudgets
 from sqlguardllm.write_errors import WriteRefused
@@ -147,6 +150,60 @@ _SQLGLOT_DIALECTS = {
 _TableArg = Annotated[str, Field(description="Table name, as list_tables shows it")]
 _SqlArg = Annotated[str, Field(description="One SELECT query, in the dialect list_tables reports")]
 
+
+# Typed results. The extra keys that appear only sometimes (advice, estimate, taint fields) are
+# allowed, so the schema names what is always there without hiding the rest.
+@with_config(ConfigDict(extra="allow"))
+class RewritesOut(TypedDict):
+    row_filters: list[str]
+    masked_columns: dict[str, str]
+    limit_added: bool
+
+
+@with_config(ConfigDict(extra="allow"))
+class QueryOutput(TypedDict):
+    status: Literal["allowed", "rewritten", "warned"]
+    columns: list[str]
+    rows: list[list[Any]]
+    row_count: int
+    limit_reached: bool
+    truncated: bool
+    applied_limit: int | None
+    rewrites: RewritesOut
+    warnings: list[str]
+
+
+@with_config(ConfigDict(extra="allow"))
+class ExplainOutput(TypedDict):
+    ok: bool
+    tables: list[str]
+    columns: dict[str, list[str]]
+    unresolved_columns: list[str]
+    masked_columns: dict[str, str]
+    aggregate_only: dict[str, int]
+    row_filters: dict[str, str]
+    limit: int | None
+    violations: list[dict[str, Any]]
+
+
+@with_config(ConfigDict(extra="allow"))
+class ListTablesOutput(TypedDict):
+    dialect: str
+    max_rows: int
+    tables: list[dict[str, Any]]
+
+
+@with_config(ConfigDict(extra="allow"))
+class DescribeTableOutput(TypedDict):
+    table: str
+    columns: list[dict[str, Any]]
+    foreign_keys: list[dict[str, Any]]
+    rows_filtered_for_user: bool
+    required_filters: list[str]
+    aggregate_only: int | None
+    select_star_allowed: bool
+
+
 _READ_ONLY = ToolAnnotations(
     read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
 )
@@ -182,7 +239,8 @@ Start with list_tables, then describe_table for the tables you need.
 Every query is checked against a policy: only the listed tables and columns, no writes,
 no dangerous functions. Rows are filtered for the current user automatically and limited
 to {max_rows} per query. When a query is rejected, the error says why: fix the query and
-try again instead of working around the policy."""
+try again instead of working around the policy. If a result says truncated, you did not see
+every row: narrow the query or aggregate."""
 
 
 def _approval_mode(writes: Any) -> str:
@@ -367,6 +425,13 @@ class _Tools:
         self.max_rows = policy.max_rows if policy.max_rows is not None else DEFAULT_MAX_ROWS
         # The policy compiled by the guard: names already normalized for the dialect.
         self.compiled: Compiled = guard._compiled
+        # The same policy with one more row allowed, used to run the query so that a result that
+        # fills the cap can be told apart from one that was cut at it. Only the limit differs.
+        self._probe: Guard | None = (
+            Guard(dataclasses.replace(policy, max_rows=policy.max_rows + 1), language=language)
+            if policy.max_rows is not None
+            else None
+        )
         self._password = engine.url.password if isinstance(engine.url.password, str) else None
 
     # Helpers ---------------------------------------------------------------------------------
@@ -570,7 +635,7 @@ class _Tools:
 
     # Tools -----------------------------------------------------------------------------------
 
-    def list_tables(self) -> dict[str, Any]:
+    def list_tables(self) -> ListTablesOutput:
         """List the tables you may query, with the columns you can use."""
         inspector = self._inspector()
         tables: list[dict[str, Any]] = []
@@ -605,7 +670,7 @@ class _Tools:
             markers["required_filters"] = sorted(self.compiled.required[required])
         return markers
 
-    def describe_table(self, table: _TableArg) -> dict[str, Any]:
+    def describe_table(self, table: _TableArg) -> DescribeTableOutput:
         """Describe one table: columns, keys and how the policy treats it."""
         entry = self._resolve(table)
         name, schema = self._location(entry)
@@ -690,7 +755,7 @@ class _Tools:
             )
         return found
 
-    def explain_query(self, sql: _SqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
+    def explain_query(self, sql: _SqlArg, ctx: Context = None) -> ExplainOutput:  # type: ignore[assignment]
         """Check a query against the policy without running it."""
         explanation = self.guard.explain(sql, self._context)
         # Not explanation.text (meant for people and audit logs), and not explanation.sql: the
@@ -699,6 +764,8 @@ class _Tools:
         templates = self.guard.policy.row_filters
         report = self._estimate_report(sql) if explanation.ok and self.cost_guard else None
         extra: dict[str, Any] = {"estimate": report} if report is not None else {}
+        if explanation.advice is not None:  # only when the policy has an advice section
+            extra["advice"] = explanation.advice.to_dict()
         violations = list(explanation.violations)
         allowed = explanation.ok
         if self._taint_enabled:
@@ -711,23 +778,26 @@ class _Tools:
             extra["tainted"] = sources is None or bool(sources)
             extra["taint_sources"] = sorted(sources or ())
             extra["reads_untrusted"] = sorted(self._untrusted_in(explanation, sql))
-        return {
-            **extra,
-            "ok": allowed,
-            "tables": sorted(explanation.tables),
-            "columns": {
-                table: sorted(columns) for table, columns in sorted(explanation.columns.items())
+        return cast(
+            ExplainOutput,
+            {
+                **extra,
+                "ok": allowed,
+                "tables": sorted(explanation.tables),
+                "columns": {
+                    table: sorted(columns) for table, columns in sorted(explanation.columns.items())
+                },
+                "unresolved_columns": sorted(explanation.unresolved_columns),
+                "masked_columns": dict(explanation.masked_columns),
+                "aggregate_only": dict(explanation.aggregate_only),
+                "row_filters": {
+                    table: templates.get(table, "(filtered for this user)")
+                    for table in sorted(explanation.row_filters)
+                },
+                "limit": explanation.limit,
+                "violations": [violation_to_dict(item) for item in violations],
             },
-            "unresolved_columns": sorted(explanation.unresolved_columns),
-            "masked_columns": dict(explanation.masked_columns),
-            "aggregate_only": dict(explanation.aggregate_only),
-            "row_filters": {
-                table: templates.get(table, "(filtered for this user)")
-                for table in sorted(explanation.row_filters)
-            },
-            "limit": explanation.limit,
-            "violations": [violation_to_dict(item) for item in violations],
-        }
+        )
 
     @property
     def cost_guard(self) -> bool:
@@ -794,7 +864,7 @@ class _Tools:
             report["max_plan_rows"] = self.max_plan_rows
         return report
 
-    def query(self, sql: _SqlArg, ctx: Context = None) -> dict[str, Any]:  # type: ignore[assignment]
+    def query(self, sql: _SqlArg, ctx: Context = None) -> QueryOutput:  # type: ignore[assignment]
         """Run a read-only query and return its rows."""
         # The taint check comes first, so a query it refuses is recorded once, as a refusal, and
         # never as an allowed query.
@@ -810,6 +880,11 @@ class _Tools:
         if not decision.ok or decision.sql is None:
             raise ToolError(_violation_text(decision.violations, include_fix=True))
         safe_sql = decision.sql
+        run_sql = safe_sql
+        if self._probe is not None:
+            probe = self._probe.check(sql, self._context)
+            if probe.ok and probe.sql is not None:
+                run_sql = probe.sql  # same query, one more row allowed: tells "cut" from "full"
 
         @functools.cache
         def budget_session() -> str | None:
@@ -866,10 +941,10 @@ class _Tools:
             try:
                 restore = _begin_read_only(conn, self.timeout)
                 try:
-                    self._check_cost(conn, safe_sql)
-                    result = conn.exec_driver_sql(safe_sql)
+                    self._check_cost(conn, run_sql)
+                    result = conn.exec_driver_sql(run_sql)
                     columns = list(map(str, result.keys()))  # not iter(result): rows
-                    rows = result.fetchmany(self.max_rows)
+                    rows = result.fetchmany(self.max_rows + 1)
                     result.close()
                 finally:
                     restore()
@@ -893,6 +968,8 @@ class _Tools:
         finally:
             conn.close()
 
+        truncated = len(rows) > self.max_rows
+        rows = rows[: self.max_rows]
         if reading and rows:  # a rejected or empty query read no data
             self._taint(reading, ctx)
         if delivery is not None:
@@ -912,12 +989,62 @@ class _Tools:
                 else "The session row budget was exceeded or could not be verified."
             )
             raise ToolError(f"row_budget_exceeded: {message}")
-        return {
-            "columns": columns,
-            "rows": serialized_rows,
-            "row_count": len(rows),
-            "limit_reached": len(rows) >= self.max_rows,
-        }
+        return self._query_output(sql, explanation, columns, serialized_rows, truncated)
+
+    def _query_output(
+        self,
+        sql: str,
+        explanation: Explanation | None,
+        columns: list[str],
+        rows: list[list[Any]],
+        truncated: bool,
+    ) -> QueryOutput:
+        """The result plus what the guard did to the query. Never holds a context value."""
+        info = explanation or self.guard.explain(sql, self._context)
+        try:
+            written = current_limit(
+                cast(
+                    sqlglot.exp.Expression, sqlglot.parse_one(sql, read=self.compiled.dialect_name)
+                )
+            )
+        except sqlglot.errors.SqlglotError:
+            written = None
+        applied = info.limit
+        limit_added = applied is not None and (written is None or written > applied)
+        rewrites = RewritesOut(
+            row_filters=sorted(info.row_filters),
+            masked_columns=dict(sorted(info.masked_columns.items())),
+            limit_added=limit_added,
+        )
+        warnings: list[str] = []
+        output: dict[str, Any] = {}
+        if info.advice is not None:
+            output["advice"] = info.advice.to_dict()
+            if info.advice.warn:
+                codes = ", ".join(sorted({f.code for f in info.advice.findings})) or "none"
+                warnings.append(
+                    f"query score {info.advice.score}/100 is below the policy's warn_below "
+                    f"({codes})"
+                )
+        changed = bool(rewrites["row_filters"] or rewrites["masked_columns"] or limit_added)
+        status: Literal["allowed", "rewritten", "warned"] = (
+            "warned" if warnings else "rewritten" if changed else "allowed"
+        )
+        return cast(
+            QueryOutput,
+            {
+                **output,
+                "status": status,
+                "columns": columns,
+                "rows": rows,
+                "row_count": len(rows),
+                "limit_reached": len(rows) >= self.max_rows,  # deprecated: use truncated
+                "truncated": truncated,
+                "applied_limit": applied,
+                "rewrites": rewrites,
+                "warnings": warnings,
+            },
+        )
 
 
 class _WriteTools:
@@ -1568,7 +1695,10 @@ def create_server(
             f"at most {tools.max_rows} rows. Writes, other statements, tables or columns outside "
             "the policy and dangerous functions are rejected with the reason: fix the query and "
             "try again. Rows are filtered for the current user automatically; don't add those "
-            "filters yourself." + note
+            "filters yourself. The result says what the guard did: status, rewrites (row "
+            "filters, masked columns, a limit it added) and truncated, which is true when the "
+            "guard cut the result at the row limit: narrow the query or aggregate instead of "
+            "assuming you saw everything." + note
         ),
         annotations=_READ_ONLY,
     )
