@@ -829,7 +829,10 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
                 page = await client.call_tool(
                     "query", {"sql": "SELECT id FROM customers ORDER BY id LIMIT 1 OFFSET 1"}
                 )
-                bounds = {"sql": "SELECT id FROM customers WHERE id > 1 ORDER BY id LIMIT 1"}
+                bounds = {
+                    "sql": "SELECT id AS cursor_id FROM customers WHERE id > 1 "
+                    "ORDER BY cursor_id LIMIT 1"
+                }
                 cursor = await client.call_tool("query", bounds)
                 composite = {
                     "sql": "SELECT id FROM customers WHERE (id, name) > (1, 'Ana') "

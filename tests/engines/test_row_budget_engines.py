@@ -49,7 +49,7 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
 
         async def verify() -> None:
             nonlocal session
-            query = {"sql": f"SELECT id FROM public.{table} WHERE id <= 2 ORDER BY id"}
+            query = {"sql": f"SELECT id FROM public.{table} WHERE id <= 2 ORDER BY 1"}
             with anyio.fail_after(30):
                 async with Client(server) as client:
                     page = await client.call_tool("query", {"sql": query["sql"] + " OFFSET 1"})
