@@ -166,8 +166,11 @@ Keep the cohort stable over the reporting interval and review all views, tools
 and credentials that can expose the same data. This restriction operates on
 each request and offers limited protection when the data changes between
 requests, when another source exposes the same records, or when results can be
-combined across identities. It does not compare cohort membership across
-requests.
+combined across identities. Add `cohorts` to the row-budget file and the MCP
+server also compares the member ids of each aggregate with those already served
+to the same session, refusing near-duplicates with `differencing` (limits: ids
+only up to 512 per cohort, process-local history, no SQL Server, no protection
+across sessions or identities; see [DESIGN](DESIGN.md#mcp-row-budgets)).
 
 Aunque cada resultado cumpla un tamaño mínimo de grupo, los agregados de dos
 conjuntos de filas casi idénticos pueden revelar información sobre las pocas
@@ -186,5 +189,8 @@ Mantén estable la población durante el periodo de reporte y revisa todas las
 vistas, herramientas y credenciales que pueden exponer los mismos datos. La
 restricción se aplica a cada consulta y ofrece protección limitada si los datos
 cambian, si otro origen expone los mismos registros o si se combinan resultados
-de distintas identidades. La comparación de integrantes entre consultas sigue
-pendiente.
+de distintas identidades. Con `cohorts` en el archivo de presupuestos, el
+servidor MCP también compara los identificadores de cada agregado con los ya
+entregados a la misma sesión y rechaza los casi idénticos con `differencing`
+(límites: hasta 512 identificadores por población, historial en el proceso, sin
+SQL Server, sin protección entre sesiones o identidades).

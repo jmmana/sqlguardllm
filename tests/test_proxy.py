@@ -525,3 +525,26 @@ def test_proxy_checks_fixed_aggregate_shape_before_forwarding() -> None:
     assert text_of(result).startswith("aggregate_shape_restricted:")
     assert result["result"]["structuredContent"] == {"code": "aggregate_shape_restricted"}
     assert upstream.tool_calls() == []
+
+
+def test_proxy_refuses_cohort_budgets_it_cannot_enforce() -> None:
+    class IdleUpstream:
+        def request(self, method: str, params: Any) -> dict[str, Any]:
+            return {}
+
+        def notify(self, method: str, params: Any = None) -> None:
+            return None
+
+        def close(self) -> None:
+            return None
+
+    budgets = RowBudgets(
+        {"invoices": 2}, 60, fixed_aggregate_sources=["invoices"], cohorts={"invoices": ("id", 2)}
+    )
+    with pytest.raises(ValueError, match="only enforced by the MCP server"):
+        Proxy(
+            Guard(Policy(dialect="postgres", tables={"invoices"})),
+            MAP,
+            IdleUpstream(),
+            row_budgets=budgets,
+        )

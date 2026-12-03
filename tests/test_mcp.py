@@ -915,3 +915,53 @@ def test_explain_query_description_matches_its_output(server: MCPServer[Any]) ->
     description = tools["explain_query"].description or ""
     assert "does not return the SQL" in description
     assert "the SQL that would actually run" not in description
+
+
+def _cohort_server(url: str, minimum: int = 2) -> MCPServer[Any]:
+    return create_server(
+        make_policy(),
+        url,
+        row_budgets=RowBudgets(
+            {"salaries": 100},
+            60,
+            fixed_aggregate_sources=["salaries"],
+            cohorts={"salaries": ("id", minimum)},
+        ),
+        single_session=True,
+    )
+
+
+def _add_salary(db_path: Path, ident: int, amount: int = 50) -> None:
+    with sqlite3.connect(db_path) as conn:
+        conn.execute("INSERT INTO salaries VALUES (?, 'it', ?)", (ident, amount))
+
+
+def test_cohort_refuses_a_total_that_differs_by_one_person(url: str, db_path: Path) -> None:
+    server = _cohort_server(url)
+    total = {"sql": "SELECT SUM(amount) AS total FROM salaries"}
+    assert call(server, "query", total)["rows"] == [[600]]
+    _add_salary(db_path, 42, 5000)  # one more person: the next total would reveal their salary
+    assert call_error(server, "query", total).startswith("differencing:")
+
+
+def test_cohort_allows_a_clearly_different_group(url: str, db_path: Path) -> None:
+    server = _cohort_server(url)
+    total = {"sql": "SELECT COUNT(*) AS members FROM salaries"}
+    assert call(server, "query", total)["rows"] == [[3]]
+    _add_salary(db_path, 42)
+    _add_salary(db_path, 43)
+    assert call(server, "query", total)["rows"] == [[5]]
+
+
+def test_cohort_repeating_the_same_group_is_refused(url: str) -> None:
+    # Documented trade-off: a second look at the very same rows adds nothing and would
+    # let a client probe how the history behaves, so it is refused like any near-duplicate.
+    server = _cohort_server(url)
+    total = {"sql": "SELECT SUM(amount) AS total FROM salaries"}
+    assert call(server, "query", total)["rows"] == [[600]]
+    assert call_error(server, "query", total).startswith("differencing:")
+
+
+def test_cohort_config_must_name_a_fixed_source() -> None:
+    with pytest.raises(ValueError, match="fixed_aggregate_sources"):
+        RowBudgets({"salaries": 5}, 60, cohorts={"salaries": ("id", 2)})

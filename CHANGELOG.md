@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Added
+
+- **Cross-query aggregate differencing check (experimental, #220).** `cohorts` in the MCP row-budget file compares the row ids behind each whole-cohort aggregate with those already served to the same session and refuses near-duplicates with `differencing`, or `cohort_unavailable` when it cannot check.
+
 ## [1.1.0] - 2026-12-03
 
 A minor release. The stable API (the guard, the violation codes, the policy schema, the CLI and HTTP protocol v1) only gains optional fields and options; everything new below is experimental and may change in a minor release ([STABILITY](docs/STABILITY.md)). The one default that changed is under **Changed**.

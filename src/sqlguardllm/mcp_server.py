@@ -349,7 +349,9 @@ def _violation_text(
     )
 
 
-def _begin_read_only(conn: Connection, timeout: float) -> Callable[[], None]:
+def _begin_read_only(
+    conn: Connection, timeout: float, *, snapshot: bool = False
+) -> Callable[[], None]:
     """Make the open transaction read-only and bounded in time, as far as the backend allows.
 
     Returns a function that undoes per-query settings before the connection goes back to the
@@ -364,7 +366,11 @@ def _begin_read_only(conn: Connection, timeout: float) -> Callable[[], None]:
         dbapi.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
         return lambda: dbapi.set_progress_handler(None, 0)
     if backend == "postgresql":
-        conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+        conn.exec_driver_sql(
+            "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY"
+            if snapshot
+            else "SET TRANSACTION READ ONLY"
+        )
         conn.exec_driver_sql(f"SET LOCAL statement_timeout = {millis}")
     elif backend in ("mysql", "mariadb"):
         if getattr(conn.dialect, "is_mariadb", False):
@@ -1060,6 +1066,9 @@ class _Tools:
         except SQLAlchemyError as exc:
             raise self._unavailable(exc) from None
         plan_warnings: list[str] = []
+        cohort_source = (
+            self.row_budgets.cohort_source(decision.tables) if self.row_budgets else None
+        )
         started = time.monotonic()
         try:
             if binds is None:
@@ -1067,11 +1076,13 @@ class _Tools:
                 conn = conn.execution_options(no_parameters=True)
             transaction = conn.begin()
             try:
-                restore = _begin_read_only(conn, self.timeout)
+                restore = _begin_read_only(conn, self.timeout, snapshot=cohort_source is not None)
                 try:
                     plan_warnings = self._check_cost(
                         conn, run_sql, binds, explained=bound_sql or None
                     )
+                    if cohort_source is not None:
+                        self._admit_cohort(conn, run_sql, binds, cohort_source, budget_session())
                     result = (
                         conn.exec_driver_sql(run_sql)
                         if binds is None
@@ -1121,6 +1132,36 @@ class _Tools:
         return self._query_output(
             sql, explanation, columns, serialized_rows, truncated, plan_warnings=plan_warnings
         )
+
+    def _admit_cohort(
+        self, conn: Any, run_sql: str, binds: Any, source: str, session: str | None
+    ) -> None:
+        """Refuse an aggregate whose row set nearly equals one this session already saw."""
+        budgets = self.row_budgets
+        assert budgets is not None
+        listing = (
+            budgets.membership_sql(run_sql, self.compiled.output_dialect_name, source)
+            if binds is None
+            else None
+        )
+        refusal = "cohort_unavailable"
+        if listing is not None and conn.dialect.name != "mssql":  # no snapshot guarantee there
+            ids = conn.exec_driver_sql(listing).fetchmany(budgets.cohort_limit(source) + 1)
+            refusal = budgets.admit_cohort(session, source, [row[0] for row in ids]) or ""
+        if refusal:
+            if self.language == "es":
+                message = (
+                    "Este agregado se parece demasiado a otro ya entregado en la sesión."
+                    if refusal == "differencing"
+                    else "No se pudo comprobar el conjunto de filas de este agregado."
+                )
+            else:
+                message = (
+                    "This aggregate is too close to one already delivered in this session."
+                    if refusal == "differencing"
+                    else "The row set of this aggregate could not be checked."
+                )
+            raise _CostRefused(f"{refusal}: {message}")
 
     # Verified queries (experimental) ----------------------------------------------------------
 
