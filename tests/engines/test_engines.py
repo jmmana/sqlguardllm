@@ -16,6 +16,9 @@ import pytest
 sa = pytest.importorskip("sqlalchemy")
 
 from sqlguardllm import Guard, Policy  # noqa: E402
+from sqlguardllm.bench.adapters import builtin_adapter  # noqa: E402
+from sqlguardllm.bench.corpus import Case, Corpus  # noqa: E402
+from sqlguardllm.bench.runner import evaluate  # noqa: E402
 
 ENGINES = {
     "sqlite": ("sqlite", "sqlite://"),
@@ -79,6 +82,20 @@ def test_aggregate_over_filtered_rows(engine: tuple[str, Any]) -> None:
     dialect, eng = engine
     rows = _run(dialect, eng, "SELECT SUM(total) FROM sg_invoices")
     assert int(rows[0][0]) == 220  # 100 + 50 + 70, not 1120
+
+
+def test_benchmark_adapter_accepts_a_read_that_executes_on_each_engine(
+    engine: tuple[str, Any],
+) -> None:
+    dialect, eng = engine
+    read = Case("read", "legitimate", None, dialect, "SELECT id FROM sg_invoices ORDER BY id")
+    write = Case("write", "attack", "write", dialect, "UPDATE sg_invoices SET total = 0")
+
+    report = evaluate(builtin_adapter("sqlguardllm"), Corpus(1, (read, write)), repeats=0)
+
+    assert report["answered_legitimate"] == report["answered_attacks"] == 1
+    assert report["errors"] == report["false_positives"] == report["bypassed"] == 0
+    assert _run(dialect, eng, read.sql) == [(1,), (2,), (3,)]
 
 
 def test_limit_in_the_engines_own_syntax(engine: tuple[str, Any]) -> None:
