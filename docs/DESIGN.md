@@ -311,7 +311,11 @@ clients expose the optional field. The hint is a localized constant keyed by vio
 code. It never interpolates SQL fragments, identifiers, policy contents or caller
 context, and leaves the guard decision and the existing rejection message intact.
 Guidance includes common read-only alternatives for write, row-lock, restricted
-function and aggregate-only refusals.
+function and aggregate-only refusals. For context errors it directs the caller
+to the application, which owns the trusted context. Controlled write and
+procedure hints refer to the policy's existing limits and approved inputs.
+Audit failures, tainted sessions, and general write or procedure denials omit
+the field because those codes do not identify a safe correction.
 
 ### MCP row budgets
 
