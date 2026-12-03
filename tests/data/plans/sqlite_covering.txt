@@ -1,0 +1,1 @@
+SCAN plan_t USING COVERING INDEX plan_idx

@@ -1,0 +1,60 @@
+[
+  {
+    "Plan": {
+      "Node Type": "Merge Join",
+      "Parallel Aware": false,
+      "Async Capable": false,
+      "Join Type": "Inner",
+      "Startup Cost": 13.60,
+      "Total Cost": 16.76,
+      "Plan Rows": 99,
+      "Plan Width": 4,
+      "Inner Unique": false,
+      "Merge Cond": "(b.id = a.grp)",
+      "Plans": [
+        {
+          "Node Type": "Index Only Scan",
+          "Parent Relationship": "Outer",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Scan Direction": "Forward",
+          "Index Name": "plan_t_pkey",
+          "Relation Name": "plan_t",
+          "Alias": "b",
+          "Startup Cost": 0.29,
+          "Total Cost": 640.29,
+          "Plan Rows": 20000,
+          "Plan Width": 4
+        },
+        {
+          "Node Type": "Sort",
+          "Parent Relationship": "Inner",
+          "Parallel Aware": false,
+          "Async Capable": false,
+          "Startup Cost": 13.30,
+          "Total Cost": 13.55,
+          "Plan Rows": 99,
+          "Plan Width": 8,
+          "Sort Key": ["a.grp"],
+          "Plans": [
+            {
+              "Node Type": "Index Scan",
+              "Parent Relationship": "Outer",
+              "Parallel Aware": false,
+              "Async Capable": false,
+              "Scan Direction": "Forward",
+              "Index Name": "plan_t_pkey",
+              "Relation Name": "plan_t",
+              "Alias": "a",
+              "Startup Cost": 0.29,
+              "Total Cost": 10.02,
+              "Plan Rows": 99,
+              "Plan Width": 8,
+              "Index Cond": "(id < 100)"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

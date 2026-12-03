@@ -1,0 +1,17 @@
+[
+    {
+        "name": "SEQ_SCAN",
+        "children": [],
+        "extra_info": {
+            "Table": "memory.main.plan_t",
+            "Type": "Sequential Scan",
+            "Projections": [
+                "id",
+                "name",
+                "grp"
+            ],
+            "Filters": "(id = 5)",
+            "Estimated Cardinality": "1"
+        }
+    }
+]

@@ -21,13 +21,12 @@ import copy
 import dataclasses
 import functools
 import inspect as pyinspect
-import json
 import logging
 import math
 import threading
 import time
 import uuid
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from collections.abc import AsyncIterator, Callable, Collection, Iterable, Mapping, Sequence
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta
 from datetime import time as clock_time
@@ -59,7 +58,7 @@ from typing_extensions import TypedDict
 
 from sqlguardllm import __version__
 from sqlguardllm._compiled import Compiled
-from sqlguardllm._cost import CostEstimate, explain_statement, parse_plan_cost
+from sqlguardllm._cost import ENGINES, CostEstimate, explain_statements, parse_plan
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog, audit_subject
 from sqlguardllm.auth import AuthError, OIDCVerifier, claims_to_context
@@ -68,6 +67,7 @@ from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
 from sqlguardllm.ledger import Ledger
 from sqlguardllm.messages import violation
+from sqlguardllm.plan import PlanGuard, aliases, evaluate, sqlalchemy_runner
 from sqlguardllm.policy import Policy
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import PolicyError, Violation, ViolationCode, violation_to_dict
@@ -119,6 +119,20 @@ _TEXT: dict[str, dict[str, str]] = {
             "del límite de {limit}. Añade un filtro (WHERE) o selecciona menos columnas e "
             "inténtalo de nuevo"
         ),
+    },
+    "full_scan": {
+        "en": (
+            "The query would read {tables} in full. Add a filter (WHERE) on an indexed column "
+            "and try again"
+        ),
+        "es": (
+            "La consulta leería {tables} completa. Añade un filtro (WHERE) sobre una columna "
+            "con índice e inténtalo de nuevo"
+        ),
+    },
+    "plan_warning": {
+        "en": "Warning, the query ran anyway: {detail}",
+        "es": "Aviso, la consulta se ejecutó de todos modos: {detail}",
     },
     "cost_unknown": {
         "en": "The query cost could not be estimated, so the query was not run: {detail}",
@@ -341,20 +355,16 @@ def _begin_read_only(conn: Connection, timeout: float) -> Callable[[], None]:
 Estimator = Callable[[Connection, str], CostEstimate]
 """Gets the planner's estimate for a query on an open connection (``EXPLAIN``, never run it)."""
 
-_COST_BACKENDS = ("postgresql", "mysql")
+_COST_BACKENDS = tuple(ENGINES)
 
 
 def _explain_estimate(conn: Connection, sql: str) -> CostEstimate:
     """Ask the engine for its plan in JSON and read the estimate. Never executes ``sql``."""
-    statement = explain_statement(conn.dialect.name, sql)
-    if statement is None:
-        raise ValueError(f"cost estimates are not supported for {conn.dialect.name}")
-    text = conn.exec_driver_sql(statement).scalar()
-    if isinstance(text, bytes | bytearray):
-        text = bytes(text).decode()
-    if not isinstance(text, str):
-        text = json.dumps(text)  # psycopg may already decode json
-    return parse_plan_cost(conn.dialect.name, text)
+    backend = conn.dialect.name
+    statements = explain_statements(backend, sql)
+    if statements is None:
+        raise ValueError(f"cost estimates are not supported for {backend}")
+    return parse_plan(backend, sqlalchemy_runner(conn)(statements))
 
 
 def _fmt(value: float) -> str:
@@ -387,6 +397,8 @@ class _Tools:
         *,
         max_cost: float | None = None,
         max_plan_rows: float | None = None,
+        plan_full_scan: frozenset[str] = frozenset(),
+        plan_on_exceed: str = "deny",
         estimator: Estimator | None = None,
         session_id: Callable[[], str | None] | None = None,
         single_session: bool = False,
@@ -414,6 +426,8 @@ class _Tools:
         self.row_budgets: RowBudgets | None = None
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
+        self.plan_full_scan = plan_full_scan
+        self.plan_on_exceed = plan_on_exceed
         self.estimator = estimator
         self.guard = guard
         self.engine = engine
@@ -803,12 +817,19 @@ class _Tools:
 
     @property
     def cost_guard(self) -> bool:
-        return self.max_cost is not None or self.max_plan_rows is not None
+        return (
+            self.max_cost is not None or self.max_plan_rows is not None or bool(self.plan_full_scan)
+        )
 
-    def _check_cost(self, conn: Connection, sql: str) -> None:
-        """Refuse a query whose estimate is over a threshold. Fails closed when one is set."""
+    def _check_cost(self, conn: Connection, sql: str) -> list[str]:
+        """Judge the plan of a query the guard allowed. Fails closed when a rule is set.
+
+        A broken rule, or a plan that can't be read, refuses the query (``on_exceed: deny``) or is
+        returned as warnings and the query runs (``warn``). Returns the warnings.
+        """
         if not self.cost_guard:
-            return
+            return []
+        warn = self.plan_on_exceed == "warn"
         try:
             estimate = (self.estimator or _explain_estimate)(conn, sql)
         except Exception as exc:  # EXPLAIN failed or its output can't be read: don't run blind
@@ -822,23 +843,36 @@ class _Tools:
                 type(detail).__name__,
                 _first_line(str(detail), self._password),
             )
-            raise _CostRefused(
-                self._text("cost_unknown", detail=_first_line(str(detail), self._password))
-            ) from None
-        over: list[tuple[str, float, float]] = []
-        if self.max_cost is not None and estimate.cost > self.max_cost:
-            over.append(("cost", estimate.cost, self.max_cost))
-        if self.max_plan_rows is not None:
-            if estimate.rows is None:
-                raise _CostRefused(
-                    self._text("cost_unknown", detail="the plan has no row estimate")
-                )
-            if estimate.rows > self.max_plan_rows:
-                over.append(("rows", estimate.rows, self.max_plan_rows))
-        if over:
-            estimated = ", ".join(f"{name} {_fmt(value)}" for name, value, _ in over)
-            limits = ", ".join(f"{name} {_fmt(limit)}" for name, _, limit in over)
-            raise _CostRefused(self._text("too_costly", estimate=estimated, limit=limits))
+            message = self._text("cost_unknown", detail=_first_line(str(detail), self._password))
+            if warn:
+                return [message]
+            raise _CostRefused(message) from None
+        reasons = evaluate(
+            estimate,
+            max_cost=self.max_cost,
+            max_rows=self.max_plan_rows,
+            full_scan_tables=self.plan_full_scan,
+            names=aliases(sql, conn.dialect.name),
+        )
+        messages: list[str] = []
+        for reason in reasons:
+            if reason.code == "plan_unavailable":
+                messages.append(self._text("cost_unknown", detail=reason.detail))
+        measured = [(r.code.removeprefix("max_"), r) for r in reasons if r.code.startswith("max_")]
+        if measured:
+            estimated = ", ".join(f"{n} {_fmt(float(r.measured or 0))}" for n, r in measured)
+            limits = ", ".join(f"{n} {_fmt(float(r.limit or 0))}" for n, r in measured)
+            messages.append(self._text("too_costly", estimate=estimated, limit=limits))
+        scanned = [
+            r.detail.removesuffix(" is read in full") for r in reasons if r.code == "full_scan"
+        ]
+        if scanned:
+            messages.append(self._text("full_scan", tables=", ".join(scanned)))
+        if not messages:
+            return []
+        if warn:
+            return [self._text("plan_warning", detail=message) for message in messages]
+        raise _CostRefused("\n".join(messages))
 
     def _estimate_report(self, sql: str) -> dict[str, Any] | None:
         """The planner's estimate for explain_query, or None when unavailable."""
@@ -860,10 +894,21 @@ class _Tools:
         except Exception:
             return None
         report: dict[str, Any] = {"cost": estimate.cost, "rows": estimate.rows}
+        if self.plan_full_scan:
+            names = aliases(safe_sql, self.engine.dialect.name)
+            report["full_scans"] = sorted(
+                {
+                    names.get(scan.name.lower(), scan.name.lower())
+                    for scan in estimate.scans
+                    if scan.full
+                }
+            )
         if self.max_cost is not None:
             report["max_cost"] = self.max_cost
         if self.max_plan_rows is not None:
             report["max_plan_rows"] = self.max_plan_rows
+        if self.plan_full_scan:
+            report["full_scan_tables"] = sorted(self.plan_full_scan)
         return report
 
     def query(self, sql: _SqlArg, ctx: Context = None) -> QueryOutput:  # type: ignore[assignment]
@@ -935,6 +980,7 @@ class _Tools:
             conn = self.engine.connect()
         except SQLAlchemyError as exc:
             raise self._unavailable(exc) from None
+        plan_warnings: list[str] = []
         started = time.monotonic()
         try:
             # no_parameters: percent signs in LIKE patterns reach the driver untouched.
@@ -943,7 +989,7 @@ class _Tools:
             try:
                 restore = _begin_read_only(conn, self.timeout)
                 try:
-                    self._check_cost(conn, run_sql)
+                    plan_warnings = self._check_cost(conn, run_sql)
                     result = conn.exec_driver_sql(run_sql)
                     columns = list(map(str, result.keys()))  # not iter(result): rows
                     rows = result.fetchmany(self.max_rows + 1)
@@ -991,7 +1037,9 @@ class _Tools:
                 else "The session row budget was exceeded or could not be verified."
             )
             raise ToolError(f"row_budget_exceeded: {message}")
-        return self._query_output(sql, explanation, columns, serialized_rows, truncated)
+        return self._query_output(
+            sql, explanation, columns, serialized_rows, truncated, plan_warnings=plan_warnings
+        )
 
     def _query_output(
         self,
@@ -1000,6 +1048,8 @@ class _Tools:
         columns: list[str],
         rows: list[list[Any]],
         truncated: bool,
+        *,
+        plan_warnings: Sequence[str] = (),
     ) -> QueryOutput:
         """The result plus what the guard did to the query. Never holds a context value."""
         info = explanation or self.guard.explain(sql, self._context)
@@ -1018,7 +1068,7 @@ class _Tools:
             masked_columns=dict(sorted(info.masked_columns.items())),
             limit_added=limit_added,
         )
-        warnings: list[str] = []
+        warnings: list[str] = list(plan_warnings)
         output: dict[str, Any] = {}
         if info.advice is not None:
             output["advice"] = info.advice.to_dict()
@@ -1395,6 +1445,8 @@ def create_server(
     name: str = "sqlguardllm",
     max_cost: float | None = None,
     max_plan_rows: float | None = None,
+    plan_full_scan: Collection[str] = (),
+    plan_on_exceed: str = "deny",
     estimator: Estimator | None = None,
     audit: AuditLog | Callable[[AuditEvent], None] | None = None,
     role: str | None = None,
@@ -1465,6 +1517,10 @@ def create_server(
         raise ValueError("timeout must be a number of seconds")
     if not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("timeout must be a positive number of seconds")
+    if plan_on_exceed not in ("deny", "warn"):
+        raise ValueError('plan_on_exceed must be "deny" or "warn"')
+    if isinstance(plan_full_scan, str) or not all(isinstance(t, str) and t for t in plan_full_scan):
+        raise ValueError("plan_full_scan must be a list of table names")
     for label, limit in (("max_cost", max_cost), ("max_plan_rows", max_plan_rows)):
         if limit is None:
             continue
@@ -1510,14 +1566,27 @@ def create_server(
             "the policy generates %s SQL but the database is %s", target, engine.dialect.name
         )
 
+    full_scan = frozenset(plan_full_scan)
     unsupported = engine.dialect.name not in _COST_BACKENDS
-    if (max_cost is not None or max_plan_rows is not None) and estimator is None and unsupported:
+    asked = max_cost is not None or max_plan_rows is not None or bool(full_scan)
+    if asked and estimator is None and unsupported:
         logger.warning(
-            "the cost guard (max_cost, max_plan_rows) is ignored: %s has no supported "
-            "EXPLAIN estimate (only PostgreSQL and MySQL); queries run without a cost check",
+            "the plan checks (max_cost, max_plan_rows, plan_full_scan) are ignored: %s has no "
+            "supported EXPLAIN (%s); queries run without a plan check",
             engine.dialect.name,
+            ", ".join(sorted(_COST_BACKENDS)),
         )
         max_cost = max_plan_rows = None
+        full_scan = frozenset()
+    elif asked and estimator is None:
+        # A rule the engine's plan can't answer (a cost on SQLite) is refused now, not at run time.
+        PlanGuard(
+            engine.dialect.name,
+            max_cost=max_cost,
+            max_rows=max_plan_rows,
+            full_scan_tables=full_scan,
+            on_exceed=plan_on_exceed,  # type: ignore[arg-type]
+        )
     tools = _Tools(
         guard,
         engine,
@@ -1526,6 +1595,8 @@ def create_server(
         float(timeout),
         max_cost=None if max_cost is None else float(max_cost),
         max_plan_rows=None if max_plan_rows is None else float(max_plan_rows),
+        plan_full_scan=full_scan,
+        plan_on_exceed=plan_on_exceed,
         estimator=estimator,
         session_id=session_id,
         single_session=single_session,
@@ -1555,6 +1626,8 @@ def create_server(
                         float(timeout),
                         max_cost=None if max_cost is None else float(max_cost),
                         max_plan_rows=None if max_plan_rows is None else float(max_plan_rows),
+                        plan_full_scan=full_scan,
+                        plan_on_exceed=plan_on_exceed,
                         estimator=estimator,
                     )
                     _validate_taint_settings(view)

@@ -186,13 +186,26 @@ def _parser() -> argparse.ArgumentParser:
         "--max-cost",
         type=float,
         default=None,
-        help="refuse queries whose EXPLAIN cost exceeds this (PostgreSQL and MySQL only)",
+        help="refuse queries whose EXPLAIN cost exceeds this (PostgreSQL, MySQL and SQL Server)",
     )
     mcp.add_argument(
         "--max-plan-rows",
         type=float,
         default=None,
-        help="refuse queries whose EXPLAIN row estimate exceeds this (PostgreSQL and MySQL only)",
+        help="refuse queries whose EXPLAIN row estimate exceeds this (not SQLite)",
+    )
+    mcp.add_argument(
+        "--plan-full-scan",
+        action="append",
+        default=[],
+        metavar="TABLE",
+        help="refuse queries whose plan reads TABLE in full, whatever the cost (repeatable)",
+    )
+    mcp.add_argument(
+        "--plan-on-exceed",
+        choices=("deny", "warn"),
+        default="deny",
+        help="what a broken plan rule does: deny the query (default) or let it run with a warning",
     )
     _add_audit_options(mcp)
 
@@ -832,6 +845,8 @@ def _run_mcp(
             timeout=args.timeout,
             max_cost=args.max_cost,
             max_plan_rows=args.max_plan_rows,
+            plan_full_scan=args.plan_full_scan,
+            plan_on_exceed=args.plan_on_exceed,
             audit=audit if audit is not None else _audit_log(args),
             role=args.role,
             demo=args.demo,

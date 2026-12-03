@@ -86,7 +86,8 @@ The `mcp` extra brings the [MCP Python SDK](https://github.com/modelcontextproto
 ```text
 sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
                 [--language en|es] [--timeout SECONDS]
-                [--max-cost N] [--max-plan-rows N] [--write-db URL] [--ledger PATH]
+                [--max-cost N] [--max-plan-rows N]
+                [--plan-full-scan TABLE] [--plan-on-exceed deny|warn] [--write-db URL] [--ledger PATH]
 ```
 
 | Option | |
@@ -99,16 +100,29 @@ sqlguardllm mcp --policy FILE [--role NAME] [--db URL] [--context JSON|@file]
 | `--context` | The values for row filters, as JSON or `@file.json`. Set by you, never by the model |
 | `--language` | Language of violation messages: `en` (default) or `es` |
 | `--timeout` | Seconds a query may run before it is cancelled (default 30) |
-| `--max-cost` | Cost guard: refuse queries whose planner cost is above this (PostgreSQL and MySQL only) |
-| `--max-plan-rows` | Cost guard: refuse queries whose planner row estimate is above this (PostgreSQL and MySQL only) |
+| `--max-cost` | Plan check: refuse queries whose planner cost is above this (PostgreSQL, MySQL and SQL Server) |
+| `--max-plan-rows` | Plan check: refuse queries whose planner row estimate is above this (not SQLite) |
+| `--plan-full-scan` | Plan check: refuse queries whose plan reads this table in full, whatever the cost (repeatable) |
+| `--plan-on-exceed` | What a broken plan rule does: `deny` the query (default) or let it run and add a warning |
 
-### Cost guard
+### Plan checks (cost guard)
 
-With `--max-cost` or `--max-plan-rows`, a query the guard allowed is first sent to the engine as `EXPLAIN (FORMAT JSON)` on PostgreSQL (`Total Cost` and `Plan Rows` of the top node) or `EXPLAIN FORMAT=JSON` on MySQL 8 (`query_cost` and the largest `rows_examined_per_scan` / `rows_produced_per_join`), inside the same read-only transaction. It never uses `EXPLAIN ANALYZE`, which would run the query. If an estimate is above its threshold the query is not run and the model gets an error with the estimate, the limit and a hint to add a filter or select fewer columns. `explain_query` also returns the `estimate`.
+With `--max-cost`, `--max-plan-rows` or `--plan-full-scan`, a query the guard allowed is first sent to the engine as an `EXPLAIN`, inside the same read-only transaction, and the plan is judged. It always explains the **rewritten** SQL (row filters, masks and limit applied), never the model's text, and never uses `ANALYZE`, which would run the query. The same logic is available to your own code as [`PlanGuard`](PLAN_CHECKS.md) ([Español](es/PLAN_CHECKS.md)).
 
-- The units are the engine's own, so pick thresholds by trying typical queries. The cost is an estimate from table statistics (run `ANALYZE`).
-- It fails closed: if `EXPLAIN` fails or its output can't be read, the query is refused instead of run blind.
-- On other engines (SQLite, SQL Server, Oracle, ...) the options are ignored, with a warning at startup.
+| Engine | Statement | Cost | Rows | Full scans |
+|---|---|:-:|:-:|:-:|
+| PostgreSQL | `EXPLAIN (FORMAT JSON)` | `Total Cost` | `Plan Rows` | `Seq Scan` |
+| MySQL 8 | `EXPLAIN FORMAT=JSON` | `query_cost` | largest `rows_examined_per_scan` | `access_type` `ALL` or `index` |
+| SQL Server | `SET SHOWPLAN_XML ON` | `StatementSubTreeCost` | `StatementEstRows` | Table, Clustered Index, Index and Columnstore scans |
+| DuckDB | `EXPLAIN (FORMAT JSON)` | none | `Estimated Cardinality` | `SEQ_SCAN` |
+| SQLite | `EXPLAIN QUERY PLAN` | none | none | `SCAN` |
+
+- If a plan breaks a rule the query is not run and the model gets an error with the numbers and a hint to add a filter on an indexed column. With `--plan-on-exceed warn` it runs, and the result carries `status: "warned"` and the reasons in `warnings` ([what a result says](#what-a-query-result-says)). `explain_query` also returns the `estimate`, and the tables it would read in full when `--plan-full-scan` is set.
+- A rule the engine's plan cannot answer (`--max-cost` on SQLite or DuckDB, `--max-plan-rows` on SQLite) is refused at startup instead of silently doing nothing. On a backend with no plan reader at all (Oracle, MariaDB) the options are ignored with a warning, as before.
+- **Units are the engine's own**, so pick thresholds by trying typical queries. Estimates come from table statistics: run `ANALYZE` (PostgreSQL), `ANALYZE TABLE` (MySQL) or `UPDATE STATISTICS` (SQL Server).
+- **Full scans:** SQLite and MySQL label a scan by its alias; the alias is resolved through the query, so `FROM orders o` is still `orders`. A DuckDB sequential scan counts even when it pushes a filter down. An index scan that reads the whole index counts as a full scan.
+- It fails closed: if `EXPLAIN` fails or its output can't be read, the query is refused (or warned about, in `warn` mode) instead of run blind.
+- **Permissions:** `SELECT` on the tables is enough for PostgreSQL and MySQL. SQL Server needs the `SHOWPLAN` permission on the database. SQLite and DuckDB need nothing extra.
 
 It exits with code 2 and a message on stderr when the extra isn't installed, the policy is invalid, the database URL is wrong or its driver is missing.
 
@@ -357,6 +371,6 @@ Limits: it cuts the exfiltration step after an injection. It doesn't stop the mo
 - **No secrets in output or logs.** The database URL never appears in tool results, error messages or logs; neither does the context. Database errors come back as their first line (`no such column: nope`), without the SQL. Put a password in the client's `env` block (`DATABASE_URL`), not in `args`, where any process listing shows it.
 - **The model only learns what it may use.** `list_tables` and `describe_table` show allowed tables and visible columns only; foreign keys to other tables or hidden columns are left out, and `describe_table` on any other table answers `table_not_allowed`.
 
-What it doesn't do: the cost guard covers PostgreSQL and MySQL only, and one stdio server process serves one user. For several users over HTTP see [the OIDC setup](MCP_OIDC.md); for anything else, use the library inside your own application ([integrations](INTEGRATIONS.md)). The [threat model](THREAT_MODEL.md) covers the rest.
+What it doesn't do: plan checks cover PostgreSQL, MySQL, SQL Server, DuckDB and SQLite (not Oracle), and one stdio server process serves one user. For several users over HTTP see [the OIDC setup](MCP_OIDC.md); for anything else, use the library inside your own application ([integrations](INTEGRATIONS.md)). The [threat model](THREAT_MODEL.md) covers the rest.
 
 See [result field protection](RESULT_DELIVERY.md) ([Español](es/RESULT_DELIVERY.md)) for backend-selected delivery policies.

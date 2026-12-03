@@ -36,6 +36,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 - Controlled writes: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult`, and the codes `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
 - Tainted sessions: `untrusted_columns`, `sensitive_tables`, `on_tainted` and the code `tainted_session`.
+- Plan checks (`sqlguardllm.plan`, `PlanGuard`, `sqlguardllm mcp --plan-full-scan` and `--plan-on-exceed`, [PLAN_CHECKS.md](PLAN_CHECKS.md)).
 - Policy diff (`sqlguardllm.policy_diff`, `sqlguardllm diff`, [POLICY_DIFF.md](POLICY_DIFF.md)).
 - Sensitive data classes: `Policy.data_classes`, `Policy.column_classes`, `Policy.not_sensitive`, `Explanation.data_classes`, `sqlguardllm.classes` and `sqlguardllm classify` ([CLASSES.md](CLASSES.md)).
 - Query advice: `Policy.advice`, `Explanation.advice`, `sqlguardllm.advice`, `sqlguardllm check --advice` and the code `low_query_score` ([ADVICE.md](ADVICE.md)).
