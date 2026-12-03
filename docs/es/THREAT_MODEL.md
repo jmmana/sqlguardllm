@@ -62,6 +62,12 @@ dentro de un solo proceso. Si el servidor MCP carece de una identidad de
 sesión para un origen con presupuesto, devuelve `row_budget_unavailable` antes
 de conectarse a la base de datos. Consulta los [límites y la configuración](../DESIGN.md#mcp-row-budgets).
 
+Las aplicaciones Python integradas pueden usar
+[el historial de conjuntos para agregados](../DESIGN.md#aggregate-cohort-history-for-embedded-applications)
+si obtienen las identidades de las filas y el agregado de la misma instantánea.
+El historial compara los conjuntos dentro de una sesión, un origen y una ventana.
+Los servidores MCP y proxy incorporados aplican sus restricciones de conjunto fijo.
+
 ## Diferenciales de parser encontrados
 
 Lugares donde el árbol de sqlglot no decía lo que haría el motor real. Cada uno se corrigió y tiene un caso en el corpus.
