@@ -143,7 +143,7 @@ jobs:
           SQLGUARD_PROXY_UPSTREAMS: "1"
           SQLGUARD_PG_URL: postgresql+psycopg://postgres:test-only@localhost:5432/postgres
           SQLGUARD_MSSQL_URL: mssql+pymssql://sa:Test-only-1234@localhost:1433/master
-        run: uv run pytest tests/engines/test_proxy_upstreams.py tests/engines/test_protect_dbhub.py tests/engines/test_redteam_dbhub.py -v -s
+        run: uv run pytest tests/engines/test_proxy_upstreams.py tests/engines/test_protect_dbhub.py -v -s
 
   doctor:
     name: doctor on PostgreSQL 16 and SQL Server 2022

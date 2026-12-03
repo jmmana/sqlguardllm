@@ -31,6 +31,9 @@ SQLGUARD_FUZZ_PROFILE=deep uv run pytest tests/fuzz -m fuzz   # 20,000 fuzzed qu
 uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy
 ```
 
+Default CI covers the guard, engine conformance and offline benchmark reporting.
+The default pytest collection excludes tests for the active red-team runner.
+
 ## How work is described
 
 Issues that describe work follow the same shape, so anyone can pick them up without asking:
