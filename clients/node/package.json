@@ -1,6 +1,6 @@
 {
   "name": "sqlguardllm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Official Node.js/TypeScript client for the sqlguardllm SQL firewall server",
   "license": "Apache-2.0",
   "repository": {

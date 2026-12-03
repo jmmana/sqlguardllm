@@ -1,6 +1,6 @@
 [project]
 name = "sqlguardllm"
-version = "1.0.0"
+version = "1.1.0"
 description = "The SQL firewall for LLM apps: validate SQL written by AI and rewrite it read-only, allowlisted, row-filtered and limited."
 readme = "docs/pypi.md"
 requires-python = ">=3.10"

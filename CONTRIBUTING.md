@@ -81,7 +81,7 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Be kind; cr
 
 Maintainers only. Every release goes to PyPI, npm and NuGet together, with one version.
 
-1. Set the version in `pyproject.toml` (for example `1.0.0`) and the matching one in `clients/node/package.json` and `<Version>` of `clients/dotnet/src/SqlGuardLlm/SqlGuardLlm.csproj` (`1.0.0`; `b1` is `-beta.1`, `rc1` is `-rc.1`), then run `uv lock` and `npm install --package-lock-only` in `clients/node`.
+1. Set the version in `pyproject.toml` (for example `1.0.0`) and the matching one in `clients/node/package.json`, in `<Version>` of `clients/dotnet/Directory.Build.props` (shared by the four .NET packages; `1.0.0`; `b1` is `-beta.1`, `rc1` is `-rc.1`) and in `server.json` (the top-level `version`, the package `version` and the `sqlguardllm[mcp]==` pin in `runtimeArguments`), then run `uv lock` and `npm install --package-lock-only` in `clients/node`.
 2. Move the `Unreleased` notes in `CHANGELOG.md` under `## [1.0.0] - YYYY-MM-DD`.
 3. Merge to `main`, then tag: `git tag -a v1.0.0 -m "sqlguardllm 1.0.0" && git push origin v1.0.0`.
 
