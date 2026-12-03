@@ -12,6 +12,12 @@ Parent: #132. Registry identity: `io.github.jmmana/sqlguardllm`.
 5. Verify stdio initialization and tools against the synthetic SQLite demo, including denial of writes and hidden columns.
 6. Authenticate the official MCP publisher with GitHub and publish the manifest. Verify the public registry entry before closing #135. Never commit credentials.
 
+The README install buttons for Cursor and VS Code use a published PyPI version.
+When updating them, run `uv run pytest tests/test_mcp_install_links.py` to decode
+both links in English and Spanish and confirm they start the same pinned demo.
+Run the [published package smoke check](#published-package-verification)
+separately to verify that the selected version installs and serves MCP over stdio.
+
 Use a trusted local policy, context supplied by the operator, and a read-only database account. See [MCP setup](MCP.md) and [threat model](THREAT_MODEL.md). Alpha software; not a replacement for database authorization.
 
 ## Distribution tracker
