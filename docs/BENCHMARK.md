@@ -221,3 +221,10 @@ The summary counts missing results in the denominator and shows how many
 cases gained or lost correctness with hints compared with plain rejections.
 It reads outcomes from disk and computes no new model outputs. Record the
 prompt revision, scoring setup, and inference cost with the collected data.
+
+If the execution harness saved rows instead of verdicts, pass `--from-rows`.
+Each case then supplies `expected_rows`, a boolean `ordered` flag, and rows or
+`null` for each arm. Every result is an array of rows with JSON scalar cells.
+The scorer compares rows exactly when `ordered` is true, and otherwise compares
+row multiplicities independent of order. Empty results and missing results are
+distinct. JSON output includes aggregate counts and never echoes the saved rows.
