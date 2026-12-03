@@ -281,6 +281,20 @@ def test_aggregate_only_table(server: MCPServer[Any]) -> None:
     assert call(server, "query", {"sql": sql})["rows"] == [["sales", 300]]
 
 
+def test_fixed_aggregate_source_preserves_a_whole_cohort(url: str) -> None:
+    server = create_server(
+        make_policy(),
+        url,
+        row_budgets=RowBudgets({"salaries": 2}, 60, fixed_aggregate_sources=["salaries"]),
+        single_session=True,
+    )
+    full = {"sql": "SELECT SUM(amount) AS total FROM salaries"}
+    narrowed = {"sql": "SELECT SUM(amount) AS total FROM salaries WHERE department = 'sales'"}
+    assert call(server, "query", full)["rows"] == [[600]]
+    assert call_error(server, "query", narrowed).startswith("aggregate_shape_restricted:")
+    assert call(server, "query", full)["rows"] == [[600]]
+
+
 def test_required_filter(server: MCPServer[Any]) -> None:
     assert call_error(server, "query", {"sql": "SELECT id FROM visits"}).startswith(
         "missing_required_filter:"

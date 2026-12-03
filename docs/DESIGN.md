@@ -346,3 +346,11 @@ configured key and its WHERE compares that key with a literal range bound.
 This also refuses ordinary limited range reads of the same shape. The rule
 does not track sequence history or match joins, CTEs, compound queries or
 expression-based cursor bounds. Aggregate results are not compared.
+
+Set `"fixed_aggregate_sources": ["salaries"]` on an already budgeted table
+to restrict it to whole-cohort aggregates. Use this with the table's
+`aggregate_only` policy, which still sets the minimum group size, and with
+trusted policy row filters where needed. MCP and the proxy accept direct,
+single-table SELECTs that project only `COUNT(*)`, `COUNT(column)`,
+`SUM(column)` or `AVG(column)`. Requests with caller-selected filters,
+subqueries or grouping are refused with `aggregate_shape_restricted`.

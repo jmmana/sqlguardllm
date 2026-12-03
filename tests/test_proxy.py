@@ -479,3 +479,16 @@ def test_proxy_refuses_keyset_before_forwarding_a_budgeted_query() -> None:
     )
     assert text_of(result).startswith("paging_detected: keyset pagination")
     assert upstream.tool_calls() == []
+
+
+def test_proxy_checks_fixed_aggregate_shape_before_forwarding() -> None:
+    upstream = FakeUpstream()
+    proxy = Proxy(
+        Guard(Policy(dialect="postgres", tables={"invoices"})),
+        MAP,
+        upstream,
+        row_budgets=RowBudgets({"invoices": 2}, 60, fixed_aggregate_sources=["invoices"]),
+    )
+    result = call(proxy, "execute_sql", {"sql": "SELECT SUM(id) FROM invoices WHERE id > 1"})
+    assert text_of(result).startswith("aggregate_shape_restricted:")
+    assert upstream.tool_calls() == []
