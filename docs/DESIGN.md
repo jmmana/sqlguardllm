@@ -335,6 +335,11 @@ containing a list of row arrays or objects. It returns the charged rows and
 rejects formats it cannot count. The accounting window belongs to the stdio
 process. Passthrough tools stay outside row accounting.
 
+When a session privacy check rejects a mapped call, the stdio proxy sets
+`isError: true` and returns `structuredContent.code` alongside its text
+message. Applications can read `row_budget_exceeded`, `row_budget_unavailable`,
+`paging_detected` or `aggregate_shape_restricted` from that field.
+
 Set `"reject_offset": true` in the budget configuration to reject nonzero or
 nonliteral SQL offsets on budgeted sources before execution. It allows an
 initial page with no offset or literal zero.

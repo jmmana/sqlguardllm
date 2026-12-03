@@ -444,11 +444,15 @@ def test_proxy_charges_only_countable_results_for_a_configured_source() -> None:
     assert "outputSchema" not in tools[0]
     unknown = call(proxy, "execute_sql", {"sql": "SELECT id FROM invoices"})
     assert text_of(unknown).startswith("row_budget_unavailable:")
+    assert unknown["result"]["structuredContent"] == {"code": "row_budget_unavailable"}
     statement = {"sql": "SELECT 'valid' FROM invoices"}
     allowed = call(proxy, "execute_sql", statement)
     assert allowed["result"]["structuredContent"] == {"rows": [[1], [2]]}
     assert json.loads(text_of(allowed)) == {"rows": [[1], [2]]}
-    assert text_of(call(proxy, "execute_sql", statement)).startswith("row_budget_exceeded:")
+    exhausted = call(proxy, "execute_sql", statement)
+    assert exhausted["result"]["isError"] is True
+    assert text_of(exhausted).startswith("row_budget_exceeded:")
+    assert exhausted["result"]["structuredContent"] == {"code": "row_budget_exceeded"}
     plain = call(proxy, "execute_sql", {"sql": "SELECT id FROM customers"})
     assert text_of(plain) == "extra upstream data"
 
@@ -463,6 +467,7 @@ def test_proxy_refuses_offset_before_forwarding_a_budgeted_query() -> None:
     )
     result = call(proxy, "execute_sql", {"sql": "SELECT id FROM invoices LIMIT 1 OFFSET 1"})
     assert text_of(result).startswith("paging_detected:")
+    assert result["result"]["structuredContent"] == {"code": "paging_detected"}
     assert upstream.tool_calls() == []
 
 
@@ -513,4 +518,5 @@ def test_proxy_checks_fixed_aggregate_shape_before_forwarding() -> None:
     )
     result = call(proxy, "execute_sql", {"sql": "SELECT SUM(id) FROM invoices WHERE id > 1"})
     assert text_of(result).startswith("aggregate_shape_restricted:")
+    assert result["result"]["structuredContent"] == {"code": "aggregate_shape_restricted"}
     assert upstream.tool_calls() == []

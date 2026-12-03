@@ -136,6 +136,15 @@ proyectadas directamente.
 origen configurado y sesión confiable durante la ventana del presupuesto.
 Cuenta los reintentos y evita guardar valores individuales de cursor.
 
+For application monitoring, the stdio proxy returns privacy refusal codes in
+`structuredContent.code` with `isError: true`. The error payload contains
+neither SQL nor database rows.
+
+Para que la aplicación registre los rechazos de privacidad del proxy por stdio,
+consulta `structuredContent.code` cuando `isError` sea `true`. La respuesta de
+error solo incluye el código y su mensaje. No incluye SQL ni filas de la base
+de datos.
+
 ### Fixed aggregate cohorts / Conjuntos fijos para agregados
 
 For a budgeted source, `fixed_aggregate_sources` can require supported

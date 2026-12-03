@@ -270,6 +270,10 @@ def _tool_error(text: str) -> dict[str, Any]:
     return {"content": [{"type": "text", "text": text}], "isError": True}
 
 
+def _privacy_error(code: str, message: str) -> dict[str, Any]:
+    return {**_tool_error(f"{code}: {message}"), "structuredContent": {"code": code}}
+
+
 def _violation_text(violations: Sequence[Violation]) -> str:
     return "\n".join(f"{item.code.value}: {item.message}" for item in violations)
 
@@ -536,15 +540,17 @@ class Proxy:
         if budgets is not None and not budgets.permits_aggregate_shape(
             sql, self.guard.policy.dialect, result.tables
         ):
-            return reply(_tool_error("aggregate_shape_restricted: fixed aggregate cohort required"))
+            return reply(
+                _privacy_error("aggregate_shape_restricted", "fixed aggregate cohort required")
+            )
         if budgets is not None and not budgets.permits_offset(
             sql, self.guard.policy.dialect, result.tables
         ):
-            return reply(_tool_error("paging_detected: offset pagination is restricted"))
+            return reply(_privacy_error("paging_detected", "offset pagination is restricted"))
         if budgets is not None and not budgets.permits_keyset(
             sql, self.guard.policy.dialect, result.tables, lambda: "stdio"
         ):
-            return reply(_tool_error("paging_detected: keyset pagination is restricted"))
+            return reply(_privacy_error("paging_detected", "keyset pagination is restricted"))
         # The upstream only ever sees the rewritten SQL, never the model's original.
         forwarded = {**params, "arguments": {**arguments, sql_arg: result.sql}}
         upstream = self._upstream.request("tools/call", forwarded)
@@ -556,9 +562,13 @@ class Proxy:
         data = outcome.get("structuredContent")
         rows = data.get("rows") if isinstance(data, dict) else None
         if not isinstance(rows, list) or not all(isinstance(row, (list, dict)) for row in rows):
-            return reply(_tool_error("row_budget_unavailable: upstream rows could not be counted"))
+            return reply(
+                _privacy_error("row_budget_unavailable", "upstream rows could not be counted")
+            )
         if not budgets.consume("stdio", result.tables, len(rows)):
-            return reply(_tool_error("row_budget_exceeded: the session row budget was exceeded"))
+            return reply(
+                _privacy_error("row_budget_exceeded", "the session row budget was exceeded")
+            )
         # Return only the charged row payload. An upstream text block or extra field may contain
         # additional data outside the supported row format.
         payload = {"rows": rows}
