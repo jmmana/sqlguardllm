@@ -53,6 +53,24 @@ def test_keyset_rule_restricts_only_configured_range_reads(dialect: str) -> None
         assert budgets.permits_keyset(sql, dialect, ["customers"])
 
 
+@pytest.mark.parametrize("dialect", ["postgres", "sqlite"])
+def test_composite_cursor_uses_the_same_session_allowance_as_one_column(dialect: str) -> None:
+    budgets = RowBudgets(
+        {"customers": 2}, 60, keyset_columns={"customers": "id"}, keyset_page_limit=1
+    )
+
+    def permits(predicate: str, session: str = "first") -> bool:
+        sql = f"SELECT c.id FROM customers c WHERE {predicate} ORDER BY c.id, c.name LIMIT 1"
+        return budgets.permits_keyset(sql, dialect, ["customers"], lambda: session)
+
+    assert permits("(c.name, c.id) > ('Ana', 1)")
+    assert permits("(c.id, c.name) = (1, 'Ana')")
+    assert permits("(c.id, c.name) > (1, 'Ana')")
+    assert not permits("c.id > 1")
+    assert permits("(1, 'Ana') < (c.id, c.name)", "second")
+    assert not permits("(c.id, c.name) > (1, 'Ana')", "second")
+
+
 @pytest.mark.parametrize(
     "columns", [{"other": "id"}, {"customers": "a.id"}, {"customers": "id", "CUSTOMERS": "id"}]
 )

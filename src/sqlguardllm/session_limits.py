@@ -113,22 +113,37 @@ class RowBudgets:
         if not order.expressions:
             return True
 
-        def is_key(node: exp.Expr) -> bool:
-            return (
+        def source_column(node: exp.Expr) -> str | None:
+            if (
                 isinstance(node, exp.Column)
-                and node.name.casefold() == key
                 and not node.db
                 and (not node.table or node.table.casefold() == table.alias_or_name.casefold())
+            ):
+                return node.name.casefold()
+            return None
+
+        def matches_cursor(columns: exp.Expr, bounds: exp.Expr) -> bool:
+            if isinstance(bounds, exp.Literal):
+                return source_column(columns) == key
+            if not isinstance(columns, exp.Tuple) or not isinstance(bounds, exp.Tuple):
+                return False
+            width = len(columns.expressions)
+            if width < 2 or width != len(bounds.expressions) or width > len(order.expressions):
+                return False
+            cursor_columns = [source_column(column.unnest()) for column in columns.expressions]
+            sort_columns = [source_column(sort.this) for sort in order.expressions[:width]]
+            return (
+                None not in cursor_columns
+                and cursor_columns == sort_columns
+                and all(isinstance(bound.unnest(), exp.Literal) for bound in bounds.expressions)
             )
 
-        if not is_key(order.expressions[0].this):
+        if source_column(order.expressions[0].this) != key:
             return True
         for node in where.walk(prune=lambda node: isinstance(node, exp.Query)):
             if isinstance(node, (exp.GT, exp.GTE, exp.LT, exp.LTE)):
                 left, right = node.this.unnest(), node.expression.unnest()
-                if (is_key(left) and isinstance(right, exp.Literal)) or (
-                    is_key(right) and isinstance(left, exp.Literal)
-                ):
+                if matches_cursor(left, right) or matches_cursor(right, left):
                     if session is None or not self._page_limits[source_name]:
                         return False
                     return self._consume(

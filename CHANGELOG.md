@@ -14,6 +14,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 - Optional offset pagination restriction for budgeted MCP and proxy sources (#220).
 - Optional restriction for simple keyset pagination on configured, budgeted MCP and proxy sources (#220).
 - Optional per-session allowance for requests matching the configured keyset restriction (#220).
+- Composite keyset cursors with literal bounds use the same per-session allowance as single-column cursors (#220).
 - Optional fixed-cohort restriction for aggregates on budgeted MCP and proxy sources (#220).
 - Optional English and Spanish remediation hints for selected guard violations, including context validation, controlled write restrictions and invalid procedure parameters. Hints on `CheckResult` are also available in MCP, HTTP, stdio, and the Node.js and .NET clients (#217).
 - MCP `query` includes available localized hints in its read-policy refusal messages. `explain_query` continues to expose each hint as structured `fix` data (#217).

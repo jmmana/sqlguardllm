@@ -109,9 +109,11 @@ coordinación entre procesos quedan pendientes.
 Set `reject_offset` to block explicit positive or computed offsets for budgeted
 sources in MCP and the proxy. This simple restriction also blocks legitimate
 offset pagination. Use `keyset_columns` to block limited reads on a configured
-table when their leading sort column has a literal range in WHERE. This can
-also refuse ordinary range reads. Other pagination shapes remain subject to
-row budgets. See [MCP row budgets](DESIGN.md#mcp-row-budgets).
+table when their leading sort column has a literal range in WHERE. This also
+covers a composite cursor when the compared columns match the start of the
+sort order and all bounds are literals. The rule can also refuse ordinary
+range reads. Other pagination shapes remain subject to row budgets. See
+[MCP row budgets](DESIGN.md#mcp-row-budgets).
 
 An optional `keyset_page_limit` admits a bounded number of these requests
 per configured source and trusted session during a budget window. It counts
@@ -121,9 +123,11 @@ Activa `reject_offset` para bloquear desplazamientos positivos o calculados
 en orígenes con presupuesto de filas, tanto en MCP como en el proxy.
 La restricción también afecta a la paginación legítima con desplazamiento.
 Usa `keyset_columns` para bloquear lecturas con límite en una tabla configurada
-cuando la primera columna de ordenación tenga un rango literal en WHERE. La
-regla también puede rechazar lecturas ordinarias por rango. Las demás formas
-de paginación siguen sujetas al presupuesto de filas.
+cuando la primera columna de ordenación tenga un rango literal en WHERE.
+También se incluyen los cursores compuestos si las columnas de la comparación
+coinciden con el inicio del orden y todos los límites son literales. La regla
+también puede rechazar lecturas ordinarias por rango. Las demás formas de
+paginación siguen sujetas al presupuesto de filas.
 
 `keyset_page_limit` permite un número limitado de estas solicitudes por
 origen configurado y sesión confiable durante la ventana del presupuesto.
