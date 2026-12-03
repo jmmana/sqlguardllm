@@ -1,0 +1,33 @@
+{
+  "_comment": "Expected results of examples/catalog/catalog.yaml on examples/catalog/fixtures.sql, for tenant t1. Checked by hand: see the comment in fixtures.sql. A CI run fails when a metric definition changes without this file changing.",
+  "cases": [
+    {
+      "id": "net_sales_by_month",
+      "role": "analyst",
+      "parameters": {"from_date": "2026-01-01", "to_date": "2026-04-01"},
+      "columns": ["month", "net_sales"],
+      "rows": [["2026-01", 290], ["2026-02", 185], ["2026-03", 270]]
+    },
+    {
+      "id": "net_sales_by_month",
+      "role": "manager",
+      "parameters": {"from_date": "2026-02-01", "to_date": "2026-03-01"},
+      "columns": ["month", "net_sales"],
+      "rows": [["2026-02", 185]]
+    },
+    {
+      "id": "top_customers_by_net_sales",
+      "role": "analyst",
+      "parameters": {"from_date": "2026-01-01"},
+      "columns": ["customer", "net_sales"],
+      "rows": [["Ana", 560], ["Luis", 185]]
+    },
+    {
+      "id": "customer_directory",
+      "role": "manager",
+      "parameters": {"pattern": "A%"},
+      "columns": ["name", "email"],
+      "rows": [["Ana", "an***"]]
+    }
+  ]
+}

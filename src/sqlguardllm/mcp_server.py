@@ -43,7 +43,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field, with_config
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Connection, Engine, Inspector
 from sqlalchemy.engine.interfaces import ReflectedColumn, ReflectedForeignKeyConstraint
 from sqlalchemy.exc import (
@@ -60,8 +60,14 @@ from sqlguardllm import __version__
 from sqlguardllm._compiled import Compiled
 from sqlguardllm._cost import ENGINES, CostEstimate, explain_statements, parse_plan
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
-from sqlguardllm.audit import AuditEvent, AuditLog, audit_subject
+from sqlguardllm.audit import AuditEvent, AuditLog, audit_catalog, audit_subject
 from sqlguardllm.auth import AuthError, OIDCVerifier, claims_to_context
+from sqlguardllm.catalog import (
+    Catalog,
+    CatalogError,
+    check_against_policy,
+    to_bound,
+)
 from sqlguardllm.demo import DEMO_NOTICE
 from sqlguardllm.explain import Explanation
 from sqlguardllm.guard import Guard
@@ -119,6 +125,10 @@ _TEXT: dict[str, dict[str, str]] = {
             "del límite de {limit}. Añade un filtro (WHERE) o selecciona menos columnas e "
             "inténtalo de nuevo"
         ),
+    },
+    "unknown_verified": {
+        "en": "There is no verified query with that id for your role",
+        "es": "No hay ninguna consulta verificada con ese id para tu rol",
     },
     "full_scan": {
         "en": (
@@ -218,6 +228,19 @@ class DescribeTableOutput(TypedDict):
     select_star_allowed: bool
 
 
+@with_config(ConfigDict(extra="allow"))
+class VerifiedQueriesOutput(TypedDict):
+    catalog_version: str
+    queries: list[dict[str, Any]]
+
+
+_QueryIdArg = Annotated[
+    str, Field(description="Id of a verified query, as list_verified_queries shows it")
+]
+_ParamsArg = Annotated[
+    dict[str, Any] | None, Field(description="Values for the parameters that query declares")
+]
+
 _READ_ONLY = ToolAnnotations(
     read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
 )
@@ -255,6 +278,12 @@ no dangerous functions. Rows are filtered for the current user automatically and
 to {max_rows} per query. When a query is rejected, the error says why: fix the query and
 try again instead of working around the policy. If a result says truncated, you did not see
 every row: narrow the query or aggregate."""
+
+
+_VERIFIED_INSTRUCTIONS = """
+Verified queries are approved definitions of business metrics. When one fits the question, call
+list_verified_queries and then run_verified_query with its id and typed values instead of writing
+SQL: the definition is reviewed and the SQL is owned by the server."""
 
 
 def _approval_mode(writes: Any) -> str:
@@ -358,13 +387,15 @@ Estimator = Callable[[Connection, str], CostEstimate]
 _COST_BACKENDS = tuple(ENGINES)
 
 
-def _explain_estimate(conn: Connection, sql: str) -> CostEstimate:
+def _explain_estimate(
+    conn: Connection, sql: str, binds: Mapping[str, Any] | None = None
+) -> CostEstimate:
     """Ask the engine for its plan in JSON and read the estimate. Never executes ``sql``."""
     backend = conn.dialect.name
     statements = explain_statements(backend, sql)
     if statements is None:
         raise ValueError(f"cost estimates are not supported for {backend}")
-    return parse_plan(backend, sqlalchemy_runner(conn)(statements))
+    return parse_plan(backend, sqlalchemy_runner(conn, bind=binds)(statements))
 
 
 def _fmt(value: float) -> str:
@@ -424,6 +455,7 @@ class _Tools:
         self.extra_untrusted: frozenset[str] = frozenset()
         self.result_policy: ResultPolicy | None = None
         self.row_budgets: RowBudgets | None = None
+        self.catalog: Catalog | None = None  # verified queries, opt-in (experimental)
         self.max_cost = max_cost
         self.max_plan_rows = max_plan_rows
         self.plan_full_scan = plan_full_scan
@@ -821,7 +853,14 @@ class _Tools:
             self.max_cost is not None or self.max_plan_rows is not None or bool(self.plan_full_scan)
         )
 
-    def _check_cost(self, conn: Connection, sql: str) -> list[str]:
+    def _check_cost(
+        self,
+        conn: Connection,
+        sql: str,
+        binds: Mapping[str, Any] | None = None,
+        *,
+        explained: str | None = None,
+    ) -> list[str]:
         """Judge the plan of a query the guard allowed. Fails closed when a rule is set.
 
         A broken rule, or a plan that can't be read, refuses the query (``on_exceed: deny``) or is
@@ -831,7 +870,10 @@ class _Tools:
             return []
         warn = self.plan_on_exceed == "warn"
         try:
-            estimate = (self.estimator or _explain_estimate)(conn, sql)
+            if self.estimator is not None:
+                estimate = self.estimator(conn, sql)
+            else:
+                estimate = _explain_estimate(conn, explained or sql, binds)
         except Exception as exc:  # EXPLAIN failed or its output can't be read: don't run blind
             if isinstance(exc, DBAPIError) and exc.connection_invalidated:
                 raise
@@ -913,6 +955,21 @@ class _Tools:
 
     def query(self, sql: _SqlArg, ctx: Context = None) -> QueryOutput:  # type: ignore[assignment]
         """Run a read-only query and return its rows."""
+        return self._run_query(sql, ctx)
+
+    def _run_query(
+        self,
+        sql: str,
+        ctx: Context | None = None,
+        *,
+        binds: Mapping[str, Any] | None = None,
+        uses: Mapping[str, int] | None = None,
+    ) -> QueryOutput:
+        """The checks, the read-only run and the delivery of one query.
+
+        ``binds`` are the values of a verified query's ``:name`` placeholders. They are bound by
+        the driver and never written into the SQL; ``sql`` is then the reviewed template.
+        """
         # The taint check comes first, so a query it refuses is recorded once, as a refusal, and
         # never as an allowed query.
         reading: frozenset[str] = frozenset()
@@ -932,6 +989,17 @@ class _Tools:
             probe = self._probe.check(sql, self._context)
             if probe.ok and probe.sql is not None:
                 run_sql = probe.sql  # same query, one more row allowed: tells "cut" from "full"
+        bound_sql = ""
+        if binds is not None:
+            try:
+                bound_sql, kept = to_bound(run_sql, self.compiled.output_dialect_name)
+            except CatalogError as exc:
+                raise ToolError(f"invalid_parameters: {exc}") from None
+            if kept != dict(uses or dict.fromkeys(binds, 1)):
+                raise ToolError(
+                    "the policy rewrote this verified query and lost a parameter (a LIMIT given as "
+                    "a parameter is replaced by the row limit)"
+                )
 
         @functools.cache
         def budget_session() -> str | None:
@@ -994,14 +1062,21 @@ class _Tools:
         plan_warnings: list[str] = []
         started = time.monotonic()
         try:
-            # no_parameters: percent signs in LIKE patterns reach the driver untouched.
-            conn = conn.execution_options(no_parameters=True)
+            if binds is None:
+                # no_parameters: percent signs in LIKE patterns reach the driver untouched.
+                conn = conn.execution_options(no_parameters=True)
             transaction = conn.begin()
             try:
                 restore = _begin_read_only(conn, self.timeout)
                 try:
-                    plan_warnings = self._check_cost(conn, run_sql)
-                    result = conn.exec_driver_sql(run_sql)
+                    plan_warnings = self._check_cost(
+                        conn, run_sql, binds, explained=bound_sql or None
+                    )
+                    result = (
+                        conn.exec_driver_sql(run_sql)
+                        if binds is None
+                        else conn.execute(text(bound_sql), dict(binds))
+                    )
                     columns = list(map(str, result.keys()))  # not iter(result): rows
                     rows = result.fetchmany(self.max_rows + 1)
                     result.close()
@@ -1045,6 +1120,45 @@ class _Tools:
             raise self._row_budget_exceeded()
         return self._query_output(
             sql, explanation, columns, serialized_rows, truncated, plan_warnings=plan_warnings
+        )
+
+    # Verified queries (experimental) ----------------------------------------------------------
+
+    def _verified(self) -> tuple[Catalog, str | None]:
+        if self.catalog is None:
+            raise ToolError("verified queries are not enabled on this server")
+        return self.catalog, getattr(self.guard, "_role", None)
+
+    def list_verified_queries(self) -> VerifiedQueriesOutput:
+        """List the approved queries you may run by id, with the parameters each takes."""
+        catalog, role = self._verified()
+        return cast(
+            VerifiedQueriesOutput,
+            {
+                "catalog_version": catalog.version,
+                "queries": [entry.describe() for entry in catalog.visible_to(role)],
+            },
+        )
+
+    def run_verified_query(
+        self,
+        query_id: _QueryIdArg,
+        parameters: _ParamsArg = None,
+        ctx: Context = None,  # type: ignore[assignment]
+    ) -> QueryOutput:
+        """Run an approved query by id with typed values. The server owns the SQL."""
+        catalog, role = self._verified()
+        entry = catalog.get(query_id)
+        if entry is None or not entry.allows(role):  # one answer for "missing" and "not yours"
+            raise ToolError(self._text("unknown_verified"))
+        try:
+            bound = entry.bind(parameters)
+        except CatalogError as exc:
+            raise ToolError(f"invalid_parameters: {exc}") from None
+        with audit_catalog(entry.id, catalog.version):
+            result = self._run_query(entry.sql, ctx, binds=bound, uses=entry.counts)
+        return cast(
+            QueryOutput, {**result, "query_id": entry.id, "catalog_version": catalog.version}
         )
 
     def _row_budget_exceeded(self) -> ToolError:
@@ -1449,6 +1563,31 @@ def _create_engine(url: str) -> Engine:
         ) from None
 
 
+def _validate_catalog(
+    catalog: Catalog,
+    guard: Guard,
+    context: Mapping[str, Any] | None,
+    *,
+    role: str | None,
+    policy_set: PolicySet | None,
+    authenticated: bool,
+) -> None:
+    """Refuse a catalog the policy would not run, at startup instead of at the first call.
+
+    Every query visible to the server's role must pass the guard and come out with all its
+    placeholders. With authentication the context comes from each caller's token, which is not
+    known here, so the check happens on every call instead; the role names are still checked.
+    """
+    if policy_set is not None:
+        known = set(policy_set.roles)
+        for entry in catalog.queries:
+            unknown = sorted(set(entry.roles) - known)
+            if unknown:
+                raise CatalogError(f"query {entry.id}: unknown role(s): {', '.join(unknown)}")
+    if not authenticated:
+        check_against_policy(catalog, guard, context, role)
+
+
 def create_server(
     policy: Policy,
     database: str | Engine,
@@ -1461,6 +1600,7 @@ def create_server(
     max_plan_rows: float | None = None,
     plan_full_scan: Collection[str] = (),
     plan_on_exceed: str = "deny",
+    catalog: Catalog | str | Path | None = None,
     estimator: Estimator | None = None,
     audit: AuditLog | Callable[[AuditEvent], None] | None = None,
     role: str | None = None,
@@ -1618,8 +1758,20 @@ def create_server(
     tools.row_budgets = row_budgets
     tools.result_policy = result_policy if isinstance(result_policy, ResultPolicy) else None
     binder: _CallerBinder | None = None
+    verified: Catalog | None = None
     try:
         _validate_taint_settings(tools)
+        if catalog is not None:
+            verified = catalog if isinstance(catalog, Catalog) else Catalog.from_file(catalog)
+            _validate_catalog(
+                verified,
+                guard,
+                context,
+                role=role,
+                policy_set=policy_set,
+                authenticated=auth is not None,
+            )
+            tools.catalog = verified
         if auth is not None:
             views: dict[str | None, _Tools] = {}
             names: list[str | None] = list(policy_set.roles) if policy_set is not None else [None]
@@ -1649,6 +1801,7 @@ def create_server(
                     view._sessions = tools._sessions
                     view._taint_lock = tools._taint_lock
                 view.row_budgets = row_budgets
+                view.catalog = verified
                 view.result_policy = role_results.get(role_name or "", tools.result_policy)
                 views[role_name] = view
             base = policy_set.base if policy_set is not None else policy
@@ -1718,6 +1871,7 @@ def create_server(
         version=__version__,
         instructions=_INSTRUCTIONS.format(dialect=policy.dialect, max_rows=tools.max_rows)
         + (_WRITE_INSTRUCTIONS if write_tools is not None else "")
+        + (_VERIFIED_INSTRUCTIONS if verified is not None else "")
         + (f"\n{DEMO_NOTICE}" if demo else ""),
         lifespan=lifespan,
         **(
@@ -1791,6 +1945,30 @@ def create_server(
         ),
         annotations=_READ_ONLY,
     )
+    if verified is not None:
+        server.add_tool(
+            scoped(tools.list_verified_queries),
+            name="list_verified_queries",
+            title="List verified queries",
+            description=(
+                "List the approved business queries you may run by id, with the typed "
+                "parameters each takes. Prefer one of them over writing SQL when it fits the "
+                "question: the definition is reviewed." + note
+            ),
+            annotations=_READ_ONLY,
+        )
+        server.add_tool(
+            scoped(tools.run_verified_query),
+            name="run_verified_query",
+            title="Run a verified query",
+            description=(
+                "Run an approved query by id with typed values for its parameters. The server "
+                "owns the SQL: values are bound, never written into it. The same policy, row "
+                "filters, masks, row limit and timeout apply as for query, and the result says "
+                "what the guard did, as query's does." + note
+            ),
+            annotations=_READ_ONLY,
+        )
     if write_tools is not None:
         server.add_tool(
             write_tools.propose_write,

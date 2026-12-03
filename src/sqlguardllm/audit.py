@@ -50,6 +50,25 @@ _SUBJECT: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 )
 
 
+# Set by a verified-query call around its checks (experimental); never read from user input.
+_CATALOG: contextvars.ContextVar[tuple[str, str] | None] = contextvars.ContextVar(
+    "sqlguardllm_audit_catalog", default=None
+)
+
+
+@contextlib.contextmanager
+def audit_catalog(query_id: str, version: str) -> Iterator[None]:
+    """Mark the events recorded inside the block with a verified query's id and catalog version.
+
+    Only the id and the version: never a parameter value (internal).
+    """
+    token = _CATALOG.set((query_id, version))
+    try:
+        yield
+    finally:
+        _CATALOG.reset(token)
+
+
 @contextlib.contextmanager
 def audit_subject(subject: str | None) -> Iterator[None]:
     """Mark the events recorded inside the block with the verified ``subject`` (internal)."""
@@ -80,6 +99,8 @@ class AuditEvent:
         sql: The SQL as ``include_sql`` allows: ``None``, redacted or raw.
         subject: The verified token subject when the decision was made for an authenticated
             caller (``sqlguardllm mcp --auth oidc``), else ``None``. Experimental.
+        catalog_query: Id of the verified query that was asked for, else ``None``. Experimental.
+        catalog_version: Version of the catalog that query came from, else ``None``. Experimental.
     """
 
     timestamp: str
@@ -95,6 +116,8 @@ class AuditEvent:
     context_keys: tuple[str, ...]
     sql: str | None = None
     subject: str | None = None
+    catalog_query: str | None = None
+    catalog_version: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """The JSON shape of the event. ``sql`` is present only when it is logged."""
@@ -115,6 +138,9 @@ class AuditEvent:
             data["sql"] = self.sql
         if self.subject is not None:
             data["subject"] = self.subject
+        if self.catalog_query is not None:
+            data["catalog_query"] = self.catalog_query
+            data["catalog_version"] = self.catalog_version
         return data
 
 
@@ -321,6 +347,8 @@ class AuditLog:
                 context_keys=context_key_names(context),
                 sql=shown,
                 subject=_SUBJECT.get(),
+                catalog_query=(_CATALOG.get() or (None, None))[0],
+                catalog_version=(_CATALOG.get() or (None, None))[1],
             )
             self._sink(event)
         except Exception as exc:
