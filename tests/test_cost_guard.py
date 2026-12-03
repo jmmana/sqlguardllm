@@ -42,7 +42,7 @@ def test_parse_mysql8_scan_and_join() -> None:
         ("postgresql", '[{"Plan": {"Total Cost": "x"}}]'),
         ("mysql", "{}"),
         ("mysql", '{"query_block": {"cost_info": {"query_cost": "abc"}}}'),
-        ("sqlite", "[]"),
+        ("oracle", "[]"),  # no plan reader for it
     ],
 )
 def test_parse_rejects_garbage(engine: str, text: str) -> None:
@@ -142,14 +142,24 @@ def test_explain_query_reports_estimate(tmp_path: Path) -> None:
     assert out["estimate"] == {"cost": 7.0, "rows": 2.0, "max_cost": 100.0}
 
 
-def test_unsupported_engine_warns_and_ignores(
+def test_a_cost_on_an_engine_whose_plan_has_none_is_refused_at_startup(tmp_path: Path) -> None:
+    """SQLite's plan has no cost: the rule can't be enforced, so it is an error, not a no-op."""
+    (tmp_path / "a").mkdir()
+    (tmp_path / "b").mkdir()
+    with pytest.raises(ValueError, match="carry no cost"):
+        _server(tmp_path / "a", max_cost=1)
+    with pytest.raises(ValueError, match="carry no rows"):
+        _server(tmp_path / "b", max_plan_rows=1)
+
+
+def test_an_engine_without_explain_warns_and_ignores(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
+    engine = create_engine(f"sqlite:///{tmp_path / 'u.db'}")
+    engine.dialect.name = "oracle"  # a backend no plan reader supports
     with caplog.at_level(logging.WARNING):
-        server = _server(tmp_path, max_cost=1)
-    assert "cost guard" in caplog.text and "ignored" in caplog.text
-    is_error, _ = anyio.run(lambda: _call(server, "query", sql="SELECT id FROM items"))
-    assert not is_error
+        create_server(POLICY, engine, max_cost=1)
+    assert "plan checks" in caplog.text and "ignored" in caplog.text
 
 
 @pytest.mark.parametrize("bad", [0, -1, float("nan"), True])
@@ -183,3 +193,91 @@ def test_postgres_real_explain() -> None:
     finally:
         with engine.begin() as conn:
             conn.exec_driver_sql("DROP TABLE IF EXISTS items")
+
+
+# --- full-scan rule and warn mode (#292), on a real SQLite plan ----------------------------
+
+
+def _indexed_server(tmp_path: Path, **options: Any) -> Any:
+    engine = create_engine(f"sqlite:///{tmp_path / 'f.db'}")
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)")
+        conn.exec_driver_sql("INSERT INTO items VALUES (1, 'a'), (2, 'b')")
+    return create_server(POLICY, engine, **options)
+
+
+def test_full_scan_refuses_a_scan_and_never_runs_it(tmp_path: Path) -> None:
+    server = _indexed_server(tmp_path, plan_full_scan={"items"})
+    is_error, text = anyio.run(lambda: _call(server, "query", sql="SELECT name FROM items"))
+    assert is_error and "items in full" in str(text) and "indexed column" in str(text)
+    ok, out = anyio.run(lambda: _call(server, "query", sql="SELECT name FROM items WHERE id = 1"))
+    assert not ok and out["rows"] == [["a"]] and out["warnings"] == []
+
+
+def test_full_scan_in_warn_mode_runs_and_says_so(tmp_path: Path) -> None:
+    server = _indexed_server(tmp_path, plan_full_scan={"items"}, plan_on_exceed="warn")
+    is_error, out = anyio.run(lambda: _call(server, "query", sql="SELECT name FROM items"))
+    assert not is_error and out["rows"] == [["a"], ["b"]]
+    assert out["status"] == "warned" and "items in full" in out["warnings"][0]
+    assert out["warnings"][0].startswith("Warning, the query ran anyway")
+
+
+def test_a_failing_plan_is_a_refusal_in_deny_and_a_warning_in_warn(tmp_path: Path) -> None:
+    def broken(conn: Connection, sql: str) -> CostEstimate:
+        raise ValueError("boom")
+
+    (tmp_path / "d").mkdir()
+    (tmp_path / "w").mkdir()
+    deny = _server(tmp_path / "d", max_cost=100, estimator=broken)
+    is_error, text = anyio.run(lambda: _call(deny, "query", sql="SELECT id FROM items"))
+    assert is_error and "not run" in str(text)
+    warn = _server(tmp_path / "w", max_cost=100, estimator=broken, plan_on_exceed="warn")
+    ran, out = anyio.run(lambda: _call(warn, "query", sql="SELECT id FROM items"))
+    assert not ran and out["rows"] == [[1]] and "could not be estimated" in out["warnings"][0]
+
+
+def test_a_cost_breach_in_warn_mode_runs_with_the_old_wording(tmp_path: Path) -> None:
+    server = _server(tmp_path, max_cost=100, estimator=_fake(5000), plan_on_exceed="warn")
+    is_error, out = anyio.run(lambda: _call(server, "query", sql="SELECT id FROM items"))
+    assert not is_error and "5,000" in out["warnings"][0] and out["status"] == "warned"
+
+
+def test_explain_query_lists_the_tables_it_would_scan_in_full(tmp_path: Path) -> None:
+    server = _indexed_server(tmp_path, plan_full_scan={"items"})
+    ok, out = anyio.run(lambda: _call(server, "explain_query", sql="SELECT name FROM items"))
+    assert not ok
+    assert out["estimate"]["full_scans"] == ["items"]
+    assert out["estimate"]["full_scan_tables"] == ["items"]
+
+
+def test_bad_plan_options_are_refused(tmp_path: Path) -> None:
+    (tmp_path / "x").mkdir()
+    (tmp_path / "y").mkdir()
+    with pytest.raises(ValueError, match="plan_on_exceed"):
+        _indexed_server(tmp_path / "x", plan_full_scan={"items"}, plan_on_exceed="ignore")
+    with pytest.raises(ValueError, match="list of table names"):
+        _indexed_server(tmp_path / "y", plan_full_scan="items")
+
+
+def test_the_cli_takes_the_new_flags_and_refuses_an_impossible_rule(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import io  # noqa: PLC0415
+
+    from sqlguardllm.cli import _parser, main  # noqa: PLC0415
+
+    args = _parser().parse_args(
+        ["mcp", "--policy", "p.yaml", "--plan-full-scan", "a", "--plan-full-scan", "b"]
+    )
+    assert args.plan_full_scan == ["a", "b"] and args.plan_on_exceed == "deny"
+    assert _parser().parse_args(["mcp", "--plan-on-exceed", "warn"]).plan_on_exceed == "warn"
+
+    policy = tmp_path / "policy.json"
+    policy.write_text('{"dialect": "sqlite", "tables": ["items"]}')
+    engine = create_engine(f"sqlite:///{tmp_path / 'c.db'}")
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE items (id INTEGER)")
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'c.db'}")
+    out, err = io.StringIO(), io.StringIO()
+    code = main(["mcp", "--policy", str(policy), "--max-cost", "1"], stdout=out, stderr=err)
+    assert code == 2 and "carry no cost" in err.getvalue() and "Traceback" not in err.getvalue()

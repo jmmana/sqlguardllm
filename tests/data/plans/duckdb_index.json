@@ -1,0 +1,30 @@
+[
+    {
+        "name": "PROJECTION",
+        "children": [
+            {
+                "name": "SEQ_SCAN",
+                "children": [],
+                "extra_info": {
+                    "Table": "memory.main.plan_t",
+                    "Type": "Sequential Scan",
+                    "Projections": [
+                        "grp",
+                        "id",
+                        "name"
+                    ],
+                    "Filters": "(grp = 5)",
+                    "Estimated Cardinality": "445"
+                }
+            }
+        ],
+        "extra_info": {
+            "Projections": [
+                "id",
+                "name",
+                "grp"
+            ],
+            "Estimated Cardinality": "445"
+        }
+    }
+]

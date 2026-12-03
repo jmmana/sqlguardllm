@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-16"?>
+<!-- Hand-written from the ShowPlan XML schema of SQL Server (see mssql_scan.xml). -->
+<ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.6" Build="16.0.1000.6">
+  <BatchSequence><Batch><Statements>
+    <StmtSimple StatementText="SELECT * FROM [dbo].[plan_t] WHERE [id]=@1" StatementId="1" StatementType="SELECT" StatementSubTreeCost="0.0032831" StatementEstRows="1">
+      <QueryPlan CachedPlanSize="16">
+        <RelOp NodeId="0" PhysicalOp="Clustered Index Seek" LogicalOp="Clustered Index Seek" EstimateRows="1" EstimatedTotalSubtreeCost="0.0032831">
+          <IndexScan Ordered="1"><Object Database="[db]" Schema="[dbo]" Table="[plan_t]" Index="[PK_plan_t]" IndexKind="Clustered" Storage="RowStore"/></IndexScan>
+        </RelOp>
+      </QueryPlan>
+    </StmtSimple>
+  </Statements></Batch></BatchSequence>
+</ShowPlanXML>
