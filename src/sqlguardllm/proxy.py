@@ -526,7 +526,7 @@ class Proxy:
         ):
             return reply(_tool_error("paging_detected: offset pagination is restricted"))
         if budgets is not None and not budgets.permits_keyset(
-            sql, self.guard.policy.dialect, result.tables
+            sql, self.guard.policy.dialect, result.tables, lambda: "stdio"
         ):
             return reply(_tool_error("paging_detected: keyset pagination is restricted"))
         # The upstream only ever sees the rewritten SQL, never the model's original.

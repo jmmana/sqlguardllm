@@ -803,6 +803,11 @@ class _Tools:
         if not decision.ok or decision.sql is None:
             raise ToolError(_violation_text(decision.violations))
         safe_sql = decision.sql
+
+        @functools.cache
+        def budget_session() -> str | None:
+            return self._session_id() if self._explicit_resolver else self._session_object(ctx)
+
         if self.row_budgets is not None and not self.row_budgets.permits_aggregate_shape(
             sql, self.dialect, decision.tables
         ):
@@ -822,7 +827,7 @@ class _Tools:
             )
             raise ToolError(f"paging_detected: {message}")
         if self.row_budgets is not None and not self.row_budgets.permits_keyset(
-            sql, self.dialect, decision.tables
+            sql, self.dialect, decision.tables, budget_session
         ):
             message = (
                 "La paginación por clave está restringida para esta consulta."
@@ -891,15 +896,15 @@ class _Tools:
         else:
             protected_rows = [list(row) for row in rows]
         serialized_rows = [[_jsonable(value) for value in row] for row in protected_rows]
-        if self.row_budgets is not None:
-            key = self._session_id() if self._explicit_resolver else self._session_object(ctx)
-            if not self.row_budgets.consume(key, decision.tables, len(serialized_rows)):
-                message = (
-                    "Se agotó el presupuesto de filas de la sesión o no se pudo verificar."
-                    if self.language == "es"
-                    else "The session row budget was exceeded or could not be verified."
-                )
-                raise ToolError(f"row_budget_exceeded: {message}")
+        if self.row_budgets is not None and not self.row_budgets.consume(
+            budget_session(), decision.tables, len(serialized_rows)
+        ):
+            message = (
+                "Se agotó el presupuesto de filas de la sesión o no se pudo verificar."
+                if self.language == "es"
+                else "The session row budget was exceeded or could not be verified."
+            )
+            raise ToolError(f"row_budget_exceeded: {message}")
         return {
             "columns": columns,
             "rows": serialized_rows,

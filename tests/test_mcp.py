@@ -796,8 +796,8 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
     policy_file.write_text('{"dialect": "sqlite", "tables": ["customers"]}')
     config = tmp_path / "row-budgets.json"
     config.write_text(
-        '{"row_budget": {"customers": 2}, "window_seconds": 60, '
-        '"reject_offset": true, "keyset_columns": {"customers": "id"}}'
+        '{"row_budget": {"customers": 3}, "window_seconds": 60, '
+        '"reject_offset": true, "keyset_columns": {"customers": "id"}, "keyset_page_limit": 1}'
     )
     params = StdioServerParameters(
         command=sys.executable,
@@ -820,13 +820,16 @@ def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
                 page = await client.call_tool(
                     "query", {"sql": "SELECT id FROM customers ORDER BY id LIMIT 1 OFFSET 1"}
                 )
-                cursor = await client.call_tool(
-                    "query", {"sql": "SELECT id FROM customers WHERE id > 1 ORDER BY id LIMIT 1"}
-                )
+                bounds = {"sql": "SELECT id FROM customers WHERE id > 1 ORDER BY id LIMIT 1"}
+                cursor = await client.call_tool("query", bounds)
+                refused_cursor = await client.call_tool("query", bounds)
                 allowed = await client.call_tool("query", query)
                 rejected = await client.call_tool("query", query)
         assert page.is_error and "paging_detected" in text(page)
-        assert cursor.is_error and "paging_detected: Keyset pagination" in text(cursor)
+        assert cursor.structured_content is not None
+        assert cursor.structured_content["rows"] == [[2]]
+        assert refused_cursor.is_error
+        assert "paging_detected: Keyset pagination" in text(refused_cursor)
         assert allowed.structured_content is not None
         assert allowed.structured_content["rows"] == [[1], [2]]
         assert rejected.is_error and "row_budget_exceeded" in text(rejected)

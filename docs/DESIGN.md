@@ -347,6 +347,13 @@ This also refuses ordinary limited range reads of the same shape. The rule
 does not track sequence history or match joins, CTEs, compound queries or
 expression-based cursor bounds. Aggregate results are not compared.
 
+Set `"keyset_page_limit": 2` to admit up to two matching requests per
+configured source and trusted session in a window of `window_seconds`.
+The default is zero, which refuses every matching request. The allowance is
+charged before execution, including retries, and is independent of the
+number of rows returned. An unknown session cannot use the allowance.
+The rule counts matching requests without retaining cursor values.
+
 Set `"fixed_aggregate_sources": ["salaries"]` on an already budgeted table
 to restrict it to whole-cohort aggregates. Use this with the table's
 `aggregate_only` policy, which still sets the minimum group size, and with
