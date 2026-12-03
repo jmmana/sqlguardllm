@@ -61,6 +61,24 @@ public class ClientTests
         Assert.True(r.Ok); Assert.Equal(["a"], r.Tables); Assert.Equal(1, r.Raw.GetProperty("extra").GetProperty("x").GetInt32());
         Assert.Equal("/v1/explain", h.Last!.RequestUri!.AbsolutePath);
     }
+    [Fact] public async Task Explain_exposes_advice_and_data_classes_when_present()
+    {
+        const string body = """{"ok":true,"sql":"S","tables":["t"],"violations":[],"advice":{"score":50,"warn":true,"findings":[{"code":"select-star","detail":"*","penalty":15}],"columns":{"projected":["id"]},"tables":{"t":{"projected":["id"],"filtered":["total"]}}},"data_classes":{"email":["t.email"]}}""";
+        var (c, _) = Make((_, _) => Task.FromResult(J(HttpStatusCode.OK, body)));
+        var r = await c.ExplainAsync("S");
+        Assert.NotNull(r.Advice);
+        Assert.Equal(50, r.Advice!.Score); Assert.True(r.Advice.Warn);
+        Assert.Equal(new AdviceFinding("select-star", "*", 15), r.Advice.Findings[0]);
+        Assert.Equal(["id"], r.Advice.Columns["projected"]);
+        Assert.Equal(["total"], r.Advice.Tables["t"]["filtered"]);
+        Assert.Equal(["t.email"], r.DataClasses["email"]);
+    }
+    [Fact] public async Task Explain_without_the_policy_sections_has_no_advice_and_no_classes()
+    {
+        var (c, _) = Make((_, _) => Task.FromResult(J(HttpStatusCode.OK, """{"ok":true,"sql":"S","tables":[],"violations":[]}""")));
+        var r = await c.ExplainAsync("S");
+        Assert.Null(r.Advice); Assert.Empty(r.DataClasses);
+    }
     [Fact] public async Task Health()
     {
         var (c, h) = Make((_, _) => Task.FromResult(J(HttpStatusCode.OK, """{"status":"ok","version":"0.5.0"}""")));

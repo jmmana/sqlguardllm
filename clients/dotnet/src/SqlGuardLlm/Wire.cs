@@ -78,6 +78,49 @@ internal static class Wire
         catch (JsonException e) { throw new SqlGuardException("bad_response", "Unexpected explain response.", null, e); }
     }
 
+    private static IReadOnlyList<string> Strings(JsonElement array)
+    {
+        var list = new List<string>();
+        if (array.ValueKind == JsonValueKind.Array)
+            foreach (var item in array.EnumerateArray())
+                if (item.ValueKind == JsonValueKind.String) list.Add(item.GetString()!);
+        return list;
+    }
+
+    private static IReadOnlyDictionary<string, IReadOnlyList<string>> StringMap(JsonElement obj)
+    {
+        var map = new Dictionary<string, IReadOnlyList<string>>();
+        if (obj.ValueKind == JsonValueKind.Object)
+            foreach (var p in obj.EnumerateObject()) map[p.Name] = Strings(p.Value);
+        return map;
+    }
+
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> ParseDataClasses(JsonElement raw)
+        => raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("data_classes", out var d)
+            ? StringMap(d) : new Dictionary<string, IReadOnlyList<string>>();
+
+    public static QueryAdvice? ParseAdvice(JsonElement raw)
+    {
+        if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty("advice", out var a) || a.ValueKind != JsonValueKind.Object)
+            return null;
+        var findings = new List<AdviceFinding>();
+        if (a.TryGetProperty("findings", out var fs) && fs.ValueKind == JsonValueKind.Array)
+            foreach (var f in fs.EnumerateArray())
+                findings.Add(new AdviceFinding(
+                    f.TryGetProperty("code", out var c) ? c.GetString() ?? "" : "",
+                    f.TryGetProperty("detail", out var d) ? d.GetString() ?? "" : "",
+                    f.TryGetProperty("penalty", out var p) && p.TryGetInt32(out var n) ? n : 0));
+        var tables = new Dictionary<string, IReadOnlyDictionary<string, IReadOnlyList<string>>>();
+        if (a.TryGetProperty("tables", out var ts) && ts.ValueKind == JsonValueKind.Object)
+            foreach (var t in ts.EnumerateObject()) tables[t.Name] = StringMap(t.Value);
+        return new QueryAdvice(
+            a.TryGetProperty("score", out var s) && s.TryGetInt32(out var score) ? score : 0,
+            a.TryGetProperty("warn", out var w) && w.ValueKind == JsonValueKind.True,
+            findings,
+            a.TryGetProperty("columns", out var cols) ? StringMap(cols) : new Dictionary<string, IReadOnlyList<string>>(),
+            tables);
+    }
+
     /// <summary>Writes a context value without reflection. Unsupported types fail loudly instead of being dropped.</summary>
     public static void WriteValue(Utf8JsonWriter w, object? value, int depth)
     {

@@ -11,7 +11,7 @@ query and never asks a database. Advice does not change the decision unless the 
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Any
@@ -121,6 +121,10 @@ class Advice:
         columns: Clause → column names as written in the query (``"o.total"`` or ``"total"``):
             ``projected``, ``filtered`` (``WHERE``/``HAVING``), ``joined``, ``grouped``,
             ``ordered`` and ``in_functions`` (wrapped in a function or cast).
+        tables: Table → clause → column names, with aliases and subqueries resolved to the
+            physical table (``{"orders": {"projected": ("id",), "filtered": ("total",)}}``),
+            using the same resolution as ``Guard.explain()``. A column that can't be tied to one
+            table is left out; a column of a derived table or CTE is counted where it is read.
         warn: True when ``score`` is below the policy's ``warn_below``.
     """
 
@@ -128,6 +132,7 @@ class Advice:
     findings: tuple[Finding, ...] = ()
     columns: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     warn: bool = False
+    tables: Mapping[str, Mapping[str, tuple[str, ...]]] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -137,6 +142,10 @@ class Advice:
                 {"code": f.code, "detail": f.detail, "penalty": f.penalty} for f in self.findings
             ],
             "columns": {clause: list(names) for clause, names in self.columns.items()},
+            "tables": {
+                table: {clause: list(names) for clause, names in clauses.items()}
+                for table, clauses in self.tables.items()
+            },
         }
 
 
@@ -272,7 +281,95 @@ def _column_use(root: exp.Expr) -> dict[str, tuple[str, ...]]:
     return {clause: tuple(sorted(names)) for clause, names in use.items() if names}
 
 
-def analyze(root: exp.Expression, scopes: list[Scope], compiled: Compiled) -> Advice | None:
+_CLAUSE_OF = {
+    "expressions": "projected",
+    "where": "filtered",
+    "having": "filtered",
+    "qualify": "filtered",
+    "joins": "joined",
+    "group": "grouped",
+    "order": "ordered",
+}
+
+
+def _tables_use(
+    scopes: list[Scope], refs: Sequence[Any], compiled: Compiled
+) -> dict[str, dict[str, tuple[str, ...]]]:
+    """Per physical table, which columns are used in which clause (the resolution of explain)."""
+    from sqlguardllm._names import norm  # noqa: PLC0415 - explain imports this module
+    from sqlguardllm.explain import (  # noqa: PLC0415
+        _clause,
+        _nearest_sources,
+        _schema_owner,
+    )
+    from sqlguardllm.rules.columns import _visible_sources, scope_columns  # noqa: PLC0415
+
+    dialect = compiled.dialect
+    physical = {id(ref.table): str(ref.name) for ref in refs}
+    use: dict[str, dict[str, set[str]]] = {}
+
+    def put(source: object, clause: str, name: str, wrapped: bool = False) -> None:
+        table = physical.get(id(source)) if isinstance(source, exp.Table) else None
+        if table is None:
+            return
+        slots = use.setdefault(table, {})
+        slots.setdefault(clause, set()).add(name)
+        if wrapped:
+            slots.setdefault("in_functions", set()).add(name)
+
+    for scope in scopes:
+        select = scope.expression
+        if not isinstance(select, exp.Select):
+            continue
+        visible = {norm(a, dialect): s for a, s in _visible_sources(scope).items()}
+        for projection in select.expressions:
+            if isinstance(projection, exp.Star):
+                for _, source in scope.selected_sources.values():
+                    put(source, "projected", "*")
+            elif (
+                isinstance(projection, exp.Column)
+                and isinstance(projection.this, exp.Star)
+                and projection.table
+            ):
+                put(visible.get(norm(projection.args["table"], dialect)), "projected", "*")
+        aliases = {norm(i.alias, dialect) for i in select.expressions if isinstance(i, exp.Alias)}
+        for column in scope_columns(scope):
+            if not isinstance(column.this, exp.Identifier):
+                continue
+            if column.find_ancestor(exp.Select) is not select:
+                continue
+            name = norm(column.this, dialect)
+            clause = _CLAUSE_OF.get(_clause(column, select) or "")
+            if clause is None:
+                continue
+            wrapped = any(_is_function(a) for a in _ancestors_until(column, select))
+            if column.table:
+                put(visible.get(norm(column.args["table"], dialect)), clause, name, wrapped)
+                continue
+            if name in aliases and clause != "projected":
+                continue  # an output alias in GROUP BY, HAVING or ORDER BY
+            sources = _nearest_sources(scope)
+            owner = sources[0] if len(sources) == 1 else _schema_owner(name, sources, compiled)
+            if owner is not None:
+                put(owner, clause, name, wrapped)
+    return {
+        table: {clause: tuple(sorted(names)) for clause, names in sorted(clauses.items())}
+        for table, clauses in sorted(use.items())
+    }
+
+
+def _ancestors_until(node: exp.Expr, stop: exp.Expr) -> list[exp.Expr]:
+    found: list[exp.Expr] = []
+    current = node.parent
+    while current is not None and current is not stop:
+        found.append(current)
+        current = current.parent
+    return found
+
+
+def analyze(
+    root: exp.Expression, scopes: list[Scope], compiled: Compiled, refs: Sequence[Any] = ()
+) -> Advice | None:
     """Findings and the score for a parsed query, or ``None`` when advice is off or there is
     nothing to analyze (a procedure call, a statement that did not parse)."""
     config = compiled.advice
@@ -311,5 +408,6 @@ def analyze(root: exp.Expression, scopes: list[Scope], compiled: Compiled) -> Ad
         score=score,
         findings=tuple(findings),
         columns=MappingProxyType(_column_use(root)),
+        tables=MappingProxyType(_tables_use(scopes, refs, compiled)),
         warn=config.warn_below is not None and score < config.warn_below,
     )

@@ -20,7 +20,7 @@ const safeSql = await guard.enforce(modelSql, { tenant_id: session.tenantId });
 // or: const r = await guard.check(modelSql, ctx);  // r.ok, r.sql, r.tables, r.appliedFilters, r.violations
 ```
 
-`enforce` returns the rewritten safe SQL or throws `GuardViolation` (with `.violations`). `explain(sql, ctx)` and `health()` are also available. Options: `baseUrl`, `token?`, `timeoutMs?` (default 5000), `fetch?`.
+`enforce` returns the rewritten safe SQL or throws `GuardViolation` (with `.violations`). `explain(sql, ctx)` and `health()` are also available; an explanation carries typed, experimental `advice` and `data_classes` when the policy has those sections. Options: `baseUrl`, `token?`, `timeoutMs?` (default 5000), `fetch?`.
 
 ### pg
 
