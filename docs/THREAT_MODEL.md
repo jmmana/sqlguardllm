@@ -113,6 +113,10 @@ table when their leading sort column has a literal range in WHERE. This can
 also refuse ordinary range reads. Other pagination shapes remain subject to
 row budgets. See [MCP row budgets](DESIGN.md#mcp-row-budgets).
 
+An optional `keyset_page_limit` admits a bounded number of these requests
+per configured source and trusted session during a budget window. It counts
+retries and does not store the individual cursor values.
+
 Activa `reject_offset` para bloquear desplazamientos positivos o calculados
 en orígenes con presupuesto de filas, tanto en MCP como en el proxy.
 La restricción también afecta a la paginación legítima con desplazamiento.
@@ -120,6 +124,10 @@ Usa `keyset_columns` para bloquear lecturas con límite en una tabla configurada
 cuando la primera columna de ordenación tenga un rango literal en WHERE. La
 regla también puede rechazar lecturas ordinarias por rango. Las demás formas
 de paginación siguen sujetas al presupuesto de filas.
+
+`keyset_page_limit` permite un número limitado de estas solicitudes por
+origen configurado y sesión confiable durante la ventana del presupuesto.
+Cuenta los reintentos y evita guardar valores individuales de cursor.
 
 ### Fixed aggregate cohorts / Conjuntos fijos para agregados
 

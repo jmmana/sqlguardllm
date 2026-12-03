@@ -560,11 +560,12 @@ def _read_row_budgets(path: Path) -> RowBudgets:
         if not isinstance(data, dict) or not required <= data.keys() <= required | {
             "reject_offset",
             "keyset_columns",
+            "keyset_page_limit",
             "fixed_aggregate_sources",
         }:
             raise ValueError(
                 "expected row_budget and window_seconds, with optional reject_offset and "
-                "keyset_columns and fixed_aggregate_sources"
+                "keyset_columns, keyset_page_limit and fixed_aggregate_sources"
             )
         limits = data["row_budget"]
         if not isinstance(limits, dict) or not limits:
@@ -582,6 +583,7 @@ def _read_row_budgets(path: Path) -> RowBudgets:
             data["window_seconds"],
             reject_offset=data.get("reject_offset", False),
             keyset_columns=keyset_columns,
+            keyset_page_limit=data.get("keyset_page_limit", 0),
             fixed_aggregate_sources=fixed_aggregate_sources,
         )
     except (OSError, ValueError) as exc:
