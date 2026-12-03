@@ -1,5 +1,7 @@
 # Threat model
 
+*Español: [es/THREAT_MODEL.md](es/THREAT_MODEL.md)*
+
 ## What we protect
 
 The confidentiality and integrity of a database that an application exposes to SQL written by an untrusted source: an LLM, an agent, a plugin or an end user.
@@ -28,7 +30,7 @@ And if anything can't be understood, `check()` rejects it.
 | **Missing database permissions** | sqlguardllm is a layer above the database, not a replacement | Always connect with a read-only user limited to the needed tables |
 | **Expensive queries** | Cost depends on data and plans, not on syntax | Statement timeouts, a read replica, resource limits per user |
 | **Parser differentials** | sqlglot may understand a statement differently from the real engine | sqlguardllm regenerates the SQL from the validated tree, rejects unsupported syntax, and the corpus is run against real engines (v0.2). Report any differential as a vulnerability |
-| **Sensitive data the policy does not name** | Hidden, masked and [classified](CLASSES.md) columns are named columns: a sensitive column with an innocent name, or a sensitive value inside a JSON or free-text column, is not protected, and a class does not stop inference with `COUNT` or `SUM` over the column (next row, [#220](https://github.com/jmmana/sqlguardllm/issues/220)) | Run `sqlguardllm classify --sample` and review the proposal, then keep the policy under review; hide or mask whole columns that can hold personal data; Spanish: [es/CLASSES.md](es/CLASSES.md#lo-que-no-cubre) |
+| **Sensitive data the policy does not name** | Hidden, masked and [classified](CLASSES.md) columns are named columns: a sensitive column with an innocent name, or a sensitive value inside a JSON or free-text column, is not protected, and a class does not stop inference with `COUNT` or `SUM` over the column (next row, [#220](https://github.com/jmmana/sqlguardllm/issues/220)) | Run `sqlguardllm classify --sample` and review the proposal, then keep the policy under review; hide or mask whole columns that can hold personal data; Spanish: [es/THREAT_MODEL.md](es/THREAT_MODEL.md) and [es/CLASSES.md](es/CLASSES.md#lo-que-no-cubre) |
 | **Inference through allowed data** | Aggregates and filters over allowed columns can reveal facts about hidden ones if they are correlated | Hide correlated columns too, or expose a view without them |
 | **Side effects of allowed functions** | Any function may have side effects, especially user-defined ones | Use `function_policy="allowlist"` when your database has UDFs |
 | **Timing side channels** | Out of scope for a syntax-level guard | Timeouts, rate limits |

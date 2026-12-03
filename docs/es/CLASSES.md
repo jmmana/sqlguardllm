@@ -77,4 +77,4 @@ Un rol puede cambiar lo que hace una clase, en un [conjunto de políticas](../DE
 
 - **Nombres y, como mucho, una muestra.** Sin `--sample`, una columna sensible con nombre inocente (`contact`, `notes`) no se encuentra. Con él, solo se encuentra lo que reconocen las comprobaciones de valores, a partir de una muestra: una columna cuyos primeros 1000 valores están limpios puede tener uno sensible más adelante. Una columna inofensiva aún puede marcarse (`network_docs.rfc_number` arriba). Revisa la propuesta.
 - **Columnas completas.** Una clase cubre una columna, no los valores dentro de ella: no se ven los valores sensibles en una columna JSON o de texto libre, y las comprobaciones de valores tampoco miran dentro.
-- **Inferencia con agregados.** Una clase oculta o enmascara una columna; no impide que alguien deduzca un valor con `COUNT` o `SUM` sobre ella. Véase el [modelo de amenazas](../THREAT_MODEL.md).
+- **Inferencia con agregados.** Una clase oculta o enmascara una columna; no impide que alguien deduzca un valor con `COUNT` o `SUM` sobre ella. Véase el [modelo de amenazas](THREAT_MODEL.md).
