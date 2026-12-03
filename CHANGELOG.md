@@ -16,6 +16,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 - Optional per-session allowance for requests matching the configured keyset restriction (#220).
 - Optional fixed-cohort restriction for aggregates on budgeted MCP and proxy sources (#220).
 - Optional English and Spanish remediation hints for selected guard violations, including context validation, controlled write restrictions and invalid procedure parameters. Hints on `CheckResult` are also available in MCP, HTTP, stdio, and the Node.js and .NET clients (#217).
+- MCP `query` includes available localized hints in its read-policy refusal messages. `explain_query` continues to expose each hint as structured `fix` data (#217).
 - **Shadow mode** (#222, [shadow](docs/SHADOW.md), experimental), off by default: `sqlguardllm.shadow.ShadowGuard(active, candidate=...)` returns the active guard's decision untouched and records what a candidate policy would have decided (`would_allow`, `would_rewrite`, `would_deny`, `error`, with violation codes). The report keeps only counters, codes and SQL shape fingerprints: no SQL, literals, context or names. Also `sqlguardllm shadow --policy A --candidate B queries.sql` and `examples/shadow_demo.py`. No stable API changed and nothing was added to `sqlguardllm.__all__`.
 
 ## [1.0.0] - 2026-12-01

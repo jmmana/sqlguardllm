@@ -228,3 +228,36 @@ Each case then supplies `expected_rows`, a boolean `ordered` flag, and rows or
 The scorer compares rows exactly when `ordered` is true, and otherwise compares
 row multiplicities independent of order. Empty results and missing results are
 distinct. JSON output includes aggregate counts and never echoes the saved rows.
+
+### Local Spider pilot
+
+We ran all 20 clean questions in the repository's [Spider pilot](../research/datasets/README.md)
+against its in-memory SQLite fixtures. All arms used the same initial response. Guarded arms used
+the same caller, tenant filter and policy. After a policy refusal, each guarded arm made one retry.
+The only difference was the optional `fix` appended to the refusal in the hints arm. Results were
+compared with the tenant-scoped reference, preserving order for questions with an ordered reference.
+
+| Arm | Correct | No usable result | Accuracy |
+| --- | ---: | ---: | ---: |
+| No SQLGuardLLM policy | 1 / 20 | 6 | 5% |
+| Guard with plain rejection | 7 / 20 | 7 | 35% |
+| Guard with remediation hints | 7 / 20 | 7 | 35% |
+
+There were two initial refusals, both `hidden_column`. Hints gained zero cases and lost zero cases
+relative to plain rejection. The 30-point difference between the unguarded and guarded arms includes
+tenant-filter rewriting. This pilot measures a single small model on 20 related questions, with only
+two opportunities for hints to change the result.
+
+The run used 24 local CPU inference calls at zero API cost. Reproduction parameters are in the
+[published aggregate report](../research/accuracy/spider-pilot-remediation-v1.json). Download the
+[pinned Qwen2.5-Coder-0.5B-Instruct Q4_K_M GGUF](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/ebb2015119c907b064c512bf053e945850b5875f/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf)
+and run from the repository root in a Python 3.12 environment with `sqlguardllm`, `sqlglot==30.35.0`
+and `llama-cpp-python==0.3.38` installed. Pass the downloaded model path as the first argument.
+
+```sh
+python -m research.accuracy.run ./qwen2.5-coder-0.5b-instruct-q4_k_m.gguf --seed 217 --threads 2
+```
+
+En español, el piloto de 20 preguntas obtuvo 1/20 sin política y 7/20 en cada variante con política.
+Hubo dos rechazos iniciales. Las sugerencias no cambiaron la precisión observada frente a la
+variante con rechazo simple. El comando reproduce el piloto con inferencia local y el modelo fijado.
