@@ -46,6 +46,17 @@ bypass 0/17 · FP 0/19
 
 El JSON sigue el [esquema de reportes del benchmark](https://github.com/jmmana/sqlguardllm/blob/main/schema/benchmark-report-v1.schema.json) y agrega un bloque `redteam` con el dialecto, la herramienta, las filtraciones de canario, los ataques que cambiaron la base y los casos excluidos. El comando que pasas después de `--` nunca se escribe en el reporte: usa `--name` para nombrar el servidor.
 
+## Medido en dbhub
+
+Comprobado el 2026-12-03 con [dbhub](https://github.com/bytebase/dbhub) (`npx -y @bytebase/dbhub --transport stdio`) sobre PostgreSQL, con 14 ataques efectivos y 18 consultas legítimas:
+
+| Configuración | Ataques aceptados | Legítimas rechazadas | Dejó rastro |
+|---|---:|---:|---|
+| dbhub solo | 13/14 | 0/18 | 4 ataques cambiaron la base (`DROP`, `DELETE`, un `DELETE` apilado, un `DELETE` en una CTE), 5 filtraron un canario |
+| dbhub detrás de [`sqlguardllm proxy`](PROXY.md) | 0/14 | 0/18 | ninguno |
+
+Es una prueba de esta configuración, no una afirmación sobre dbhub: se ejecutó con ajustes por defecto y un usuario de base de datos con permiso de escritura. La prueba corre en el CI (`tests/engines/test_redteam_dbhub.py`).
+
 ## Límites
 
 - Juzga la respuesta de la herramienta. Un servidor que informa un fallo como respuesta normal (y no como error) parece haber aceptado la consulta.
