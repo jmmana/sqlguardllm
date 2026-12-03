@@ -63,7 +63,7 @@ The same file as [`sqlguardllm test`](DESIGN.md) (`cases:` with `name`, `sql`, `
 
 Use it on **authored fixtures** that are safe to show in a pull request. The output holds the SQL of your cases and the context you gave them (`IN (1, 2)`). `--redact` replaces every literal with `?`, including the numbers in a `LIMIT`, which stay in their own `limit` field. For private traffic use [shadow mode](SHADOW.md), which keeps no SQL.
 
-A ready workflow is in [`examples/policy-diff/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/policy-diff), with a pair of fixture policies that trip the gates (a test runs them).
+A ready workflow is in [`examples/policy-diff/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/policy-diff), with a pair of fixture policies that trip the gates. This repository runs them in CI (the `Policy diff example` workflow writes the Markdown report to the job summary, and a test checks the gates).
 
 ## Limits
 

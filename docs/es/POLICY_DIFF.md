@@ -63,7 +63,7 @@ El mismo archivo que [`sqlguardllm test`](../DESIGN.md) (`cases:` con `name`, `s
 
 Úsalo con **casos escritos por ti** que sea seguro mostrar en un pull request. La salida contiene el SQL de tus casos y el contexto que les diste (`IN (1, 2)`). `--redact` reemplaza cada literal por `?`, incluidos los números de un `LIMIT`, que quedan en su propio campo `limit`. Para tráfico privado usa el [modo sombra](SHADOW.md), que no guarda SQL.
 
-Hay un workflow listo en [`examples/policy-diff/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/policy-diff), con un par de políticas de prueba que activan las compuertas (un test las ejecuta).
+Hay un workflow listo en [`examples/policy-diff/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/policy-diff), con un par de políticas de prueba que activan las compuertas. Este repositorio las ejecuta en el CI (el workflow `Policy diff example` escribe el reporte en Markdown en el resumen del job, y un test comprueba las compuertas).
 
 ## Límites
 
