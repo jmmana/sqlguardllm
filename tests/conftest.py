@@ -6,6 +6,14 @@ import pytest
 
 from sqlguardllm import Guard, Policy
 
+# Standard validation uses guard regressions and saved-report tests.
+collect_ignore = [
+    "test_redteam.py",
+    "test_redteam_cli.py",
+    "engines/test_redteam_dbhub.py",
+    "engines/test_redteam_engines.py",
+]
+
 TABLES = {"invoices", "invoice_lines", "branches", "customers", "products"}
 HIDDEN = {"customers.email", "customers.tax_id"}
 FILTERS = {"invoices": "branch_id IN ({user.branches})"}
