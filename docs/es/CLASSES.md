@@ -59,7 +59,7 @@ column_classes:
   network_docs.rfc_number: national_id  # name only (values did not confirm it)
 ```
 
-La última línea es lo importante: el nombre dice RFC, pero los valores son enteros comunes, así que probablemente es el falso positivo para el que existe [`not_sensitive`](#cómo-se-aplica).
+La última línea es lo importante: el nombre dice RFC, pero los valores son enteros comunes, así que probablemente es el falso positivo para el que existe [`not_sensitive`](#como-se-aplica).
 
 Lee datos reales, así que está hecho con cautela:
 
