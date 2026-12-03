@@ -39,7 +39,9 @@ nav:
   - Policy reference: policy-reference.md
   - Stored procedures: PROCEDURES.md
   - API reference: api.md
-  - Threat model: THREAT_MODEL.md
+  - Threat model:
+      - English: THREAT_MODEL.md
+      - Español: es/THREAT_MODEL.md
   - Agent safety validation: AGENT_SAFETY_VALIDATION.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
