@@ -21,6 +21,7 @@ class RowBudgets:
         *,
         reject_offset: bool = False,
         keyset_columns: Mapping[str, str] | None = None,
+        fixed_aggregate_sources: Iterable[str] = (),
     ) -> None:
         if type(reject_offset) is not bool:
             raise ValueError("reject_offset must be true or false")
@@ -43,6 +44,9 @@ class RowBudgets:
             if name in self._keyset_columns:
                 raise ValueError("duplicate keyset_columns table names")
             self._keyset_columns[name] = column.casefold()
+        self._fixed_aggregate_sources = {source.casefold() for source in fixed_aggregate_sources}
+        if not self._fixed_aggregate_sources <= self._limits.keys():
+            raise ValueError("fixed_aggregate_sources must name budgeted tables")
         self._window = window_seconds
         self._usage: dict[tuple[str, str], tuple[float, int]] = {}
         self._lock = threading.Lock()
@@ -113,6 +117,48 @@ class RowBudgets:
                 ):
                     return False
         return True
+
+    def permits_aggregate_shape(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
+        """Require direct whole-cohort aggregates on explicitly configured sources."""
+        if not self._fixed_aggregate_sources:
+            return True
+        if not self._covered_tables(tables).intersection(self._fixed_aggregate_sources):
+            return True
+        try:
+            statement = sqlglot.parse_one(sql, read=dialect)
+        except SqlglotError:
+            return False
+        if not isinstance(statement, exp.Select) or any(
+            value for key, value in statement.args.items() if key not in {"from_", "expressions"}
+        ):
+            return False
+        source = statement.args.get("from_")
+        table = source.this if isinstance(source, exp.From) else None
+        if not isinstance(table, exp.Table) or not isinstance(table.this, exp.Identifier):
+            return False
+        if any(
+            value
+            for key, value in table.args.items()
+            if key not in {"this", "db", "catalog", "alias"}
+        ):
+            return False
+        if table.name.casefold() not in self._fixed_aggregate_sources:
+            return False
+        for projection in statement.expressions:
+            target = projection.this if isinstance(projection, exp.Alias) else projection
+            if not isinstance(target, (exp.Count, exp.Sum, exp.Avg)):
+                return False
+            if any(value for key, value in target.args.items() if key not in {"this", "big_int"}):
+                return False
+            if isinstance(target.this, exp.Star) and isinstance(target, exp.Count):
+                if any(target.this.args.values()):
+                    return False
+                continue
+            if not isinstance(target.this, exp.Column) or not isinstance(
+                target.this.this, exp.Identifier
+            ):
+                return False
+        return bool(statement.expressions)
 
     def consume(self, session: str | None, tables: Iterable[str], rows: int) -> bool:
         """Charge all relevant tables atomically, or refuse without charging any."""

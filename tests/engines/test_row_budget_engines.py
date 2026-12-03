@@ -75,6 +75,34 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             assert clean.structured_content == allowed.structured_content
 
         anyio.run(verify)
+
+        fixed_server = create_server(
+            Policy(
+                dialect="postgres",
+                tables={f"public.{table}"},
+                aggregate_only={f"public.{table}": 2},
+            ),
+            engine,
+            row_budgets=RowBudgets({table: 2}, 60, fixed_aggregate_sources=[table]),
+            single_session=True,
+        )
+
+        async def verify_fixed_aggregate() -> None:
+            sql = f"SELECT SUM(id) FROM public.{table}"
+            with anyio.fail_after(30):
+                async with Client(fixed_server) as client:
+                    full = await client.call_tool("query", {"sql": sql})
+                    narrowed = await client.call_tool("query", {"sql": sql + " WHERE id <= 2"})
+            assert full.structured_content is not None
+            assert full.structured_content["rows"] == [[6]]
+            assert narrowed.is_error and narrowed.structured_content is None
+            assert any(
+                "aggregate_shape_restricted" in item.text
+                for item in narrowed.content
+                if isinstance(item, TextContent)
+            )
+
+        anyio.run(verify_fixed_aggregate)
     finally:
         with engine.begin() as conn:
             conn.exec_driver_sql(f"DROP TABLE IF EXISTS public.{table}")

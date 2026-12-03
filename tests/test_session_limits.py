@@ -59,3 +59,24 @@ def test_keyset_rule_restricts_only_configured_range_reads(dialect: str) -> None
 def test_keyset_config_rejects_ambiguous_or_unbudgeted_names(columns: dict[str, str]) -> None:
     with pytest.raises(ValueError, match="keyset_columns"):
         RowBudgets({"customers": 2}, 60, keyset_columns=columns)
+
+
+@pytest.mark.parametrize("dialect", ["postgres", "sqlite"])
+def test_fixed_aggregate_sources_require_plain_aggregate_projections(dialect: str) -> None:
+    budgets = RowBudgets({"salaries": 2}, 60, fixed_aggregate_sources=["SALARIES"])
+    direct = "SELECT COUNT(*) AS n, SUM(s.amount), AVG(s.amount) FROM salaries AS s"
+    assert budgets.permits_aggregate_shape(direct, dialect, ["public.salaries"])
+    assert budgets.permits_aggregate_shape("SELECT id FROM customers", dialect, ["customers"])
+    for statement in (
+        "SELECT SUM(amount) FROM salaries WHERE department = 'sales'",
+        "SELECT COUNT(*) FROM salaries GROUP BY department",
+        "SELECT SUM(CASE WHEN department = 'sales' THEN amount END) FROM salaries",
+        "SELECT COUNT(*) FROM salaries s JOIN departments d ON s.department = d.name",
+        "SELECT COUNT(*) FROM (SELECT amount FROM salaries) AS subset",
+    ):
+        assert not budgets.permits_aggregate_shape(statement, dialect, ["salaries"])
+
+
+def test_fixed_aggregate_source_has_to_be_budgeted() -> None:
+    with pytest.raises(ValueError, match="fixed_aggregate_sources"):
+        RowBudgets({"customers": 2}, 60, fixed_aggregate_sources=["salaries"])

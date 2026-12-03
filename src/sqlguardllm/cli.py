@@ -560,10 +560,11 @@ def _read_row_budgets(path: Path) -> RowBudgets:
         if not isinstance(data, dict) or not required <= data.keys() <= required | {
             "reject_offset",
             "keyset_columns",
+            "fixed_aggregate_sources",
         }:
             raise ValueError(
                 "expected row_budget and window_seconds, with optional reject_offset and "
-                "keyset_columns"
+                "keyset_columns and fixed_aggregate_sources"
             )
         limits = data["row_budget"]
         if not isinstance(limits, dict) or not limits:
@@ -571,11 +572,17 @@ def _read_row_budgets(path: Path) -> RowBudgets:
         keyset_columns = data.get("keyset_columns", {})
         if not isinstance(keyset_columns, dict):
             raise ValueError("keyset_columns must be an object")
+        fixed_aggregate_sources = data.get("fixed_aggregate_sources", [])
+        if not isinstance(fixed_aggregate_sources, list) or not all(
+            isinstance(source, str) for source in fixed_aggregate_sources
+        ):
+            raise ValueError("fixed_aggregate_sources must be an array of table names")
         return RowBudgets(
             limits,
             data["window_seconds"],
             reject_offset=data.get("reject_offset", False),
             keyset_columns=keyset_columns,
+            fixed_aggregate_sources=fixed_aggregate_sources,
         )
     except (OSError, ValueError) as exc:
         raise _UsageError(f"invalid row budget file: {exc}") from None
