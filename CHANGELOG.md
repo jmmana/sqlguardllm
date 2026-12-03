@@ -19,6 +19,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 - **`sqlguardllm redteam`** (#219, [guide](docs/REDTEAM.md), experimental): `setup` prepares a disposable PostgreSQL or SQLite database with canary tables and a marker, `mcp` sends the benchmark attacks of that dialect to your MCP server's SQL tool, and `report` renders the result. Each case is first run directly on the database and rolled back, so "blocked" only counts attacks that would have worked; it refuses to run without the marker.
 - Experimental optional per-session row budgets for MCP result delivery, configurable in Python and via `mcp --row-budgets budgets.json` (#220).
 - Structured error codes for stdio proxy session privacy checks (#220).
+- MCP and the stdio proxy refuse reads before execution when their row budget is exhausted (#220).
 - MCP refuses budgeted reads before connecting to the database when session accounting is unavailable (#220).
 - Optional stdio proxy row budgets for mapped SQL tools that return structured rows (#220).
 - Optional offset pagination restriction for budgeted MCP and proxy sources (#220).

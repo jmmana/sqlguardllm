@@ -214,6 +214,19 @@ class RowBudgets:
                 return False
         return bool(statement.expressions)
 
+    def exhausted(self, session: str, tables: Iterable[str]) -> bool:
+        """Check whether a source is already at its limit before executing a read."""
+        covered = self._covered_tables(tables)
+        if not covered:
+            return False
+        with self._lock:
+            now = monotonic()
+            for table in covered:
+                expires, used = self._usage.get((session, table), (now, 0))
+                if expires > now and used >= self._limits[table]:
+                    return True
+        return False
+
     def consume(self, session: str | None, tables: Iterable[str], rows: int) -> bool:
         """Charge all relevant tables atomically, or refuse without charging any."""
         if rows < 0:

@@ -326,7 +326,9 @@ starting with the first charged result and stays scoped to the current
 process and trusted session or authenticated subject. If MCP cannot identify
 the session for a budgeted source, it returns `row_budget_unavailable` before
 opening a database connection. If the accounting state cannot be retained,
-the server refuses delivery.
+the server refuses delivery. MCP and the proxy reject a read before executing
+or forwarding it if any applicable row budget is already exhausted. Atomic
+charging at delivery still accounts for overlapping requests.
 
 MCP operators can also use `sqlguardllm mcp --row-budgets budgets.json`.
 The file contains `{"row_budget": {"customers": 2000}, "window_seconds": 3600}`.

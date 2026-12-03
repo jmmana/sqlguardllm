@@ -823,6 +823,24 @@ def test_mcp_requires_budget_session_before_connecting(url: str) -> None:
     assert checkouts == [None]
 
 
+def test_mcp_refuses_exhausted_budget_before_connecting(url: str) -> None:
+    engine = create_engine(url)
+    server = create_server(
+        make_policy(),
+        engine,
+        single_session=True,
+        row_budgets=RowBudgets({"customers": 2}, window_seconds=60),
+    )
+    query = {"sql": "SELECT id FROM customers ORDER BY id"}
+    assert call(server, "query", query)["row_count"] == 2
+
+    @event.listens_for(engine, "checkout")
+    def unexpected_checkout(*_args: Any) -> None:
+        pytest.fail("an exhausted budget should refuse before checking out a connection")
+
+    assert call_error(server, "query", query).startswith("row_budget_exceeded:")
+
+
 def test_stdio_loads_row_budgets(url: str, tmp_path: Path) -> None:
     policy_file = tmp_path / "policy.json"
     policy_file.write_text('{"dialect": "sqlite", "tables": ["customers"]}')

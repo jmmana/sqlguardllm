@@ -18,6 +18,18 @@ def test_row_budget_window_and_atomic_join_charge(monkeypatch: pytest.MonkeyPatc
     assert budgets.consume("session", ["a", "b"], 1)
 
 
+def test_exhausted_budget_checks_only_active_windows(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = 100.0
+    monkeypatch.setattr(session_limits, "monotonic", lambda: now)
+    budgets = RowBudgets({"a": 1, "b": 2}, window_seconds=10)
+    assert budgets.consume("reader", ["a", "b"], 1)
+    assert budgets.exhausted("reader", ["db.a", "b"])
+    assert not budgets.exhausted("reader", ["unknown", "b"])
+    assert not budgets.exhausted("other", ["a"])
+    now = 110.0
+    assert not budgets.exhausted("reader", ["a"])
+
+
 def test_parallel_results_cannot_overspend_the_same_budget() -> None:
     budgets = RowBudgets({"customers": 1}, window_seconds=60)
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
