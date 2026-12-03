@@ -337,5 +337,12 @@ process. Passthrough tools stay outside row accounting.
 
 Set `"reject_offset": true` in the budget configuration to reject nonzero or
 nonliteral SQL offsets on budgeted sources before execution. It allows an
-initial page with no offset or literal zero. It does not track keyset pagination
-or compare aggregate results.
+initial page with no offset or literal zero.
+
+Set `"keyset_columns": {"customers": "id"}` to independently restrict simple
+keyset pagination on an already budgeted source. A limited SELECT from one
+direct table is refused before execution when its leading sort column is the
+configured key and its WHERE compares that key with a literal range bound.
+This also refuses ordinary limited range reads of the same shape. The rule
+does not track sequence history or match joins, CTEs, compound queries or
+expression-based cursor bounds. Aggregate results are not compared.
