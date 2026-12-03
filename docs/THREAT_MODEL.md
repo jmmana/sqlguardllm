@@ -46,6 +46,16 @@ And if anything can't be understood, `check()` rejects it.
 
 A way to make `check()` return `ok` for SQL that breaks one of the four guarantees above is a security vulnerability. Report it privately: [SECURITY.md](../SECURITY.md).
 
+## Agent integrations / Integraciones para agentes
+
+- **MCP proxy.** Enforcement covers the configured SQL argument of mapped tools. Review passthrough tools separately, restrict the upstream database credential, and give the client access only through the proxy. See the [proxy guide](PROXY.md#security-notes).
+- **Stored procedures.** Allowlisted calls use typed arguments and may bind values from trusted context. The procedure body runs with its database permissions, outside the guard's row filters. Review each procedure before allowlisting it. See the [procedure guide](PROCEDURES.md#security).
+- **Validation.** See the [agent safety index](AGENT_SAFETY_VALIDATION.md) for regression cases, engine tests and demos. The benchmark measures decisions on its corpus. The separate engine smoke test verifies that a permitted read returns the expected filtered rows.
+
+- **Proxy MCP.** La política cubre el argumento SQL configurado de cada herramienta mapeada. Revisa por separado las herramientas de paso directo, restringe los permisos de la credencial de base de datos y conecta el cliente solo al proxy. Consulta la [guía del proxy](es/PROXY.md).
+- **Procedimientos almacenados.** Las llamadas permitidas usan argumentos tipados y pueden vincular valores del contexto confiable. El cuerpo se ejecuta con sus permisos de base de datos, fuera de los filtros por fila del guard. Revisa cada procedimiento antes de permitirlo. Consulta la [guía de procedimientos](PROCEDURES.md#security).
+- **Validación.** El [índice de seguridad para agentes](AGENT_SAFETY_VALIDATION.md) enlaza las regresiones, pruebas con motores y demostraciones. El benchmark mide decisiones sobre su corpus. La prueba con motores verifica por separado que una lectura permitida devuelva las filas filtradas esperadas.
+
 ## Parser differentials found
 
 Places where sqlglot's tree did not say what the real engine would do. Each was fixed and has a corpus case.
