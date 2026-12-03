@@ -374,3 +374,262 @@ def test_the_mcp_explain_tool_reports_the_classes(database: str) -> None:
 
     data = anyio.run(go).structured_content
     assert data["ok"] is True and data["data_classes"] == {"email": ["customers.email"]}
+
+
+# --- value validators and Spanish / Mexican names (#294) ----------------------------------
+
+from sqlguardllm.classes import (  # noqa: E402
+    MAX_SAMPLE,
+    _read_only,
+    clabe,
+    class_of_values,
+    iban,
+    luhn,
+)
+
+
+@pytest.mark.parametrize(
+    ("check", "good", "bad"),
+    [
+        (
+            luhn,
+            ["4111111111111111", "5500005555555559", "4111 1111 1111 1111"],
+            ["4111111111111112", "1234", "abcd"],
+        ),
+        (clabe, ["002010077777777771"], ["002010077777777772", "00201007777777777", "abc"]),
+        (
+            iban,
+            ["GB82WEST12345698765432", "DE89 3704 0044 0532 0130 00"],
+            ["GB82WEST12345698765433", "12"],
+        ),
+    ],
+)
+def test_check_digit_validators(check: Any, good: list[str], bad: list[str]) -> None:
+    assert all(check(v) for v in good) and not any(check(v) for v in bad)
+
+
+def kind(values: list[str]) -> str | None:
+    found = class_of_values(values)
+    return None if found is None else found[0]
+
+
+def test_values_are_matched_to_a_class_only_when_most_of_them_fit() -> None:
+    emails = ["a@x.test", "b@y.test", "c@z.test", "d@w.test"]
+    assert class_of_values(emails) == ("email", 4, 4)
+    assert class_of_values([*emails, "not an email"]) == ("email", 4, 5)  # 80% is enough
+    assert class_of_values([*emails[:2], "x", "y"]) is None  # half is not
+    assert class_of_values(emails[:2]) is None  # too few values say nothing
+    assert class_of_values(["", "  ", *emails[:2]]) is None  # blanks do not count
+    assert kind(["XAXX010101000", "HEGG560427MVZRRL04", "123-45-6789"]) == "national_id"
+    assert kind(["4111111111111111", "5500005555555559", "4111 1111 1111 1111"]) == "card_number"
+    assert kind(["002010077777777771"] * 3) == "bank_account"
+    assert class_of_values(["plain text", "more text", "even more"]) is None
+
+
+@pytest.mark.parametrize(
+    ("column", "expected"),
+    [
+        ("tarjeta", "card_number"),
+        ("numero_cuenta", "bank_account"),
+        ("pasaporte", "national_id"),
+        ("imss", "national_id"),
+        ("correo_electronico", "email"),
+        ("celular", "phone"),
+        ("contraseña", "credential"),
+        ("tipo_tarjeta", None),
+        ("estado_tarjeta", None),
+        ("correo_verificado", None),
+        ("fecha_curp", None),
+    ],
+)
+def test_spanish_and_mexican_names(column: str, expected: str | None) -> None:
+    assert class_of_name(column) == expected
+
+
+# --- classify --sample: off by default, bounded, read-only, never printed -----------------
+
+SECRETS = ["ana@acme.test", "luis@acme.test", "4111111111111111", "002010077777777771"]
+
+
+@pytest.fixture
+def sampled_db(tmp_path: Path) -> str:
+    path = tmp_path / "s.db"
+    with sqlite3.connect(path) as conn:
+        conn.executescript(
+            "CREATE TABLE customers (id INT, contact TEXT, notes TEXT, tarjeta TEXT, cta TEXT);"
+            "INSERT INTO customers VALUES "
+            "(1, 'ana@acme.test', 'hola', '4111111111111111', '002010077777777771'),"
+            "(2, 'luis@acme.test', 'x', '5500005555555559', '002010077777777771'),"
+            "(3, 'eva@acme.test', 'y', '4111 1111 1111 1111', '002010077777777771');"
+            "CREATE TABLE network_docs (rfc_number INT);"
+            "INSERT INTO network_docs VALUES (7230), (2616), (3986);"
+        )
+    conn.close()
+    return f"sqlite:///{path}"
+
+
+class Statements:
+    """Every statement the engines run, with parameters, while the block is active."""
+
+    def __enter__(self) -> list[tuple[str, Any]]:
+        import sqlalchemy as sa  # noqa: PLC0415
+
+        self.sa = sa
+        self.seen: list[tuple[str, Any]] = []
+
+        def hook(_conn: Any, _cursor: Any, statement: str, parameters: Any, *_rest: Any) -> None:
+            self.seen.append((statement, parameters))
+
+        self.hook = hook
+        sa.event.listen(sa.engine.Engine, "before_cursor_execute", hook)
+        return self.seen
+
+    def __exit__(self, *_exc: object) -> None:
+        self.sa.event.remove(self.sa.engine.Engine, "before_cursor_execute", self.hook)
+
+
+def reads_data(statements: list[tuple[str, Any]]) -> list[str]:
+    return [s for s, _ in statements if "FROM customers" in s or "FROM network_docs" in s]
+
+
+def test_sampling_is_off_by_default_and_no_row_is_read(sampled_db: str) -> None:
+    with Statements() as seen:
+        code, out, _err = run_cli("classify", "--db", sampled_db)
+    assert code == 0 and reads_data(seen) == []
+    assert "NAMES only" in out and "customers.contact" not in out  # only a sample finds it
+
+
+def test_sampling_finds_columns_by_value_and_confirms_by_name(sampled_db: str) -> None:
+    code, out, err = run_cli("classify", "--db", sampled_db, "--sample", "50")
+    assert code == 0, err
+    assert "customers.contact: email  # values only (3 of 3 sampled)" in out
+    assert "customers.tarjeta: card_number  # name and values (3 of 3 sampled)" in out
+    assert "customers.cta: bank_account  # values only (3 of 3 sampled)" in out
+    assert "network_docs.rfc_number: national_id  # name only (values did not confirm it)" in out
+    assert "customers.notes" not in out and "bounded sample" in out
+
+
+def test_sampled_values_are_never_printed(sampled_db: str) -> None:
+    for fmt in ("yaml", "json"):
+        _code, out, err = run_cli("classify", "--db", sampled_db, "--sample", "50", "--format", fmt)
+        for secret in SECRETS:
+            assert secret not in out and secret not in err, (fmt, secret)
+
+
+def test_sampling_is_bounded_read_only_and_one_select_per_column(sampled_db: str) -> None:
+    with Statements() as seen:
+        code, _out, err = run_cli("classify", "--db", sampled_db, "--sample", "1000")
+    assert code == 0, err
+    selects = [(s, p) for s, p in seen if "FROM customers" in s]
+    assert len(selects) == 5  # one per column of customers, nothing more
+    assert all("LIMIT" in s and "IS NOT NULL" in s for s, _ in selects)
+    assert all(MAX_SAMPLE in tuple(p) for _, p in selects)
+    order = [s for s, _ in seen]
+    assert order.index("PRAGMA query_only = ON") < order.index(selects[0][0])
+
+
+def test_the_sampler_clips_a_size_above_the_maximum_even_when_called_directly(
+    sampled_db: str,
+) -> None:
+    from sqlguardllm.classes import sample_values  # noqa: PLC0415
+
+    with Statements() as seen:
+        sample_values(sampled_db, {"customers": ("contact",)}, set(), 5000)
+    (select,) = [(s, p) for s, p in seen if "FROM customers" in s]
+    assert MAX_SAMPLE in tuple(select[1]) and 5000 not in tuple(select[1])
+
+
+def test_the_sampling_transaction_cannot_write(tmp_path: Path) -> None:
+    import sqlalchemy as sa  # noqa: PLC0415
+
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'w.db'}")
+    with engine.connect() as conn:
+        conn.execute(sa.text("CREATE TABLE t (a INT)"))
+        conn.commit()
+        _read_only(conn, sa.text)
+        with pytest.raises(sa.exc.OperationalError, match="readonly"):
+            conn.execute(sa.text("INSERT INTO t VALUES (1)"))
+    engine.dispose()
+
+
+def test_sampling_skips_what_the_policy_already_decides(sampled_db: str, tmp_path: Path) -> None:
+    policy = tmp_path / "p.json"
+    policy.write_text(
+        json.dumps(
+            {
+                "dialect": "sqlite",
+                "tables": ["customers", "network_docs"],
+                "hidden_columns": ["customers.contact"],
+                "not_sensitive": {"network_docs.rfc_number": "IETF RFC number"},
+            }
+        )
+    )
+    with Statements() as seen:
+        _code, out, _err = run_cli(
+            "classify", "--db", sampled_db, "--sample", "9", "--policy", str(policy)
+        )
+    assert "contact" not in out and "rfc_number" not in out
+    joined = " ".join(s for s, _ in seen)
+    assert "customers.contact" not in joined and "contact" not in " ".join(
+        s for s, _ in seen if "SELECT CAST" in s
+    )
+
+
+@pytest.mark.parametrize("bad", ["-1", "1001", "0x"])
+def test_sample_must_be_a_sensible_number(sampled_db: str, bad: str) -> None:
+    code, _out, err = run_cli("classify", "--db", sampled_db, "--sample", bad)
+    assert code == 2 and "Traceback" not in err
+
+
+def test_the_sampled_patch_is_still_a_valid_policy(sampled_db: str) -> None:
+    yaml = pytest.importorskip("yaml")
+    _code, out, _err = run_cli("classify", "--db", sampled_db, "--sample", "50")
+    policy = Policy.from_dict({"dialect": "sqlite", "tables": ["customers"], **yaml.safe_load(out)})
+    assert effective_columns(policy)[1]["customers.contact"] == "partial"
+
+
+# --- per-role overrides in a policy set ---------------------------------------------------
+
+
+def role_guards() -> dict[str, Guard]:
+    from sqlguardllm import PolicySet  # noqa: PLC0415
+
+    base = {
+        "dialect": "postgres",
+        "tables": ["customers"],
+        "schema": {"customers": ["id", "name", "email", "rfc"]},
+        "data_classes": {
+            "email": {"action": "mask", "strategy": "partial"},
+            "national_id": {"action": "hide"},
+        },
+        "column_classes": {"customers.email": "email", "customers.rfc": "national_id"},
+    }
+    roles = {
+        "analyst": {},
+        "support": {"add": {"data_classes": {"email": {"action": "hide"}}}},
+        "auditor": {
+            "data_classes": {
+                "email": {"action": "mask", "strategy": "hash"},
+                "national_id": {"action": "mask", "strategy": "partial"},
+            }
+        },
+        "careless": {"column_classes": {"customers.email": "email"}},
+    }
+    policies = PolicySet.from_dict({"base": base, "roles": roles})
+    return {role: policies.guard(role) for role in policies.roles}
+
+
+def test_a_role_can_change_what_a_class_does() -> None:
+    guards = role_guards()
+    assert guards["analyst"].check("SELECT email FROM customers").ok
+    assert not guards["analyst"].check("SELECT rfc FROM customers").ok
+    assert not guards["support"].check("SELECT email FROM customers").ok  # hidden for support
+    hashed = guards["auditor"].check("SELECT email FROM customers")
+    assert hashed.ok and hashed.sql is not None and "SHA256" in hashed.sql
+    assert guards["auditor"].check("SELECT rfc FROM customers").ok  # masked, not hidden
+
+
+def test_replacing_column_classes_in_a_role_drops_the_inherited_protection() -> None:
+    """A role key replaces the inherited value; use `add` to extend. The docs warn about it."""
+    careless = role_guards()["careless"]
+    assert careless.check("SELECT rfc FROM customers").ok  # rfc is no longer classified here

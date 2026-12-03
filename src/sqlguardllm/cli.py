@@ -376,7 +376,8 @@ def _parser() -> argparse.ArgumentParser:
     classify = commands.add_parser(
         "classify",
         help="experimental: propose data classes for the columns of a database, by their names",
-        description="Reads only table and column names (never a row) and prints the "
+        description="Reads table and column names (and, only with --sample, a bounded read-only "
+        "sample of values that is never printed) and prints the "
         "data_classes and column_classes to add to a policy, for you to review. Needs "
         'pip install "sqlguardllm[db]" and your database driver.',
     )
@@ -388,6 +389,14 @@ def _parser() -> argparse.ArgumentParser:
         "--policy", type=Path, default=None, help="leave out columns this policy already decides"
     )
     classify.add_argument("--format", choices=("yaml", "json"), default="yaml", help="output")
+    classify.add_argument(
+        "--sample",
+        type=int,
+        default=0,
+        metavar="N",
+        help="also look at up to N values per column (1-1000, read-only, values are never "
+        "printed). Off by default: without it no row is read",
+    )
 
     lint = commands.add_parser(
         "lint",
@@ -614,7 +623,13 @@ def _redteam(args: argparse.Namespace, command: list[str], stdout: TextIO) -> in
 
 
 def _classify(args: argparse.Namespace, stdout: TextIO) -> int:
-    from sqlguardllm.classes import proposal, to_yaml  # noqa: PLC0415 - only this command
+    from sqlguardllm.classes import (  # noqa: PLC0415 - only this command
+        MAX_SAMPLE,
+        decided,
+        proposal,
+        sample_values,
+        to_yaml,
+    )
     from sqlguardllm.introspect import read_database  # noqa: PLC0415
 
     policy = _load_policy(args.policy, None) if args.policy else None
@@ -624,7 +639,12 @@ def _classify(args: argparse.Namespace, stdout: TextIO) -> int:
         )
     except PolicyError as exc:
         raise _UsageError(str(exc)) from exc
-    patch = proposal(schema, policy)
+    if not 0 <= args.sample <= MAX_SAMPLE:
+        raise _UsageError(f"--sample must be between 1 and {MAX_SAMPLE} (or omitted)")
+    sample = None
+    if args.sample:
+        sample = sample_values(args.db, schema, decided(policy), args.sample)
+    patch = proposal(schema, policy, sample)
     if args.format == "json":
         print(json.dumps(patch, indent=2, ensure_ascii=False), file=stdout)
     else:

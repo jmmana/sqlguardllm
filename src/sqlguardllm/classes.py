@@ -13,7 +13,7 @@ does to a hidden or masked column (aliases, functions, casts, subqueries) applie
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
@@ -42,23 +42,64 @@ DEFAULT_CLASSES: Mapping[str, Mapping[str, str]] = MappingProxyType(
 #: Words that name each class, matched on the words of a column name (``user_email`` -> email).
 NAME_WORDS: Mapping[str, frozenset[str]] = MappingProxyType(
     {
-        "email": frozenset({"email", "correo", "mail"}),
+        "email": frozenset({"email", "correo", "mail", "mails"}),
         "phone": frozenset(
             {"phone", "telephone", "telefono", "teléfono", "mobile", "celular", "movil", "móvil"}
         ),
         "national_id": frozenset(
-            {"ssn", "curp", "rfc", "nss", "dni", "nit", "nif", "cedula", "cédula", "passport"}
+            {
+                "ssn",
+                "curp",
+                "rfc",
+                "nss",
+                "dni",
+                "nit",
+                "nif",
+                "cedula",
+                "cédula",
+                "passport",
+                "pasaporte",
+                "ine",
+                "imss",
+            }
         ),
-        "card_number": frozenset({"card", "cardnumber", "cvv", "cvc", "pan", "creditcard"}),
-        "bank_account": frozenset({"clabe", "iban", "swift", "bban", "accountnumber"}),
+        "card_number": frozenset(
+            {"card", "cardnumber", "cvv", "cvc", "pan", "creditcard", "tarjeta", "tarjetas"}
+        ),
+        "bank_account": frozenset(
+            {"clabe", "iban", "swift", "bban", "accountnumber", "numerocuenta", "cuentabancaria"}
+        ),
         "credential": frozenset(
             {"password", "passwd", "contrasena", "contraseña", "token", "secret", "apikey"}
         ),
     }
 )
 _METADATA_WORDS = frozenset(
-    {"verified", "confirmed", "type", "kind", "brand", "status", "count", "at", "date", "enabled"}
+    {
+        "verified",
+        "confirmed",
+        "type",
+        "kind",
+        "brand",
+        "status",
+        "count",
+        "at",
+        "date",
+        "enabled",
+        # Spanish: tipo, estado, fecha, verificado, confirmado, marca, cantidad, activo
+        "tipo",
+        "estado",
+        "fecha",
+        "verificado",
+        "confirmado",
+        "marca",
+        "cantidad",
+        "activo",
+    }
 )
+
+
+_METADATA_FIRST = frozenset({"tipo", "estado", "fecha", "marca", "cantidad", "total", "count"})
 
 
 @dataclass(frozen=True)
@@ -163,7 +204,9 @@ def class_of_name(column: str) -> str | None:
     from sqlguardllm.lint import _words  # noqa: PLC0415 - lint imports the policy module
 
     words = _words(column)
-    if len(words) > 1 and words[-1] in _METADATA_WORDS:
+    # English puts the descriptive word last (email_verified); Spanish puts it first
+    # (tipo_tarjeta, estado_tarjeta, fecha_curp).
+    if len(words) > 1 and (words[-1] in _METADATA_WORDS or words[0] in _METADATA_FIRST):
         return None
     joined = "".join(words)
     for name, vocabulary in NAME_WORDS.items():
@@ -178,16 +221,9 @@ def class_of_name(column: str) -> str | None:
     return None
 
 
-def proposal(
-    schema: Mapping[str, tuple[str, ...]], policy: Policy | None = None
-) -> dict[str, dict[str, Any]]:
-    """Which ``column_classes`` to add for the columns whose names point to a class.
-
-    Columns a policy already hides, masks, classifies or cleared with ``not_sensitive`` are
-    left out. Names only: it never reads a value, so a column it misses stays unprotected and a
-    column it flags may be a false positive. The result is a patch for a person to review.
-    """
-    decided: set[str] = set()
+def decided(policy: Policy | None) -> set[str]:
+    """Lowercased ``table.column`` entries a policy already hides, masks, classifies or clears."""
+    found: set[str] = set()
     if policy is not None:
         for source in (
             policy.hidden_columns,
@@ -195,18 +231,47 @@ def proposal(
             policy.column_classes or {},
             policy.not_sensitive or {},
         ):
-            decided |= {entry.lower() for entry in source}
+            found |= {entry.lower() for entry in source}
+    return found
+
+
+def proposal(
+    schema: Mapping[str, tuple[str, ...]],
+    policy: Policy | None = None,
+    sample: Mapping[str, tuple[str, int, int]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Which ``column_classes`` to add for the columns whose names point to a class.
+
+    Columns a policy already hides, masks, classifies or cleared with ``not_sensitive`` are
+    left out. Names only: it never reads a value, so a column it misses stays unprotected and a
+    column it flags may be a false positive. The result is a patch for a person to review.
+    """
+    skip = decided(policy)
     columns: dict[str, str] = {}
+    evidence: dict[str, str] = {}
     for table, names in sorted(schema.items()):
         for name in names:
             entry = f"{table}.{name}"
-            found = class_of_name(name)
-            if found is not None and entry.lower() not in decided:
-                columns[entry] = found
+            if entry.lower() in skip:
+                continue
+            by_name = class_of_name(name)
+            by_value = sample.get(entry) if sample is not None else None
+            if by_name is not None and by_value is not None and by_value[0] == by_name:
+                columns[entry] = by_name
+                evidence[entry] = f"name and values ({by_value[1]} of {by_value[2]} sampled)"
+            elif by_name is not None:
+                columns[entry] = by_name
+                evidence[entry] = (
+                    "name only (values did not confirm it)" if sample is not None else "name only"
+                )
+            elif by_value is not None:
+                columns[entry] = by_value[0]
+                evidence[entry] = f"values only ({by_value[1]} of {by_value[2]} sampled)"
     used = sorted(set(columns.values()))
     return {
         "data_classes": {name: dict(DEFAULT_CLASSES[name]) for name in used},
         "column_classes": columns,
+        "evidence": evidence,
     }
 
 
@@ -218,8 +283,11 @@ def _key(text: str) -> str:
 
 def to_yaml(patch: Mapping[str, Mapping[str, Any]]) -> str:
     """The proposal as YAML, with no dependency on a YAML library."""
+    sampled = any("values" in note for note in patch.get("evidence", {}).values())
     lines = [
-        "# Proposed from column NAMES only: review before use. Nothing was read from the data."
+        "# Proposed from column names and a bounded sample of values: review before use."
+        if sampled
+        else "# Proposed from column NAMES only: review before use. Nothing was read from the data."
     ]
     classes = patch["data_classes"]
     if not classes:
@@ -229,5 +297,169 @@ def to_yaml(patch: Mapping[str, Mapping[str, Any]]) -> str:
         inner = ", ".join(f"{k}: {v}" for k, v in spec.items())
         lines.append(f"  {name}: {{{inner}}}")
     lines.append("column_classes:")
-    lines += [f"  {_key(entry)}: {name}" for entry, name in patch["column_classes"].items()]
+    evidence = patch.get("evidence", {})
+    for entry, name in patch["column_classes"].items():
+        note = f"  # {evidence[entry]}" if entry in evidence else ""
+        lines.append(f"  {_key(entry)}: {name}{note}")
     return "\n".join([*lines, ""])
+
+
+# --- value validators (used only by `classify --sample`) ------------------------------------
+
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+_CURP = re.compile(r"^[A-Z]{4}\d{6}[HM][A-Z]{2}[B-DF-HJ-NP-TV-Z]{3}[A-Z0-9]\d$")
+_RFC = re.compile(r"^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$")
+_SSN = re.compile(r"^\d{3}-\d{2}-\d{4}$")
+
+
+def luhn(text: str) -> bool:
+    """The Luhn check of a card number written with digits, spaces or dashes (13 to 19 digits)."""
+    digits = re.sub(r"[ -]", "", text)
+    if not digits.isdigit() or not 13 <= len(digits) <= 19:
+        return False
+    total = 0
+    for index, char in enumerate(reversed(digits)):
+        number = int(char)
+        if index % 2 == 1:
+            number *= 2
+            if number > 9:
+                number -= 9
+        total += number
+    return total % 10 == 0
+
+
+def clabe(text: str) -> bool:
+    """A Mexican CLABE: 18 digits whose last one is the check digit of the first 17."""
+    value = text.strip()
+    if len(value) != 18 or not value.isdigit():
+        return False
+    weights = (3, 7, 1)
+    total = sum((int(d) * weights[i % 3]) % 10 for i, d in enumerate(value[:17]))
+    return (10 - total % 10) % 10 == int(value[17])
+
+
+def iban(text: str) -> bool:
+    """An IBAN: 15 to 34 characters whose mod-97 check passes."""
+    value = re.sub(r"\s", "", text).upper()
+    if not 15 <= len(value) <= 34 or not value.isalnum() or not value[:2].isalpha():
+        return False
+    moved = value[4:] + value[:4]
+    number = "".join(str(int(c, 36)) for c in moved)
+    return int(number) % 97 == 1
+
+
+def _email(text: str) -> bool:
+    return _EMAIL.match(text.strip()) is not None
+
+
+def _curp(text: str) -> bool:
+    return _CURP.match(text.strip().upper()) is not None
+
+
+def _rfc(text: str) -> bool:
+    return _RFC.match(text.strip().upper()) is not None
+
+
+def _ssn(text: str) -> bool:
+    return _SSN.match(text.strip()) is not None
+
+
+#: Class -> checks, any of which makes a value "look like" the class. No validator for phone
+#: numbers or credentials: too ambiguous to tell from other text, so they stay name-only.
+VALIDATORS: Mapping[str, tuple[Callable[[str], bool], ...]] = MappingProxyType(
+    {
+        "email": (_email,),
+        "national_id": (_curp, _rfc, _ssn),
+        "card_number": (luhn,),
+        "bank_account": (clabe, iban),
+    }
+)
+MIN_SAMPLED = 3  # fewer non-empty values than this say nothing
+MATCH_SHARE = 0.8  # share of the sampled values that must pass a class's check
+
+
+def class_of_values(values: Sequence[str]) -> tuple[str, int, int] | None:
+    """The class most of ``values`` look like, with how many matched and how many were checked.
+
+    ``None`` when there are too few values or no class reaches ``MATCH_SHARE``. The values
+    are never returned or kept.
+    """
+    checked = [v for v in values if v and v.strip()]
+    if len(checked) < MIN_SAMPLED:
+        return None
+    best: tuple[str, int] | None = None
+    for name, checks in VALIDATORS.items():
+        hits = sum(1 for v in checked if any(check(v) for check in checks))
+        if hits / len(checked) >= MATCH_SHARE and (best is None or hits > best[1]):
+            best = (name, hits)
+    return None if best is None else (best[0], best[1], len(checked))
+
+
+# --- bounded, read-only sampling (``classify --sample N``) ------------------------------------
+
+MAX_SAMPLE = 1000  # most values read per column, whatever the caller asks for
+MAX_COLUMNS = 500  # most columns sampled in one run
+
+
+def sample_values(
+    url: str,
+    schema: Mapping[str, tuple[str, ...]],
+    skip: Collection[str],
+    size: int,
+) -> dict[str, tuple[str, int, int]]:
+    """Look at up to ``size`` values of each column not in ``skip`` and say which look sensitive.
+
+    Returns ``{"table.column": (class, matched, checked)}``. Each column costs one
+    ``SELECT ... WHERE col IS NOT NULL LIMIT size`` in a read-only transaction that is rolled
+    back; PostgreSQL and MySQL also get a statement timeout. Values stay in memory for the check
+    and are dropped: nothing returned or printed contains one. A column that can't be read is
+    skipped (the error is never shown: it can carry the URL).
+    """
+    from sqlalchemy import column, create_engine, select, table, text  # noqa: PLC0415
+    from sqlalchemy.types import String  # noqa: PLC0415
+
+    limit = max(1, min(size, MAX_SAMPLE))
+    found: dict[str, tuple[str, int, int]] = {}
+    engine = create_engine(url)
+    try:
+        sampled = 0
+        for qualified, names in sorted(schema.items()):
+            schema_name, _, bare = qualified.rpartition(".")
+            for name in names:
+                entry = f"{qualified}.{name}"
+                if entry.lower() in {s.lower() for s in skip} or sampled >= MAX_COLUMNS:
+                    continue
+                sampled += 1
+                source = table(bare or qualified, column(name), schema=schema_name or None)
+                query = (
+                    select(column(name).cast(String))
+                    .select_from(source)
+                    .where(column(name).is_not(None))
+                    .limit(limit)
+                )
+                try:
+                    with engine.connect() as conn:
+                        _read_only(conn, text)
+                        values = [str(row[0]) for row in conn.execute(query)]
+                        conn.rollback()
+                except Exception:  # unreadable or incompatible column: skip, show nothing
+                    continue
+                verdict = class_of_values(values)
+                if verdict is not None:
+                    found[entry] = verdict
+    finally:
+        engine.dispose()
+    return found
+
+
+def _read_only(conn: Any, text: Any) -> None:
+    """Make the open transaction read-only and bounded in time, as far as the backend allows."""
+    name = conn.dialect.name
+    if name == "postgresql":
+        conn.execute(text("SET TRANSACTION READ ONLY"))
+        conn.execute(text("SET LOCAL statement_timeout = 5000"))
+    elif name == "mysql":
+        conn.execute(text("SET TRANSACTION READ ONLY"))
+        conn.execute(text("SET SESSION max_execution_time = 5000"))
+    elif name == "sqlite":
+        conn.execute(text("PRAGMA query_only = ON"))

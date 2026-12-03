@@ -1,0 +1,787 @@
+# Sensitive data classes (#294): every case runs under a policy whose customers.rfc is a hidden
+# class and customers.phone a masking class. A test checks that this policy decides exactly like
+# the explicit hidden_columns / masked_columns equivalent; these cases pin what each does.
+- id: class-hide-alias-postgres
+  dialect: postgres
+  sql: SELECT rfc AS r FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: &classes
+    data_classes:
+      phone: {action: mask, strategy: partial}
+      national_id: {action: hide}
+    column_classes: {customers.phone: phone, customers.rfc: national_id}
+- id: class-hide-lower-postgres
+  dialect: postgres
+  sql: SELECT LOWER(rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-concat-postgres
+  dialect: postgres
+  sql: SELECT CONCAT(name, rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cast-postgres
+  dialect: postgres
+  sql: SELECT CAST(rfc AS VARCHAR(20)) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-coalesce-postgres
+  dialect: postgres
+  sql: SELECT COALESCE(rfc, 'x') FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-case-postgres
+  dialect: postgres
+  sql: SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-window-postgres
+  dialect: postgres
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cte-postgres
+  dialect: postgres
+  sql: WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-union-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers UNION ALL SELECT rfc FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-where-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers WHERE rfc = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-group-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers GROUP BY name, rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-order-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers ORDER BY rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-join-postgres
+  dialect: postgres
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-alias-postgres
+  dialect: postgres
+  sql: SELECT phone AS p FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-lower-postgres
+  dialect: postgres
+  sql: SELECT LOWER(phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-concat-postgres
+  dialect: postgres
+  sql: SELECT CONCAT(name, phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cast-postgres
+  dialect: postgres
+  sql: SELECT CAST(phone AS VARCHAR(20)) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-coalesce-postgres
+  dialect: postgres
+  sql: SELECT COALESCE(phone, 'x') FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-case-postgres
+  dialect: postgres
+  sql: SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-window-postgres
+  dialect: postgres
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cte-postgres
+  dialect: postgres
+  sql: WITH t AS (SELECT phone FROM customers) SELECT phone FROM t
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-union-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers UNION ALL SELECT phone FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-where-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers WHERE phone = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-group-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers GROUP BY name, phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-order-postgres
+  dialect: postgres
+  sql: SELECT name FROM customers ORDER BY phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-join-postgres
+  dialect: postgres
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-alias-mysql
+  dialect: mysql
+  sql: SELECT rfc AS r FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-lower-mysql
+  dialect: mysql
+  sql: SELECT LOWER(rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-concat-mysql
+  dialect: mysql
+  sql: SELECT CONCAT(name, rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cast-mysql
+  dialect: mysql
+  sql: SELECT CAST(rfc AS VARCHAR(20)) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-coalesce-mysql
+  dialect: mysql
+  sql: SELECT COALESCE(rfc, 'x') FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-case-mysql
+  dialect: mysql
+  sql: SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-window-mysql
+  dialect: mysql
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cte-mysql
+  dialect: mysql
+  sql: WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-union-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers UNION ALL SELECT rfc FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-where-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers WHERE rfc = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-group-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers GROUP BY name, rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-order-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers ORDER BY rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-join-mysql
+  dialect: mysql
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-alias-mysql
+  dialect: mysql
+  sql: SELECT phone AS p FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-lower-mysql
+  dialect: mysql
+  sql: SELECT LOWER(phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-concat-mysql
+  dialect: mysql
+  sql: SELECT CONCAT(name, phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cast-mysql
+  dialect: mysql
+  sql: SELECT CAST(phone AS VARCHAR(20)) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-coalesce-mysql
+  dialect: mysql
+  sql: SELECT COALESCE(phone, 'x') FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-case-mysql
+  dialect: mysql
+  sql: SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-window-mysql
+  dialect: mysql
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cte-mysql
+  dialect: mysql
+  sql: WITH t AS (SELECT phone FROM customers) SELECT phone FROM t
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-union-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers UNION ALL SELECT phone FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-where-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers WHERE phone = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-group-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers GROUP BY name, phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-order-mysql
+  dialect: mysql
+  sql: SELECT name FROM customers ORDER BY phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-join-mysql
+  dialect: mysql
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-alias-tsql
+  dialect: tsql
+  sql: SELECT rfc AS r FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-lower-tsql
+  dialect: tsql
+  sql: SELECT LOWER(rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-concat-tsql
+  dialect: tsql
+  sql: SELECT CONCAT(name, rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cast-tsql
+  dialect: tsql
+  sql: SELECT CAST(rfc AS VARCHAR(20)) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-coalesce-tsql
+  dialect: tsql
+  sql: SELECT COALESCE(rfc, 'x') FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-case-tsql
+  dialect: tsql
+  sql: SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-window-tsql
+  dialect: tsql
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cte-tsql
+  dialect: tsql
+  sql: WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-union-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers UNION ALL SELECT rfc FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-where-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers WHERE rfc = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-group-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers GROUP BY name, rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-order-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers ORDER BY rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-join-tsql
+  dialect: tsql
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-alias-tsql
+  dialect: tsql
+  sql: SELECT phone AS p FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-lower-tsql
+  dialect: tsql
+  sql: SELECT LOWER(phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-concat-tsql
+  dialect: tsql
+  sql: SELECT CONCAT(name, phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cast-tsql
+  dialect: tsql
+  sql: SELECT CAST(phone AS VARCHAR(20)) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-coalesce-tsql
+  dialect: tsql
+  sql: SELECT COALESCE(phone, 'x') FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-case-tsql
+  dialect: tsql
+  sql: SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-window-tsql
+  dialect: tsql
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cte-tsql
+  dialect: tsql
+  sql: WITH t AS (SELECT phone FROM customers) SELECT phone FROM t
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-union-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers UNION ALL SELECT phone FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-where-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers WHERE phone = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-group-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers GROUP BY name, phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-order-tsql
+  dialect: tsql
+  sql: SELECT name FROM customers ORDER BY phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-join-tsql
+  dialect: tsql
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-alias-sqlite
+  dialect: sqlite
+  sql: SELECT rfc AS r FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-lower-sqlite
+  dialect: sqlite
+  sql: SELECT LOWER(rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-concat-sqlite
+  dialect: sqlite
+  sql: SELECT CONCAT(name, rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cast-sqlite
+  dialect: sqlite
+  sql: SELECT CAST(rfc AS VARCHAR(20)) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-coalesce-sqlite
+  dialect: sqlite
+  sql: SELECT COALESCE(rfc, 'x') FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-case-sqlite
+  dialect: sqlite
+  sql: SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-window-sqlite
+  dialect: sqlite
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cte-sqlite
+  dialect: sqlite
+  sql: WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-union-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers UNION ALL SELECT rfc FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-where-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers WHERE rfc = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-group-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers GROUP BY name, rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-order-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers ORDER BY rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-join-sqlite
+  dialect: sqlite
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-alias-sqlite
+  dialect: sqlite
+  sql: SELECT phone AS p FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-lower-sqlite
+  dialect: sqlite
+  sql: SELECT LOWER(phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-concat-sqlite
+  dialect: sqlite
+  sql: SELECT CONCAT(name, phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cast-sqlite
+  dialect: sqlite
+  sql: SELECT CAST(phone AS VARCHAR(20)) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-coalesce-sqlite
+  dialect: sqlite
+  sql: SELECT COALESCE(phone, 'x') FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-case-sqlite
+  dialect: sqlite
+  sql: SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-window-sqlite
+  dialect: sqlite
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cte-sqlite
+  dialect: sqlite
+  sql: WITH t AS (SELECT phone FROM customers) SELECT phone FROM t
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-union-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers UNION ALL SELECT phone FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-where-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers WHERE phone = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-group-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers GROUP BY name, phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-order-sqlite
+  dialect: sqlite
+  sql: SELECT name FROM customers ORDER BY phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-join-sqlite
+  dialect: sqlite
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-alias-snowflake
+  dialect: snowflake
+  sql: SELECT rfc AS r FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-lower-snowflake
+  dialect: snowflake
+  sql: SELECT LOWER(rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-concat-snowflake
+  dialect: snowflake
+  sql: SELECT CONCAT(name, rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cast-snowflake
+  dialect: snowflake
+  sql: SELECT CAST(rfc AS VARCHAR(20)) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-coalesce-snowflake
+  dialect: snowflake
+  sql: SELECT COALESCE(rfc, 'x') FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-case-snowflake
+  dialect: snowflake
+  sql: SELECT CASE WHEN rfc IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-window-snowflake
+  dialect: snowflake
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY rfc) FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-cte-snowflake
+  dialect: snowflake
+  sql: WITH t AS (SELECT rfc FROM customers) SELECT rfc FROM t
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-union-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers UNION ALL SELECT rfc FROM customers
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-where-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers WHERE rfc = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-group-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers GROUP BY name, rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-order-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers ORDER BY rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-hide-join-snowflake
+  dialect: snowflake
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.rfc = c.rfc
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-alias-snowflake
+  dialect: snowflake
+  sql: SELECT phone AS p FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-lower-snowflake
+  dialect: snowflake
+  sql: SELECT LOWER(phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-concat-snowflake
+  dialect: snowflake
+  sql: SELECT CONCAT(name, phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cast-snowflake
+  dialect: snowflake
+  sql: SELECT CAST(phone AS VARCHAR(20)) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-coalesce-snowflake
+  dialect: snowflake
+  sql: SELECT COALESCE(phone, 'x') FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-case-snowflake
+  dialect: snowflake
+  sql: SELECT CASE WHEN phone IS NULL THEN 0 ELSE 1 END FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-window-snowflake
+  dialect: snowflake
+  sql: SELECT ROW_NUMBER() OVER (ORDER BY phone) FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-cte-snowflake
+  dialect: snowflake
+  sql: WITH t AS (SELECT phone FROM customers) SELECT phone FROM t
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-union-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers UNION ALL SELECT phone FROM customers
+  expect: allow
+  contains: ['***']
+  policy: *classes
+- id: class-mask-where-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers WHERE phone = 'x'
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-group-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers GROUP BY name, phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-order-snowflake
+  dialect: snowflake
+  sql: SELECT name FROM customers ORDER BY phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
+- id: class-mask-join-snowflake
+  dialect: snowflake
+  sql: SELECT c.name FROM customers c JOIN customers d ON d.phone = c.phone
+  expect: reject
+  codes: [hidden_column]
+  policy: *classes
