@@ -343,9 +343,12 @@ Set `"keyset_columns": {"customers": "id"}` to independently restrict simple
 keyset pagination on an already budgeted source. A limited SELECT from one
 direct table is refused before execution when its leading sort column is the
 configured key and its WHERE compares that key with a literal range bound.
-This also refuses ordinary limited range reads of the same shape. The rule
-does not track sequence history or match joins, CTEs, compound queries or
-expression-based cursor bounds. Aggregate results are not compared.
+It also counts row-value comparisons whose columns match a prefix of the
+sort order and whose bounds are all literals. These checks can also match
+ordinary limited range reads. The rule covers a direct table with scalar or
+tuple literal bounds. Joins, CTEs, compound queries and expression-based
+bounds remain subject to the row budget. Aggregate results are evaluated
+separately from pagination.
 
 Set `"keyset_page_limit": 2` to admit up to two matching requests per
 configured source and trusted session in a window of `window_seconds`.

@@ -28,8 +28,10 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
     engine = sa.create_engine(url)
     try:
         with engine.begin() as conn:
-            conn.exec_driver_sql(f"CREATE TABLE public.{table} (id INTEGER PRIMARY KEY)")
-            conn.exec_driver_sql(f"INSERT INTO public.{table} VALUES (1), (2), (3)")
+            conn.exec_driver_sql(
+                f"CREATE TABLE public.{table} (id INTEGER PRIMARY KEY, label TEXT)"
+            )
+            conn.exec_driver_sql(f"INSERT INTO public.{table} VALUES (1, 'a'), (2, 'b'), (3, 'c')")
 
         session = "first"
         server = create_server(
@@ -52,7 +54,11 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
                 async with Client(server) as client:
                     page = await client.call_tool("query", {"sql": query["sql"] + " OFFSET 1"})
                     cursor = await client.call_tool("query", {"sql": query["sql"] + " LIMIT 1"})
-                    repeated = await client.call_tool("query", {"sql": query["sql"] + " LIMIT 1"})
+                    composite = {
+                        "sql": f"SELECT id FROM public.{table} WHERE (id, label) > (1, 'a') "
+                        "ORDER BY id, label LIMIT 1"
+                    }
+                    repeated = await client.call_tool("query", composite)
                     allowed = await client.call_tool("query", query)
                     blocked = await client.call_tool("query", query)
                     session = "second"
