@@ -129,3 +129,30 @@ def test_new_adoption_capture_counts_verified_integration_evidence(
     assert "| Verified integrations | 2 |" in dashboard
     assert "[LangChain](https://github.com/jmmana/sqlguardllm/issues/169)" in dashboard
     assert "[Provider catalog](" + script["LANGCHAIN_CATALOG"] + ")" in dashboard
+
+
+def test_partial_milestone_reports_which_capture_lacks_each_metric() -> None:
+    script = runpy.run_path(str(SCRIPT))
+    baseline = script["BASELINE"]
+    milestone = {
+        **baseline,
+        "date": script["MILESTONE_DATE"],
+        "stars": None,
+        "pypi": None,
+        "nuget": 92,
+        "integrations": 2,
+        "npm_window": "2027-01-28 to 2027-02-26",
+    }
+    later = {**milestone, "date": "2027-03-01", "stars": 20, "pypi": 2000}
+
+    dashboard = script["render"]([baseline, milestone, later])
+    assert (
+        "The baseline capture lacks these metrics. NuGet downloads, Verified integrations."
+        in dashboard
+    )
+    assert "The milestone capture lacks these metrics. Stars, PyPI downloads." in dashboard
+    assert "| Stars | 9 | — | — |" in dashboard
+    assert (
+        "2026-10-30 to 2026-11-28 for the baseline and 2027-01-28 to 2027-02-26 for the milestone."
+        in dashboard
+    )
