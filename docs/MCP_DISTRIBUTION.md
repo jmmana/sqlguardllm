@@ -27,19 +27,22 @@ The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks
 | Channel | Issue | Status | Evidence |
 | --- | --- | --- | --- |
 | Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `1.0.0` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0) |
-| Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted for review | [Open PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
+| Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted November 30, 2026 UTC. Still awaiting upstream review on December 4 | [PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
 | Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Public listing verified December 4, 2026. The tracking issue records the original four-tool runtime inspection | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
-| MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Paid submission shown in the live form | [Submission form](https://mcp.so/submit) |
-| Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local stdio submission route unverified | [Platform announcement](https://smithery.ai/future) |
-| PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Submissions paused | [Directory](https://www.pulsemcp.com/servers) |
+| MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Local tracking closed December 1, 2026. The form required payment at that check | [Submission form](https://mcp.so/submit) |
+| Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local tracking closed December 1, 2026. A local stdio submission route was unverified | [Platform announcement](https://smithery.ai/future) |
+| PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Local tracking closed December 1, 2026. The directory had paused submissions | [Directory](https://www.pulsemcp.com/servers) |
 | AgentRank | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Public listing verified December 4, 2026 | [Public profile](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) |
 | nl2sql.ai | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Public listing verified December 4, 2026 | [Public profile](https://nl2sql.ai/tools/sqlguardllm) |
 | M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Verified Publisher confirmed December 4, 2026 | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
-| OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted for review | [Open PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
+| OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted November 30, 2026 UTC. Still awaiting upstream review on December 4 | [PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
 
-Product Hunt ([#145](https://github.com/jmmana/sqlguardllm/issues/145)) requires a verified personal account to use the launch editor. The launch has not been verified.
+The [Product Hunt tracking issue](https://github.com/jmmana/sqlguardllm/issues/145) closed on December 1, 2026. The launch editor required a verified personal account, and publication remained unverified.
 
-Check existing listings and current contribution rules before submitting. Record the submission and acceptance separately in the corresponding issue.
+Check existing listings and current contribution rules before submitting. Record
+the submission and acceptance separately in the corresponding issue. Adoption
+counts include confirmed public listings. The open upstream submissions remain
+in the tracker for follow-up by their maintainers.
 
 ## Published package verification
 
