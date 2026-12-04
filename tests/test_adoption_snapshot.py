@@ -156,3 +156,11 @@ def test_partial_milestone_reports_which_capture_lacks_each_metric() -> None:
         "2026-10-30 to 2026-11-28 for the baseline and 2027-01-28 to 2027-02-26 for the milestone."
         in dashboard
     )
+
+
+def test_public_directory_sources_have_distribution_evidence() -> None:
+    script = runpy.run_path(str(SCRIPT))
+    tracker = (SCRIPT.parents[1] / "docs" / "MCP_DISTRIBUTION.md").read_text(encoding="utf-8")
+    for name, url in script["LISTINGS"].items():
+        row = next(line for line in tracker.splitlines() if line.startswith(f"| {name} |"))
+        assert f"]({url})" in row

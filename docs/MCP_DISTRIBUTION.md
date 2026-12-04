@@ -18,22 +18,23 @@ both links in English and Spanish and confirm they start the same pinned demo.
 Run the [published package smoke check](#published-package-verification)
 separately to verify that the selected version installs and serves MCP over stdio.
 
-Use a trusted local policy, context supplied by the operator, and a read-only database account. See [MCP setup](MCP.md) and [threat model](THREAT_MODEL.md). Alpha software; not a replacement for database authorization.
+Use a trusted local policy, context supplied by the operator, and a read-only database account. See [MCP setup](MCP.md) and [threat model](THREAT_MODEL.md). Keep database authorization in place and consult the [stability policy](STABILITY.md).
 
 ## Distribution tracker
 
-The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks current status and evidence. Listing status below was verified on November 30, 2026 (Bogotá).
+The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks current status and evidence. Individual entries indicate when their public status was last checked. Other rows retain the historical outcomes and evidence in the linked issues.
 
 | Channel | Issue | Status | Evidence |
 | --- | --- | --- | --- |
 | Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `1.0.0` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0) |
 | Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted for review | [Open PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
-| Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Release `0.5.0-alpha.8` published; four tools verified by runtime inspection | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Public listing verified December 4, 2026. The tracking issue records the original four-tool runtime inspection | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Paid submission shown in the live form | [Submission form](https://mcp.so/submit) |
 | Smithery | [#140](https://github.com/jmmana/sqlguardllm/issues/140) | Local stdio submission route unverified | [Platform announcement](https://smithery.ai/future) |
 | PulseMCP | [#141](https://github.com/jmmana/sqlguardllm/issues/141) | Submissions paused | [Directory](https://www.pulsemcp.com/servers) |
-| Additional directories | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Existing listing verified | [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm) |
-| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Public profile · Verified Publisher | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
+| AgentRank | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Public listing verified December 4, 2026 | [Public profile](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) |
+| nl2sql.ai | [#142](https://github.com/jmmana/sqlguardllm/issues/142) | Public listing verified December 4, 2026 | [Public profile](https://nl2sql.ai/tools/sqlguardllm) |
+| M8ven | [#143](https://github.com/jmmana/sqlguardllm/issues/143) | Verified Publisher confirmed December 4, 2026 | [Public profile](https://m8ven.ai/mcp/jmmana/sqlguardllm) |
 | OWASP GenAI Crosswalk | [#144](https://github.com/jmmana/sqlguardllm/issues/144) | Submitted for review | [Open PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
 
 Product Hunt ([#145](https://github.com/jmmana/sqlguardllm/issues/145)) requires a verified personal account to use the launch editor. The launch has not been verified.
