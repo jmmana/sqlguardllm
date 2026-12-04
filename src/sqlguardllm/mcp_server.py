@@ -1149,7 +1149,11 @@ class _Tools:
         )
         refusal = "cohort_unavailable"
         if listing is not None and conn.dialect.name != "mssql":  # no snapshot guarantee there
-            ids = conn.exec_driver_sql(listing).fetchmany(budgets.cohort_limit(source) + 1)
+            result = conn.exec_driver_sql(listing)
+            try:
+                ids = result.fetchmany(budgets.cohort_limit(source) + 1)
+            finally:
+                result.close()
             refusal = budgets.admit_cohort(session, source, [row[0] for row in ids]) or ""
         if refusal:
             if self.language == "es":
