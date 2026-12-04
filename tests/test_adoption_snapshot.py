@@ -1,6 +1,6 @@
 import json
 import runpy
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -114,3 +114,18 @@ def test_restored_history_rejects_noncanonical_dates(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="YYYY-MM-DD"):
         script["load_history"](previous)
+
+
+def test_new_adoption_capture_counts_verified_integration_evidence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    script = runpy.run_path(str(SCRIPT))
+    collect = script["collect"]
+    monkeypatch.setitem(collect.__globals__, "measure", lambda _label, _read: None)
+    capture = collect(datetime(2026, 12, 3, tzinfo=timezone.utc))
+    assert capture["integrations"] == 2
+    assert script["BASELINE"]["integrations"] is None
+    dashboard = script["render"]([script["BASELINE"], capture])
+    assert "| Verified integrations | 2 |" in dashboard
+    assert "[LangChain](https://github.com/jmmana/sqlguardllm/issues/169)" in dashboard
+    assert "[Provider catalog](" + script["LANGCHAIN_CATALOG"] + ")" in dashboard
