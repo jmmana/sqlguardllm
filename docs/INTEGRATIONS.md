@@ -46,3 +46,7 @@ Runnable code for each stack, tested in CI with fake model output, is in **[RECI
 | [ChatIApp](https://github.com/jmmana/ChatIApp) | Uses sqlguardllm as its SQL guard; policies come from its semantic model |
 
 Using sqlguardllm somewhere else? Open a PR to add your recipe.
+
+## Vanna package
+
+For Vanna 2.x there is a ready-made package, [`vanna-sqlguardllm`](../clients/vanna/README.md): `guarded_run_sql_tool(runner, guard)` returns Vanna's `RunSqlTool` on top of a `GuardedSqlRunner`. It builds the guard context from the authenticated Vanna user, runs only the rewritten SQL and returns refusals (with violation codes) to the model as a failed tool result.
