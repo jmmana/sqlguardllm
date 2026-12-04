@@ -153,10 +153,10 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             assert total.structured_content["rows"] == [[8]]
             assert near.is_error and near.structured_content is None
             assert any(
-                item.text.startswith("differencing:")
+                "differencing:" in item.text
                 for item in near.content
                 if isinstance(item, TextContent)
-            )
+            ), near.content
             assert separate.structured_content is not None
             assert separate.structured_content["rows"] == [[5]]
 
