@@ -388,7 +388,9 @@ after one person joined would reveal that person's salary; the second request
 is refused. Asking twice for exactly the same rows is refused too. If the ids
 cannot be listed, the session is unknown, the cohort is larger than 512 ids, or
 the backend is SQL Server (no snapshot guarantee), the answer is
-`cohort_unavailable`. History is process-local and expires after
+`cohort_unavailable`. With the default limit, the identifier query requests at
+most 513 rows, including one extra to detect an oversized set. History is
+process-local and expires after
 `window_seconds`. Verified-catalog queries on a cohort source are refused.
 
 ### Aggregate cohort history for embedded applications

@@ -336,7 +336,8 @@ class RowBudgets:
         where = statement.args.get("where")
         if where is not None:
             query = query.where(where.this.copy())
-        return query.sql(dialect=dialect)
+        # Read one extra id to distinguish an exact fit from an incomplete cohort.
+        return query.limit(self.cohort_limit(source) + 1).sql(dialect=dialect)
 
     def admit_cohort(
         self, session: str | None, source: str, values: Iterable[object]

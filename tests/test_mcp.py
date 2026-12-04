@@ -996,6 +996,35 @@ def test_cohort_repeating_the_same_group_is_refused(url: str) -> None:
     assert call_error(server, "query", total).startswith("differencing:")
 
 
+def test_oversized_cohort_is_bounded_at_database_and_refuses_the_aggregate(url: str) -> None:
+    engine = create_engine(url)
+    server = create_server(
+        make_policy(),
+        engine,
+        row_budgets=RowBudgets(
+            {"salaries": 100},
+            60,
+            fixed_aggregate_sources=["salaries"],
+            cohorts={"salaries": ("id", 2)},
+            cohort_max_members=2,
+        ),
+        single_session=True,
+    )
+    reads: list[str] = []
+
+    @event.listens_for(engine, "before_cursor_execute")
+    def record_read(_conn: Any, _cursor: Any, statement: str, *_args: Any) -> None:
+        if statement.startswith("SELECT"):
+            reads.append(statement)
+
+    try:
+        total = {"sql": "SELECT SUM(amount) AS total FROM salaries"}
+        assert call_error(server, "query", total).startswith("cohort_unavailable:")
+        assert reads == ["SELECT id FROM salaries LIMIT 3"]
+    finally:
+        engine.dispose()
+
+
 def test_cohort_config_must_name_a_fixed_source() -> None:
     with pytest.raises(ValueError, match="fixed_aggregate_sources"):
         RowBudgets({"salaries": 5}, 60, cohorts={"salaries": ("id", 2)})
