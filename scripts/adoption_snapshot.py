@@ -25,6 +25,11 @@ LISTINGS = {
     "M8ven": "https://m8ven.ai/mcp/jmmana/sqlguardllm",
     "nl2sql.ai": "https://nl2sql.ai/tools/sqlguardllm",
 }
+LANGCHAIN_CATALOG = "https://docs.langchain.com/oss/python/integrations/providers/all_providers"
+VERIFIED_INTEGRATIONS = {
+    "Python MCP SDK stdio": f"{REPO}/issues/148",
+    "LangChain": f"{REPO}/issues/169",
+}
 BASELINE = {
     "date": "2026-11-29",
     "stars": 9,
@@ -127,7 +132,7 @@ def collect(now):
         "pypi": measure("PyPI", lambda: get_json(PYPI_STATS)["data"]["last_month"]),
         "nuget": measure("NuGet", nuget_downloads),
         "listings": len(LISTINGS) + int(active) if active is not None else None,
-        "integrations": 1,
+        "integrations": len(VERIFIED_INTEGRATIONS),
     }
 
 
@@ -209,7 +214,9 @@ def render(history):
             "lifetime downloads of the core package"
         ),
         "listings": f"[Distribution tracker]({REPO}/issues/132) and [MCP Registry]({REGISTRY})",
-        "integrations": f"[Python MCP SDK stdio smoke test]({REPO}/issues/148)",
+        "integrations": " · ".join(
+            f"[{name}]({url})" for name, url in VERIFIED_INTEGRATIONS.items()
+        ),
     }
     lines = [
         "# Adoption dashboard",
@@ -276,13 +283,13 @@ def render(history):
             "Confirmed listings: "
             + " · ".join(f"[{name}]({url})" for name, url in LISTINGS.items()),
             "",
-            "Integration counts use recorded end-to-end runtime evidence. "
+            "New snapshots count integrations with recorded end-to-end runtime evidence. "
+            "The history keeps the counts recorded on each capture date. "
             "See the [integration guide](INTEGRATIONS.md) for additional recipes.",
             "",
             "## Upstream integration outcomes",
             "",
-            "Last reviewed November 30, 2026. Track changes in "
-            f"[the upstream adoption epic]({REPO}/issues/164).",
+            f"Track changes in [the upstream adoption epic]({REPO}/issues/164).",
             "",
             "| Project | Status | Evidence |",
             "| --- | --- | --- |",
@@ -291,8 +298,10 @@ def render(history):
             "| Agno | Contribution inquiry, awaiting maintainer response | "
             "[Upstream comment](https://github.com/agno-agi/agno/issues/8643"
             "#issuecomment-7288071144) |",
-            "| LangChain | Package implemented, publication and documentation listing pending | "
-            f"[Implementation PR]({REPO}/pull/204) · [Tracking issue]({REPO}/issues/169) |",
+            "| LangChain | Package installation and runtime verified. "
+            "Provider listing verified on December 3, 2026 | "
+            f"[Provider catalog]({LANGCHAIN_CATALOG}) · "
+            f"[Installation and runtime evidence]({VERIFIED_INTEGRATIONS['LangChain']}) |",
             "| CrewAI | Dependency resolution passed, upstream contribution pending | "
             f"[Compatibility CI]({REPO}/actions/runs/46486253354) |",
             "| pandas-ai | Dependency conflict blocks adoption | "
