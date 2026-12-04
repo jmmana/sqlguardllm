@@ -164,3 +164,37 @@ def test_public_directory_sources_have_distribution_evidence() -> None:
     for name, url in script["LISTINGS"].items():
         row = next(line for line in tracker.splitlines() if line.startswith(f"| {name} |"))
         assert f"]({url})" in row
+
+
+def test_published_history_is_used_only_when_artifact_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = runpy.run_path(str(SCRIPT))
+    load_history = script["load_history"]
+    baseline = script["BASELINE"]
+    published = {**baseline, "date": "2026-12-04", "stars": 20}
+    calls = []
+
+    def read(url: str) -> list:
+        calls.append(url)
+        return [baseline, published]
+
+    monkeypatch.setitem(load_history.__globals__, "get_json", read)
+    artifact = tmp_path / "adoption-history.json"
+    assert load_history(artifact, restore_published=True)[published["date"]] == published
+    assert calls == [script["PUBLISHED_HISTORY"]]
+
+    newer = {**published, "date": "2026-12-05", "stars": 21}
+    artifact.write_text(json.dumps([baseline, newer]), encoding="utf-8")
+    assert load_history(artifact, restore_published=True)[newer["date"]] == newer
+    assert calls == [script["PUBLISHED_HISTORY"]]
+
+
+def test_empty_published_history_fails_before_replacing_captures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    load_history = runpy.run_path(str(SCRIPT))["load_history"]
+    monkeypatch.setitem(load_history.__globals__, "get_json", lambda _url: [])
+
+    with pytest.raises(ValueError, match="list of daily captures"):
+        load_history(None, restore_published=True)

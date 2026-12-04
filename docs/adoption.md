@@ -21,7 +21,7 @@ Baseline **2026-11-29** (UTC). Waiting for the first snapshot on or after **2027
 
 ## Snapshots
 
-The scheduled Docs workflow keeps the published baseline and carries later snapshots forward. For captures on the same UTC date, the latest successful value is kept for each metric. npm values must also describe the same download window.
+The scheduled Docs workflow keeps the published baseline and carries later snapshots forward. The public history is used if the previous CI artifact is unavailable. For captures on the same UTC date, the latest successful value is kept for each metric. npm values must also describe the same download window.
 
 | Date | Stars | Forks | External contributors | npm downloads | PyPI downloads | NuGet downloads | Public directory listings | Verified integrations |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

@@ -11,6 +11,7 @@ from urllib.request import Request, urlopen
 
 REPO = "https://github.com/jmmana/sqlguardllm"
 API = "https://api.github.com/repos/jmmana/sqlguardllm"
+PUBLISHED_HISTORY = "https://jmmana.github.io/sqlguardllm/assets/adoption-history.json"
 PYPI_STATS = "https://pypistats.org/api/packages/sqlguardllm/recent"
 NUGET_QUERY = "/query?q=packageid%3ASqlGuardLlm&prerelease=true"
 NUGET = "https://azuresearch-usnc.nuget.org" + NUGET_QUERY
@@ -170,15 +171,18 @@ def record_snapshot(history, row):
     history[row["date"]] = merged
 
 
-def load_history(previous):
+def load_history(previous, *, restore_published=False):
     """Restore daily captures while keeping the published baseline authoritative."""
     history = {BASELINE["date"]: BASELINE}
-    if previous is None or not previous.is_file():
+    if previous and previous.is_file():
+        rows = json.loads(previous.read_text(encoding="utf-8"))
+    elif restore_published:
+        rows = get_json(PUBLISHED_HISTORY)
+    else:
         return history
 
-    rows = json.loads(previous.read_text(encoding="utf-8"))
-    if not isinstance(rows, list):
-        raise ValueError("Adoption history must be a list of daily captures")
+    if not isinstance(rows, list) or (restore_published and not rows):
+        raise ValueError("Adoption history must contain a list of daily captures")
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("date"), str):
             raise ValueError("Adoption history contains a capture without a date")
@@ -274,7 +278,8 @@ def render(history):
             "## Snapshots",
             "",
             "The scheduled Docs workflow keeps the published baseline and carries later "
-            "snapshots forward. For captures on the same UTC date, "
+            "snapshots forward. The public history is used if the previous CI artifact "
+            "is unavailable. For captures on the same UTC date, "
             "the latest successful value is kept for "
             "each metric. npm values must also describe the same download window.",
             "",
@@ -333,10 +338,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--previous", type=Path)
     parser.add_argument(
+        "--restore-published",
+        action="store_true",
+        help="use the published history if the previous artifact is unavailable",
+    )
+    parser.add_argument(
         "--offline", action="store_true", help="Render without collecting live metrics"
     )
     args = parser.parse_args()
-    history = load_history(args.previous)
+    history = load_history(args.previous, restore_published=args.restore_published)
     if not args.offline:
         row = collect(datetime.now(timezone.utc))
         if row["date"] > BASELINE["date"]:
