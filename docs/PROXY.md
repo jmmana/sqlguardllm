@@ -64,3 +64,14 @@ Want it set up for you? [`sqlguardllm protect`](PROTECT.md) finds the server in 
 ## Examples
 
 Maps for common servers are in [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` and a `sqlserver.yaml` template. Tool names change between releases of these servers: list the tools of your version and adjust the map. The table above records the real-server checks for these maps. The unit tests also use a fake upstream.
+
+
+### Cohort-protected aggregate reads
+
+A proxy can enforce the cohort history by running protected aggregates through
+the local read-only database connection. Configure `cohorts` in
+`--row-budgets` and pass `--cohort-db-env` with the name of the environment
+variable that holds that connection URL. Install the `mcp` extra and use a map
+without passthrough tools. The configured database is authoritative for these
+sources. The proxy sends other mapped reads to the upstream tool as usual.
+See the [configuration details](DESIGN.md#mcp-row-budgets).

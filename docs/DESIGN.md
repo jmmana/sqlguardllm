@@ -403,6 +403,16 @@ uses it for both the membership read and the aggregate in the same snapshot.
 Other caller-selected filters are refused. The same cohort history covers
 filtered and unfiltered queries.
 
+Use `sqlguardllm proxy --row-budgets budgets.json --cohort-db-env NAME`
+with a map containing only guarded SQL tools. Set `NAME` to the name of an
+environment variable that holds a read-only URL for the database that supplies
+the protected aggregates. The proxy executes those queries through its local
+MCP engine, which computes membership and the aggregate in one snapshot.
+Each call to a protected source accepts only the mapped SQL argument. Other
+guarded queries can still run on the configured upstream. The proxy removes
+the database URL variable from the upstream process environment and returns
+only the protected result rows or a privacy refusal code.
+
 ### Aggregate cohort history for embedded applications
 
 `sqlguardllm.session_limits.AggregateCohorts` is an experimental Python
@@ -418,5 +428,5 @@ in the active window. At capacity it refuses new cohorts and retains all
 live comparisons. State is process-local. Applications
 must enforce minimum group size and stable identities separately. Comparisons
 do not span identities, workers or windows, or cover inference from combinations
-of several queries. Built-in MCP and proxy execution still use their separate
-fixed-cohort restrictions.
+of several queries. Built-in MCP execution and the proxy's local cohort route use the same
+history through the row-budget configuration.
