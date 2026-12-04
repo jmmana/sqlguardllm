@@ -68,6 +68,12 @@ si obtienen las identidades de las filas y el agregado de la misma instantánea.
 El historial compara los conjuntos dentro de una sesión, un origen y una ventana.
 Los servidores MCP y proxy incorporados aplican sus restricciones de conjunto fijo.
 
+En SQLite y PostgreSQL, las fuentes de agregados con historial pueden habilitar
+una [comparación directa sobre su identificador entero](../DESIGN.md#mcp-row-budgets).
+La lectura de integrantes y el cálculo del agregado usan la misma instantánea.
+MCP aplica el umbral de diferencia a los conjuntos con y sin filtro que se
+consultaron en la sesión.
+
 ## Diferenciales de parser encontrados
 
 Lugares donde el árbol de sqlglot no decía lo que haría el motor real. Cada uno se corrigió y tiene un caso en el corpus.

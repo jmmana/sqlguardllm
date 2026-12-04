@@ -393,6 +393,16 @@ most 513 rows, including one extra to detect an oversized set. History is
 process-local and expires after
 `window_seconds`. Verified-catalog queries on a cohort source are refused.
 
+To permit filtered cohorts, include an eligible source in
+`"cohort_id_filter_sources": ["salaries"]` in the same configuration. This
+option requires an `aggregate_only` policy on SQLite or PostgreSQL and a
+stable integer identifier on a trusted base table. It permits one direct
+comparison (`=`, `<>`, `<`, `<=`, `>`, or `>=`) between that identifier
+and an integer literal. MCP validates the predicate in the checked SQL and
+uses it for both the membership read and the aggregate in the same snapshot.
+Other caller-selected filters are refused. The same cohort history covers
+filtered and unfiltered queries.
+
 ### Aggregate cohort history for embedded applications
 
 `sqlguardllm.session_limits.AggregateCohorts` is an experimental Python

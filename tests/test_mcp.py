@@ -1025,6 +1025,41 @@ def test_oversized_cohort_is_bounded_at_database_and_refuses_the_aggregate(url: 
         engine.dispose()
 
 
+def test_filtered_cohorts_compare_actual_sqlite_memberships(url: str, db_path: Path) -> None:
+    for ident in range(4, 9):
+        _add_salary(db_path, ident)
+    budgets = RowBudgets(
+        {"salaries": 100},
+        60,
+        fixed_aggregate_sources=["salaries"],
+        cohorts={"salaries": ("id", 2)},
+        cohort_id_filter_sources=["salaries"],
+    )
+    server = create_server(make_policy(), url, row_budgets=budgets, single_session=True)
+    sql = "SELECT COUNT(*) FROM salaries"
+    assert call(server, "query", {"sql": sql})["rows"] == [[8]]
+    assert call_error(server, "query", {"sql": sql + " WHERE id <= 7"}).startswith("differencing:")
+    assert call(server, "query", {"sql": sql + " WHERE id <= 5"})["rows"] == [[5]]
+    assert call_error(server, "query", {"sql": sql + " WHERE amount > 10"}).startswith(
+        "aggregate_shape_restricted:"
+    )
+
+
+def test_filtered_cohorts_require_aggregate_only(url: str) -> None:
+    budgets = RowBudgets(
+        {"salaries": 100},
+        60,
+        fixed_aggregate_sources=["salaries"],
+        cohorts={"salaries": ("id", 2)},
+        cohort_id_filter_sources=["salaries"],
+    )
+    server = create_server(
+        make_policy(aggregate_only={}), url, row_budgets=budgets, single_session=True
+    )
+    query = {"sql": "SELECT COUNT(*) FROM salaries WHERE id <= 2"}
+    assert call_error(server, "query", query).startswith("cohort_unavailable:")
+
+
 def test_cohort_config_must_name_a_fixed_source() -> None:
     with pytest.raises(ValueError, match="fixed_aggregate_sources"):
         RowBudgets({"salaries": 5}, 60, cohorts={"salaries": ("id", 2)})
