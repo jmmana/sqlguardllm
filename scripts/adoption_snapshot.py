@@ -243,8 +243,7 @@ def render(history):
             [
                 f"Baseline **{baseline['date']}** (UTC). "
                 f"Milestone snapshot **{milestone['date']}** (UTC), "
-                f"the first capture on or after **{MILESTONE_DATE}**. "
-                "Rolling download windows may differ.",
+                f"the first capture on or after **{MILESTONE_DATE}**.",
                 "",
                 "| Metric | Baseline | Milestone | Change |",
                 "| --- | ---: | ---: | ---: |",
@@ -254,6 +253,21 @@ def render(history):
             old, new = baseline[key], milestone[key]
             change = "—" if old is None or new is None else f"{new - old:+,}"
             lines.append(f"| {label} | {format_count(old)} | {format_count(new)} | {change} |")
+        for label, snapshot in (("baseline", baseline), ("milestone", milestone)):
+            missing = [name for key, name in METRICS.items() if snapshot[key] is None]
+            if missing:
+                lines.extend(
+                    ["", f"The {label} capture lacks these metrics. {', '.join(missing)}."]
+                )
+        lines.extend(
+            [
+                "",
+                "The npm download windows are "
+                f"{baseline.get('npm_window') or 'unavailable'} for the baseline and "
+                f"{milestone.get('npm_window') or 'unavailable'} for the milestone. "
+                "PyPI reports a rolling month, and NuGet reports lifetime downloads.",
+            ]
+        )
     lines.extend(
         [
             "",
