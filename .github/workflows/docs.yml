@@ -31,13 +31,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           previous="$RUNNER_TEMP/adoption-history.json"
-          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=adoption-history&per_page=30"             --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")]
-                  | max_by(.created_at) | .id // empty')
-          if [ -n "$artifact" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$RUNNER_TEMP/adoption-history.zip"
-            unzip -p "$RUNNER_TEMP/adoption-history.zip" adoption-history.json > "$previous"
+          archive="$RUNNER_TEMP/adoption-history.zip"
+          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=adoption-history&per_page=30" \
+            --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")]
+                  | max_by(.created_at) | .id // empty') || artifact=""
+          if [ -n "$artifact" ] \
+            && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$archive" \
+            && unzip -p "$archive" adoption-history.json > "$previous.tmp"; then
+            mv "$previous.tmp" "$previous"
           fi
-          python scripts/adoption_snapshot.py --previous "$previous"
+          python scripts/adoption_snapshot.py --previous "$previous" --restore-published
       - name: Sum downloads across PyPI, npm and NuGet
         if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule')
         run: python scripts/total_downloads.py
