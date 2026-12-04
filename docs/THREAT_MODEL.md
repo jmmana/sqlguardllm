@@ -160,7 +160,7 @@ aggregates over the entire cohort defined by trusted policy, including its row
 filters. It refuses caller-selected subsets with `aggregate_shape_restricted`.
 Combine it with `aggregate_only` to enforce the minimum group size. Two supported
 aggregates over the same cohort can both succeed in one session, subject to the
-row budget. See the [configuration example](DESIGN.md#mcp-row-budgets).
+row budget, when cohort history is disabled. See the [configuration example](DESIGN.md#mcp-row-budgets).
 
 Keep the cohort stable over the reporting interval and review all views, tools
 and credentials that can expose the same data. This restriction operates on
@@ -183,7 +183,7 @@ confianza, incluidos sus filtros por fila. Rechaza los subconjuntos elegidos por
 el solicitante con `aggregate_shape_restricted`. Combínalo con
 `aggregate_only` para exigir el tamaño mínimo de grupo. Dos agregados admitidos
 sobre la misma población pueden ejecutarse en una sola sesión si hay saldo en
-el presupuesto. Consulta el [ejemplo de configuración](DESIGN.md#mcp-row-budgets).
+el presupuesto y el historial de conjuntos está desactivado. Consulta el [ejemplo de configuración](DESIGN.md#mcp-row-budgets).
 
 Mantén estable la población durante el periodo de reporte y revisa todas las
 vistas, herramientas y credenciales que pueden exponer los mismos datos. La
@@ -194,3 +194,14 @@ servidor MCP también compara los identificadores de cada agregado con los ya
 entregados a la misma sesión y rechaza los casi idénticos con `differencing`
 (límites: hasta 512 identificadores por población, historial en el proceso, sin
 SQL Server, sin protección entre sesiones o identidades).
+
+
+The [proxy's local cohort connection](PROXY.md#cohort-protected-aggregate-reads)
+can apply the same check before returning aggregates. The runtime corpus
+exercises row-budget exhaustion, session identification, paging restrictions,
+fixed aggregate shapes and cohort differences in one session at a time.
+
+La [conexión local del proxy](es/PROXY.md#agregados-protegidos-por-el-historial-de-conjuntos)
+aplica el mismo control antes de entregar los agregados. El corpus de
+ejecución cubre el presupuesto agotado, la identificación de sesión, la
+paginación, la forma de los agregados y la comparación dentro de cada sesión.

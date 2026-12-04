@@ -23,7 +23,7 @@ from mcp.types import CallToolResult, TextContent
 from sqlalchemy import create_engine, event
 
 from sqlguardllm import AuditLog, Policy
-from sqlguardllm.cli import main
+from sqlguardllm.cli import _read_row_budgets, main
 from sqlguardllm.mcp_server import _begin_read_only, _jsonable, create_server
 from sqlguardllm.result_delivery import ResultPolicy
 from sqlguardllm.session_limits import RowBudgets
@@ -1058,6 +1058,45 @@ def test_filtered_cohorts_require_aggregate_only(url: str) -> None:
     )
     query = {"sql": "SELECT COUNT(*) FROM salaries WHERE id <= 2"}
     assert call_error(server, "query", query).startswith("cohort_unavailable:")
+
+
+_PRIVACY_CASES = json.loads(
+    (Path(__file__).parent / "corpus/runtime/session_privacy.json").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("case", _PRIVACY_CASES, ids=[case["id"] for case in _PRIVACY_CASES])
+def test_session_privacy_corpus(
+    case: dict[str, Any], url: str, db_path: Path, tmp_path: Path
+) -> None:
+    for ident in range(4, 9):
+        _add_salary(db_path, ident)
+    budget_file = tmp_path / "budget.json"
+    budget_file.write_text(json.dumps(case["budget"]), encoding="utf-8")
+    session = case.get("session", "corpus-reader")
+    server = create_server(
+        make_policy(**case.get("policy", {})),
+        url,
+        row_budgets=_read_row_budgets(budget_file),
+        session_id=lambda: session,
+    )
+
+    async def run() -> None:
+        async with Client(server) as client:
+            for step in case["steps"]:
+                result = await client.call_tool("query", {"sql": step["sql"]})
+                if "code" in step:
+                    assert result.is_error and result.structured_content is None
+                    assert (
+                        text(result)
+                        .removeprefix("Error executing tool query: ")
+                        .startswith(step["code"] + ":")
+                    )
+                else:
+                    assert not result.is_error and result.structured_content is not None
+                    assert result.structured_content["rows"] == step["rows"]
+
+    anyio.run(run)
 
 
 def test_cohort_config_must_name_a_fixed_source() -> None:
