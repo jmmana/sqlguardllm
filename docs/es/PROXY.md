@@ -58,3 +58,13 @@ La política, `--role`, `--context`, `--language`, `--audit-log` y `--audit-sql`
 ## Ejemplos
 
 Hay mapas para servidores habituales en [`examples/proxy/`](https://github.com/jmmana/sqlguardllm/tree/main/examples/proxy): `dbhub.yaml`, `postgres-mcp-pro.yaml` y una plantilla `sqlserver.yaml`. Los nombres de herramientas cambian entre versiones de estos servidores: lista las herramientas de tu versión y ajusta el mapa. La tabla anterior registra las comprobaciones de estos mapas con servidores reales. Las pruebas unitarias también usan un servidor simulado.
+
+
+### Agregados protegidos por el historial de conjuntos
+
+Configura `cohorts` en `--row-budgets` y pasa a `--cohort-db-env` el nombre
+de la variable que contiene la URL de solo lectura de la base de datos de
+los agregados protegidos. Instala el extra `mcp` y usa un mapa sin herramientas
+de paso directo. El proxy calcula esos agregados en la conexión local y
+envía las demás consultas mapeadas al servidor ascendente.
+Consulta los [detalles de configuración](../DESIGN.md#mcp-row-budgets).

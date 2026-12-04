@@ -30,7 +30,7 @@ import math
 import os
 import sys
 import tempfile
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -247,6 +247,11 @@ def _parser() -> argparse.ArgumentParser:
         "--row-budgets",
         type=Path,
         help="JSON file with row budgets for mapped tools that return structured rows",
+    )
+    proxy.add_argument(
+        "--cohort-db-env",
+        metavar="NAME",
+        help="environment variable with the read-only database URL for cohort comparisons",
     )
     proxy.add_argument("--language", choices=LANGUAGES, default="en", help="message language")
     _add_audit_options(proxy)
@@ -964,6 +969,35 @@ def _run_mcp(
     return EXIT_OK
 
 
+def _proxy_cohort_reader(
+    policy: Policy,
+    database: str,
+    context: Mapping[str, Any] | None,
+    budgets: RowBudgets,
+    language: str,
+) -> Callable[[str], dict[str, Any]]:
+    import anyio  # noqa: PLC0415
+    from mcp import Client  # noqa: PLC0415
+
+    from sqlguardllm.mcp_server import create_server  # noqa: PLC0415
+
+    server = create_server(
+        policy,
+        database,
+        context=context,
+        language=language,
+        row_budgets=budgets,
+        single_session=True,
+    )
+
+    async def query(sql: str) -> dict[str, Any]:
+        async with Client(server) as client:
+            result = await client.call_tool("query", {"sql": sql})
+        return result.model_dump(by_alias=True)
+
+    return lambda sql: anyio.run(query, sql)
+
+
 def _proxy(
     args: argparse.Namespace, upstream: list[str], stdin: TextIO, stdout: TextIO, stderr: TextIO
 ) -> int:
@@ -995,8 +1029,30 @@ def _proxy(
             f"but the policy uses {policy.dialect!r}"
         )
     row_budgets = _read_row_budgets(args.row_budgets) if args.row_budgets is not None else None
+    cohort_reader = None
+    upstream_env = None
+    if row_budgets is not None and row_budgets.has_cohorts:
+        if tool_map.passthrough:
+            raise _UsageError("proxy cohort budgets require a map without passthrough tools")
+        db_env = args.cohort_db_env
+        database = os.environ.get(db_env) if db_env else None
+        if not db_env or not database:
+            raise _UsageError("proxy cohort budgets require --cohort-db-env with a database URL")
+        try:
+            cohort_reader = _proxy_cohort_reader(
+                policy, database, context, row_budgets, args.language
+            )
+        except ImportError as exc:
+            raise _UsageError('proxy cohort budgets need pip install "sqlguardllm[mcp]"') from exc
+        except ValueError as exc:
+            raise _UsageError(str(exc)) from None
+        upstream_env = {
+            key: value for key, value in os.environ.items() if key.casefold() != db_env.casefold()
+        }
+    elif args.cohort_db_env:
+        raise _UsageError("--cohort-db-env requires cohorts in --row-budgets")
     try:  # never echo the upstream command: it often holds a database password
-        server = StdioUpstream(upstream)
+        server = StdioUpstream(upstream, env=upstream_env)
     except OSError as exc:
         raise _UsageError(f"cannot start the upstream server: {exc.strerror or 'error'}") from None
     proxy = Proxy(
@@ -1006,6 +1062,7 @@ def _proxy(
         context,
         log=lambda message: print(message, file=stderr),
         row_budgets=row_budgets,
+        cohort_reader=cohort_reader,
     )
     return proxy.serve(stdin, stdout)
 
