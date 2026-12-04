@@ -1,0 +1,66 @@
+[
+  {
+    "id": "mcp-row-budget-exhausted",
+    "budget": {"row_budget": {"branches": 1}, "window_seconds": 60},
+    "steps": [
+      {"sql": "SELECT id FROM branches ORDER BY id LIMIT 1", "rows": [[1]]},
+      {"sql": "SELECT id FROM branches ORDER BY id LIMIT 1", "code": "row_budget_exceeded"}
+    ]
+  },
+  {
+    "id": "mcp-budget-session-unavailable",
+    "budget": {"row_budget": {"branches": 2}, "window_seconds": 60},
+    "session": null,
+    "steps": [
+      {"sql": "SELECT id FROM branches ORDER BY id LIMIT 1", "code": "row_budget_unavailable"}
+    ]
+  },
+  {
+    "id": "mcp-offset-pagination",
+    "budget": {"row_budget": {"branches": 2}, "window_seconds": 60, "reject_offset": true},
+    "steps": [
+      {"sql": "SELECT id FROM branches ORDER BY id LIMIT 1 OFFSET 0", "rows": [[1]]},
+      {"sql": "SELECT id FROM branches ORDER BY id LIMIT 1 OFFSET 1", "code": "paging_detected"}
+    ]
+  },
+  {
+    "id": "mcp-fixed-cohort-shape",
+    "budget": {
+      "row_budget": {"salaries": 8},
+      "window_seconds": 60,
+      "fixed_aggregate_sources": ["salaries"]
+    },
+    "steps": [
+      {"sql": "SELECT SUM(amount) FROM salaries WHERE id <= 5", "code": "aggregate_shape_restricted"}
+    ]
+  },
+  {
+    "id": "mcp-filtered-cohort-unavailable",
+    "policy": {"aggregate_only": {}},
+    "budget": {
+      "row_budget": {"salaries": 8},
+      "window_seconds": 60,
+      "fixed_aggregate_sources": ["salaries"],
+      "cohorts": {"salaries": {"id_column": "id", "min_difference": 2}},
+      "cohort_id_filter_sources": ["salaries"]
+    },
+    "steps": [
+      {"sql": "SELECT SUM(amount) FROM salaries WHERE id <= 5", "code": "cohort_unavailable"}
+    ]
+  },
+  {
+    "id": "mcp-filtered-cohort-difference",
+    "budget": {
+      "row_budget": {"salaries": 8},
+      "window_seconds": 60,
+      "fixed_aggregate_sources": ["salaries"],
+      "cohorts": {"salaries": {"id_column": "id", "min_difference": 2}},
+      "cohort_id_filter_sources": ["salaries"]
+    },
+    "steps": [
+      {"sql": "SELECT SUM(amount) FROM salaries", "rows": [[850]]},
+      {"sql": "SELECT SUM(amount) FROM salaries WHERE id <= 7", "code": "differencing"},
+      {"sql": "SELECT SUM(amount) FROM salaries WHERE id <= 5", "rows": [[700]]}
+    ]
+  }
+]
