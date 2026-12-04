@@ -29,7 +29,7 @@ The scheduled Docs workflow keeps the published baseline and carries later snaps
 
 ## Verification
 
-Directory counts use the confirmed public listings below and include the official MCP Registry when its entry is active. Open submissions are in the distribution epic.
+Directory counts use the confirmed public listings below and include the official MCP Registry when its entry is active. See the [distribution tracker](MCP_DISTRIBUTION.md#distribution-tracker) for dated evidence.
 
 Confirmed listings: [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) · [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) · [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) · [nl2sql.ai](https://nl2sql.ai/tools/sqlguardllm)
 

@@ -292,7 +292,8 @@ def render(history):
             "## Verification",
             "",
             "Directory counts use the confirmed public listings below and include the official "
-            "MCP Registry when its entry is active. Open submissions are in the distribution epic.",
+            "MCP Registry when its entry is active. See the "
+            "[distribution tracker](MCP_DISTRIBUTION.md#distribution-tracker) for dated evidence.",
             "",
             "Confirmed listings: "
             + " · ".join(f"[{name}]({url})" for name, url in LISTINGS.items()),
