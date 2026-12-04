@@ -99,6 +99,7 @@ class RowBudgets:
         fixed_aggregate_sources: Iterable[str] = (),
         cohorts: Mapping[str, tuple[str, int]] | None = None,
         cohort_max_members: int = 512,
+        cohort_id_filter_sources: Iterable[str] = (),
     ) -> None:
         if type(reject_offset) is not bool:
             raise ValueError("reject_offset must be true or false")
@@ -139,6 +140,9 @@ class RowBudgets:
                 raise ValueError("cohorts must name fixed_aggregate_sources and an id column")
             self._cohort_columns[name] = column
             minimums[name] = minimum
+        self._cohort_id_filters = {source.casefold() for source in cohort_id_filter_sources}
+        if not self._cohort_id_filters <= self._cohort_columns.keys():
+            raise ValueError("cohort_id_filter_sources must name sources configured in cohorts")
         self._cohort_max = cohort_max_members
         self._cohorts = (
             AggregateCohorts(minimums, window_seconds, max_members=cohort_max_members)
@@ -266,7 +270,7 @@ class RowBudgets:
         return True
 
     def permits_aggregate_shape(self, sql: str, dialect: str, tables: Iterable[str]) -> bool:
-        """Require direct whole-cohort aggregates on explicitly configured sources."""
+        """Require direct aggregate projections and an eligible cohort selector."""
         if not self._fixed_aggregate_sources:
             return True
         if not self._covered_tables(tables).intersection(self._fixed_aggregate_sources):
@@ -276,7 +280,9 @@ class RowBudgets:
         except SqlglotError:
             return False
         if not isinstance(statement, exp.Select) or any(
-            value for key, value in statement.args.items() if key not in {"from_", "expressions"}
+            value
+            for key, value in statement.args.items()
+            if key not in {"from_", "expressions", "where"}
         ):
             return False
         source = statement.args.get("from_")
@@ -290,6 +296,9 @@ class RowBudgets:
         ):
             return False
         if table.name.casefold() not in self._fixed_aggregate_sources:
+            return False
+        where = statement.args.get("where")
+        if where is not None and not self._permits_cohort_filter(where, table, dialect):
             return False
         for projection in statement.expressions:
             target = projection.this if isinstance(projection, exp.Alias) else projection
@@ -306,6 +315,31 @@ class RowBudgets:
             ):
                 return False
         return bool(statement.expressions)
+
+    def _permits_cohort_filter(self, where: exp.Where, table: exp.Table, dialect: str) -> bool:
+        source = table.name.casefold()
+        if dialect not in {"sqlite", "postgres"} or source not in self._cohort_id_filters:
+            return False
+        predicate = where.this.unnest()
+        if not isinstance(predicate, (exp.EQ, exp.NEQ, exp.LT, exp.LTE, exp.GT, exp.GTE)):
+            return False
+        column = predicate.this.unnest()
+        literal = predicate.expression.unnest()
+        if not isinstance(column, exp.Column) or not isinstance(column.this, exp.Identifier):
+            return False
+        expected = self._cohort_columns[source].lower()
+        name = column.name if column.this.quoted and dialect == "postgres" else column.name.lower()
+        return bool(
+            name == expected
+            and (not column.table or column.table.casefold() == table.alias_or_name.casefold())
+            and not column.db
+            and not column.catalog
+            and isinstance(literal, exp.Literal)
+            and literal.is_int
+        )
+
+    def uses_cohort_id_filters(self, tables: Iterable[str]) -> bool:
+        return bool(self._covered_tables(tables) & self._cohort_id_filters)
 
     @property
     def has_cohorts(self) -> bool:
@@ -335,6 +369,10 @@ class RowBudgets:
         query = exp.select(exp.column(self._cohort_columns[source])).from_(origin.this.copy())
         where = statement.args.get("where")
         if where is not None:
+            if source in self._cohort_id_filters and not self._permits_cohort_filter(
+                where, origin.this, dialect
+            ):
+                return None
             query = query.where(where.this.copy())
         # Read one extra id to distinguish an exact fit from an incomplete cohort.
         return query.limit(self.cohort_limit(source) + 1).sql(dialect=dialect)
