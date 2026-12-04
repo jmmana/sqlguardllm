@@ -166,7 +166,13 @@ class Upstream(Protocol):
 class StdioUpstream:
     """An MCP server started as a child process and spoken to over stdio."""
 
-    def __init__(self, argv: Sequence[str], timeout: float | None = _DEFAULT_TIMEOUT) -> None:
+    def __init__(
+        self,
+        argv: Sequence[str],
+        timeout: float | None = _DEFAULT_TIMEOUT,
+        *,
+        env: Mapping[str, str] | None = None,
+    ) -> None:
         """Start the server.
 
         Args:
@@ -185,6 +191,7 @@ class StdioUpstream:
             encoding="utf-8",
             errors="replace",
             bufsize=1,
+            env=env,
         )
         self._timeout = timeout
         self._lines: queue.Queue[str | None] = queue.Queue()
@@ -330,6 +337,7 @@ class Proxy:
         *,
         strict: bool = False,
         row_budgets: RowBudgets | None = None,
+        cohort_reader: Callable[[str], dict[str, Any]] | None = None,
     ) -> None:
         if guard.policy.sensitive_tables or guard.policy.untrusted_columns:
             raise ProxyConfigError(
@@ -348,7 +356,13 @@ class Proxy:
         self._log = log or (lambda message: print(message, file=sys.stderr))
         self._strict = strict or config.strict
         if row_budgets is not None and row_budgets.has_cohorts:
-            raise ValueError("cohorts are only enforced by the MCP server, not by the proxy")
+            if cohort_reader is None:
+                raise ProxyConfigError("proxy cohort budgets require a local cohort database")
+            if config.passthrough:
+                raise ProxyConfigError(
+                    "proxy cohort budgets require a map without passthrough tools"
+                )
+        self._cohort_reader = cohort_reader
         self._row_budgets = row_budgets
         self._reported = False
         self._verified = False
@@ -539,6 +553,13 @@ class Proxy:
         if not result.ok or result.sql is None:
             return reply(_tool_error(_violation_text(result.violations)))
         budgets = self._row_budgets
+        cohort_source = budgets.cohort_source(result.tables) if budgets is not None else None
+        if cohort_source is not None:
+            if arguments.keys() != {sql_arg}:
+                return reply(
+                    _privacy_error("cohort_unavailable", "the cohort tool accepts only SQL")
+                )
+            return reply(self._cohort_result(sql))
         if budgets is not None and not budgets.permits_aggregate_shape(
             sql, self.guard.policy.dialect, result.tables
         ):
@@ -575,15 +596,41 @@ class Proxy:
             return reply(
                 _privacy_error("row_budget_exceeded", "the session row budget was exceeded")
             )
-        # Return only the charged row payload. An upstream text block or extra field may contain
-        # additional data outside the supported row format.
+        return reply(self._rows_result(rows))
+
+    def _cohort_result(self, sql: str) -> dict[str, Any]:
+        assert self._cohort_reader is not None
+        try:
+            outcome = self._cohort_reader(sql)
+        except Exception:
+            return _privacy_error("cohort_unavailable", "the cohort query could not be checked")
+        if outcome.get("isError"):
+            for item in outcome.get("content") or []:
+                if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+                    continue
+                message = item["text"].removeprefix("Error executing tool query: ")
+                code, sep, _ = message.partition(":")
+                if sep and code in {
+                    "differencing",
+                    "aggregate_shape_restricted",
+                    "row_budget_exceeded",
+                    "paging_detected",
+                }:
+                    return _privacy_error(code, "the cohort query was refused")
+            return _privacy_error("cohort_unavailable", "the cohort query could not be checked")
+        data = outcome.get("structuredContent")
+        rows = data.get("rows") if isinstance(data, dict) else None
+        if not isinstance(rows, list) or not all(isinstance(row, list) for row in rows):
+            return _privacy_error("cohort_unavailable", "the cohort query returned invalid rows")
+        return self._rows_result(rows)
+
+    @staticmethod
+    def _rows_result(rows: list[Any]) -> dict[str, Any]:
         payload = {"rows": rows}
-        return reply(
-            {
-                "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
-                "structuredContent": payload,
-            }
-        )
+        return {
+            "content": [{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
+            "structuredContent": payload,
+        }
 
     # Transport -------------------------------------------------------------------------------
 

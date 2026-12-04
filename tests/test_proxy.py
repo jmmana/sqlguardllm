@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import sqlite3
 import sys
 import textwrap
 from pathlib import Path
@@ -541,10 +542,103 @@ def test_proxy_refuses_cohort_budgets_it_cannot_enforce() -> None:
     budgets = RowBudgets(
         {"invoices": 2}, 60, fixed_aggregate_sources=["invoices"], cohorts={"invoices": ("id", 2)}
     )
-    with pytest.raises(ValueError, match="only enforced by the MCP server"):
+    with pytest.raises(ValueError, match="require a local cohort database"):
         Proxy(
             Guard(Policy(dialect="postgres", tables={"invoices"})),
             MAP,
             IdleUpstream(),
             row_budgets=budgets,
         )
+    with pytest.raises(ValueError, match="without passthrough tools"):
+        Proxy(
+            Guard(Policy(dialect="postgres", tables={"invoices"})),
+            MAP,
+            IdleUpstream(),
+            row_budgets=budgets,
+            cohort_reader=lambda _: {},
+        )
+
+
+def test_proxy_cli_routes_cohorts_to_its_database(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("mcp")
+    pytest.importorskip("sqlalchemy")
+
+    database = tmp_path / "local.sqlite"
+    with sqlite3.connect(database) as conn:
+        conn.execute("CREATE TABLE salaries (id INTEGER PRIMARY KEY, amount INTEGER)")
+        conn.executemany("INSERT INTO salaries VALUES (?, ?)", [(i, 10 * i) for i in range(1, 9)])
+    policy = tmp_path / "policy.json"
+    policy.write_text(
+        json.dumps({"dialect": "sqlite", "tables": ["salaries"], "aggregate_only": {"salaries": 2}})
+    )
+    tool_map = tmp_path / "map.json"
+    tool_map.write_text(json.dumps({"sql_tools": {"execute_sql": {"sql_arg": "sql"}}}))
+    budgets = tmp_path / "budget.json"
+    budgets.write_text(
+        json.dumps(
+            {
+                "row_budget": {"salaries": 2},
+                "window_seconds": 60,
+                "fixed_aggregate_sources": ["salaries"],
+                "cohorts": {"salaries": {"id_column": "id", "min_difference": 2}},
+                "cohort_id_filter_sources": ["salaries"],
+            }
+        )
+    )
+    upstream = FakeUpstream()
+    monkeypatch.setenv("TEST_LOCAL_COHORT_DB", f"sqlite:///{database}")
+
+    def start_upstream(_command: list[str], *, env: dict[str, str]) -> FakeUpstream:
+        assert "TEST_LOCAL_COHORT_DB" not in env
+        return upstream
+
+    monkeypatch.setattr("sqlguardllm.proxy.StdioUpstream", start_upstream)
+    sql = "SELECT COUNT(*) FROM salaries"
+    queries = [
+        {"sql": sql},
+        {"sql": sql + " WHERE id <= 7"},
+        {"sql": sql + " WHERE id <= 5"},
+        {"sql": sql, "extra": "unsupported"},
+    ]
+    messages = [
+        {
+            "jsonrpc": "2.0",
+            "id": i,
+            "method": "tools/call",
+            "params": {"name": "execute_sql", "arguments": arguments},
+        }
+        for i, arguments in enumerate(queries, 1)
+    ]
+    stdin = io.StringIO("".join(json.dumps(message) + "\n" for message in messages))
+    stdout, stderr = io.StringIO(), io.StringIO()
+    assert (
+        main(
+            [
+                "proxy",
+                "--policy",
+                str(policy),
+                "--map",
+                str(tool_map),
+                "--row-budgets",
+                str(budgets),
+                "--cohort-db-env",
+                "TEST_LOCAL_COHORT_DB",
+                "--",
+                "unused-upstream",
+            ],
+            stdin,
+            stdout,
+            stderr,
+        )
+        == 0
+    ), stderr.getvalue()
+    results = [json.loads(line)["result"] for line in stdout.getvalue().splitlines()]
+    assert [result["structuredContent"] for result in results] == [
+        {"rows": [[8]]},
+        {"code": "differencing"},
+        {"rows": [[5]]},
+        {"code": "cohort_unavailable"},
+    ]
+    assert upstream.tool_calls() == []
