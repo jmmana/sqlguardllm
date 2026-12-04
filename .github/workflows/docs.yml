@@ -6,7 +6,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "20 4 * * 1"
+    # The 90-day adoption milestone falls on Saturday, 2027-02-27 UTC.
+    - cron: "20 4 * * 6"
 
 permissions:
   contents: read

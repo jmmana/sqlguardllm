@@ -44,6 +44,10 @@ the submission and acceptance separately in the corresponding issue. Adoption
 counts include confirmed public listings. The open upstream submissions remain
 in the tracker for follow-up by their maintainers.
 
+The [adoption dashboard](adoption.md) refreshes weekly on Saturdays at
+04:20 UTC and on pushes to `main`. The weekly schedule includes the first
+eligible date for the 90-day snapshot, February 27, 2027 UTC.
+
 ## Published package verification
 
 Run the CLI check before configuring a client:
