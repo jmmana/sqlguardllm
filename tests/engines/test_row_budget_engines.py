@@ -121,6 +121,46 @@ def test_postgres_mcp_row_budget_is_scoped_to_the_session() -> None:
             )
 
         anyio.run(verify_fixed_aggregate)
+        with engine.begin() as conn:
+            conn.exec_driver_sql(
+                f"INSERT INTO public.{table} SELECT id, 'x' FROM generate_series(4, 8) AS id"
+            )
+        filtered_server = create_server(
+            Policy(
+                dialect="postgres",
+                tables={f"public.{table}"},
+                aggregate_only={f"public.{table}": 2},
+            ),
+            engine,
+            row_budgets=RowBudgets(
+                {table: 8},
+                60,
+                fixed_aggregate_sources=[table],
+                cohorts={table: ("id", 2)},
+                cohort_id_filter_sources=[table],
+            ),
+            single_session=True,
+        )
+
+        async def verify_filtered_cohort() -> None:
+            sql = f"SELECT COUNT(*) FROM public.{table}"
+            with anyio.fail_after(30):
+                async with Client(filtered_server) as client:
+                    total = await client.call_tool("query", {"sql": sql})
+                    near = await client.call_tool("query", {"sql": sql + " WHERE id <= 7"})
+                    separate = await client.call_tool("query", {"sql": sql + " WHERE id <= 5"})
+            assert total.structured_content is not None
+            assert total.structured_content["rows"] == [[8]]
+            assert near.is_error and near.structured_content is None
+            assert any(
+                "differencing:" in item.text
+                for item in near.content
+                if isinstance(item, TextContent)
+            ), near.content
+            assert separate.structured_content is not None
+            assert separate.structured_content["rows"] == [[5]]
+
+        anyio.run(verify_filtered_cohort)
     finally:
         with engine.begin() as conn:
             conn.exec_driver_sql(f"DROP TABLE IF EXISTS public.{table}")

@@ -1014,13 +1014,28 @@ class _Tools:
         def budget_session() -> str | None:
             return self._session_id() if self._explicit_resolver else self._session_object(ctx)
 
+        if (
+            self.row_budgets is not None
+            and self.row_budgets.uses_cohort_id_filters(decision.tables)
+            and (
+                self.engine.dialect.name not in {"sqlite", "postgresql"}
+                or not all(
+                    self._marker(self.compiled.aggregate_only.keys(), self._resolve(source))
+                    for source in decision.tables
+                )
+            )
+        ):
+            raise ToolError(
+                "cohort_unavailable: filtered cohorts require aggregate_only "
+                "on SQLite or PostgreSQL"
+            )
         if self.row_budgets is not None and not self.row_budgets.permits_aggregate_shape(
             sql, self.dialect, decision.tables
         ):
             message = (
-                "Este origen requiere agregados sobre el conjunto completo de filas permitido."
+                "La forma de este agregado no está permitida para este origen."
                 if self.language == "es"
-                else "This source requires aggregates over the full set of permitted rows."
+                else "This aggregate shape is not allowed for this source."
             )
             raise ToolError(f"aggregate_shape_restricted: {message}")
         if self.row_budgets is not None and not self.row_budgets.permits_offset(
