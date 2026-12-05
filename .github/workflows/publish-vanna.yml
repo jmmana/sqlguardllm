@@ -1,0 +1,71 @@
+name: Publish vanna-sqlguardllm
+
+# Publishes the vanna-sqlguardllm package (clients/vanna) to PyPI with Trusted Publishing
+# (OIDC): no token is stored. It is separate from release.yml on purpose: this package has its own
+# version and release cadence. Run it by hand from main with the exact version.
+#
+# One-time setup, on PyPI (https://pypi.org/manage/account/publishing/), a pending publisher:
+#   project  vanna-sqlguardllm
+#   owner    jmmana    repository  sqlguardllm
+#   workflow publish-vanna.yml    environment  pypi-vanna
+# and create the environment `pypi-vanna` in the repository settings.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version of clients/vanna on main (for example 0.1.0a1)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-vanna
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+      - name: The requested version is the one in the package
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          actual=$(grep -m1 '^version = ' clients/vanna/pyproject.toml | cut -d'"' -f2)
+          if [ "$actual" != "$REQUESTED_VERSION" ]; then
+            echo "clients/vanna is $actual, not $REQUESTED_VERSION" >&2
+            exit 1
+          fi
+      - name: Tests against the current Vanna
+        run: uv run --with "./clients/vanna[test]" --with pytest pytest clients/vanna/tests -q
+      - run: uv build clients/vanna --out-dir dist
+      - name: Smoke-test wheel with runtime dependencies only
+        run: |
+          wheel=$(find dist -maxdepth 1 -name 'vanna_sqlguardllm-*.whl')
+          test -n "$wheel"
+          uv run --isolated --no-project --with "./$wheel" python -c 'import vanna_sqlguardllm'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-vanna
+      url: https://pypi.org/project/vanna-sqlguardllm/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
