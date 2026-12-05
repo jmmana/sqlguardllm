@@ -1,0 +1,36 @@
+name: llama-index-tools-sqlguardllm
+
+on:
+  pull_request:
+    paths:
+      - "clients/llamaindex/**"
+      - ".github/workflows/llamaindex-package.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Build, test and lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: uv build clients/llamaindex --out-dir dist
+      - name: Smoke-test wheel with runtime dependencies only
+        run: |
+          wheel=$(find dist -maxdepth 1 -name 'llama_index_tools_sqlguardllm-*.whl')
+          test -n "$wheel"
+          uv run --isolated --no-project --with "./$wheel" python -c 'import llama_index.tools.sqlguardllm'
+      - name: Tests
+        run: >
+          uv run --with "./clients/llamaindex[test]" --with pytest
+          pytest clients/llamaindex/tests -q
+      - name: Lint
+        run: uvx ruff check clients/llamaindex
