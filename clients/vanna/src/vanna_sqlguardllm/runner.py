@@ -33,9 +33,9 @@ def user_context(context: ToolContext) -> Mapping[str, Any]:
     """Default trusted context: ``{user.id}`` and ``{user.<key>}`` from the Vanna user.
 
     The values come from the ``User`` your ``UserResolver`` authenticated (its ``metadata``),
-    never from the model.
+    never from the model. The authenticated ``id`` always wins over a ``metadata["id"]``.
     """
-    return {"user": {"id": context.user.id, **context.user.metadata}}
+    return {"user": {**context.user.metadata, "id": context.user.id}}
 
 
 class GuardedSqlRunner(SqlRunner):
