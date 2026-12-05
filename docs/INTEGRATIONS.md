@@ -40,7 +40,7 @@ Runnable code for each stack, tested in CI with fake model output, is in **[RECI
 |---|---|
 | Plain Python (DB-API) / SQLAlchemy | Wrap the function that executes SQL (above): [`generic_wrapper.py`](../examples/generic_wrapper.py), [`sqlalchemy_wrapper.py`](../examples/sqlalchemy_wrapper.py) |
 | LangChain | `guard.enforce()` inside the `sql_db_query` tool, or a guarded `SQLDatabase` for langchain-community's toolkit: [`langchain_sql.py`](../examples/langchain_sql.py), [`langchain_community_sql.py`](../examples/langchain_community_sql.py) |
-| LlamaIndex | A guarded `SQLDatabase.run_sql()` under its query engines: [`llamaindex_sql.py`](../examples/llamaindex_sql.py) |
+| LlamaIndex | A guarded `SQLDatabase.run_sql()` under its query engines: [`llamaindex_sql.py`](../examples/llamaindex_sql.py), or the standalone package [`llama-index-tools-sqlguardllm`](../clients/llamaindex/README.md) (`GuardedSQLDatabase` and `SQLGuardToolSpec`) |
 | Vanna | A guarded `SqlRunner` for `RunSqlTool`: [`vanna_runner.py`](../examples/vanna_runner.py) |
 | MCP | The built-in server, `sqlguardllm mcp`: [MCP.md](MCP.md) |
 | [ChatIApp](https://github.com/jmmana/ChatIApp) | Uses sqlguardllm as its SQL guard; policies come from its semantic model |
