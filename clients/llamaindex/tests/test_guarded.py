@@ -118,3 +118,12 @@ def test_nl_sql_engine_with_fake_llm(db: GuardedSQLDatabase) -> None:
     resp = engine.query("emails?")
     assert SECRET not in str(resp.response)
     assert "hidden_column" in str(resp.response)
+
+
+def test_insert_into_table_is_refused(db: GuardedSQLDatabase, engine: Engine) -> None:
+    with engine.connect() as conn:
+        before = conn.execute(sqlalchemy.text("SELECT COUNT(*) FROM invoices")).scalar()
+    with pytest.raises(PermissionError):
+        db.insert_into_table("invoices", {"id": 999, "branch_id": 1, "total": 1.0})
+    with engine.connect() as conn:
+        assert conn.execute(sqlalchemy.text("SELECT COUNT(*) FROM invoices")).scalar() == before

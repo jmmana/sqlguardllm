@@ -70,6 +70,12 @@ class GuardedSQLDatabase(SQLDatabase):
             raise QueryRefused(tuple(result.violations))
         return super().run_sql(result.sql)
 
+    def insert_into_table(self, table_name: str, data: dict[str, Any]) -> None:
+        """Refused: ``SQLDatabase`` would write without going through the guard."""
+        raise PermissionError(
+            "GuardedSQLDatabase is read-only: insert_into_table bypasses the guard"
+        )
+
     def get_table_columns(self, table_name: str) -> list[Any]:
         hidden = _hidden(self.guard.policy, table_name)
         return [c for c in super().get_table_columns(table_name) if c["name"].lower() not in hidden]
