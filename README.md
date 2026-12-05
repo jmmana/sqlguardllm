@@ -12,7 +12,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 [![Total downloads across PyPI, npm and NuGet](https://img.shields.io/endpoint?url=https%3A%2F%2Fjmmana.github.io%2Fsqlguardllm%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://jmmana.github.io/sqlguardllm/adoption/)
 
 [![PyPI total downloads](https://img.shields.io/pepy/dt/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/sqlguardllm)
-[![npm downloads per month](https://img.shields.io/npm/dm/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
+[![npm total downloads](https://img.shields.io/npm/d18m/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
 [![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
 
 [![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0)
