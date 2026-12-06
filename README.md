@@ -9,11 +9,11 @@
 
 Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit, in 30+ dialects. Writes, stored procedures and untrusted data are opt-in and controlled.
 
-<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="docs/assets/badges/registry.svg" height="36"></a>
-<a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Listed in LangChain integrations" src="docs/assets/badges/langchain.svg" height="36"></a>
+<!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry.svg" height="36"></a>
+<a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="LangChain integrations" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-langchain-integrations.svg" height="36"></a>
 
-<!-- Download cards and the sections at the end: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light.svg"></picture></a>
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light.svg"></picture></a>
 
 <a href="https://pepy.tech/projects/sqlguardllm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-light.svg"></picture></a>
 <a href="https://npm-stat.com/charts.html?package=sqlguardllm&amp;from=2026-11-26"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-light.svg"></picture></a>
