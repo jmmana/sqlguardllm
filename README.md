@@ -422,6 +422,7 @@ A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue
 
 <a href="https://www.linkedin.com/in/jmmana/"><img alt="Connect on LinkedIn" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/linkedin.svg" height="36"></a>
 <a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20sqlguardllm%20on%20GitHub"><img alt="Chat on WhatsApp" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Message on Telegram" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/telegram.svg" height="36"></a>
 <a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email.svg" height="36"></a>
 <a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website.svg" height="36"></a>
 
