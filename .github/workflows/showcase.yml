@@ -24,4 +24,4 @@ jobs:
     permissions:
       contents: write # replaces the images branch
     steps:
-      - uses: jmmana/.github/showcase@6448b1b67e7024dd92d7a12533c8449f4cb01750 # v1
+      - uses: jmmana/.github/showcase@12ed22dc2507c5e4c3598a45152bd70c48f75e65 # v1
