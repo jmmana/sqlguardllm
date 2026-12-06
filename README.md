@@ -9,14 +9,15 @@
 
 Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit, in 30+ dialects. Writes, stored procedures and untrusted data are opt-in and controlled.
 
-[![Total downloads across PyPI, npm and NuGet](https://img.shields.io/endpoint?url=https%3A%2F%2Fjmmana.github.io%2Fsqlguardllm%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://jmmana.github.io/sqlguardllm/adoption/)
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="docs/assets/badges/registry.svg" height="36"></a>
+<a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Listed in LangChain integrations" src="docs/assets/badges/langchain.svg" height="36"></a>
 
-[![PyPI total downloads](https://img.shields.io/pepy/dt/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/sqlguardllm)
-[![npm total downloads](https://img.shields.io/npm/d18m/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
-[![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
+<!-- Download cards and the sections at the end: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light.svg"></picture></a>
 
-[![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0)
-[![Listed in LangChain integrations](docs/assets/badges/langchain.svg)](https://docs.langchain.com/oss/python/integrations/providers/all_providers)
+<a href="https://pepy.tech/projects/sqlguardllm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-light.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=sqlguardllm&amp;from=2026-11-26"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-light.svg"></picture></a>
+<a href="https://www.nuget.org/packages/SqlGuardLlm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-light.svg"></picture></a>
 
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](LICENSE)
@@ -404,3 +405,25 @@ A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue
 ## License
 
 [Apache-2.0](LICENSE) © 2026 Juan Castillo. sqlguardllm was born inside [ChatIApp](https://github.com/jmmana/ChatIApp), an open-source chat that turns business questions into safe SQL.
+
+## Downloads
+
+<div align="center">
+
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/chart-dark.svg"><img alt="Downloads per day" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/chart-light.svg"></picture></a>
+
+</div>
+
+## Built by
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-dark.svg"><img alt="Built by Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-light.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/linkedin.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hi%20Juan%2C%20I%20found%20sqlguardllm%20on%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/whatsapp.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/telegram.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website.svg" height="36"></a>
+
+</div>
