@@ -24,6 +24,17 @@ def test_nuget_falls_back_to_the_exact_package(monkeypatch: pytest.MonkeyPatch) 
     assert all("q=packageid%3ASqlGuardLlm" in url for url in calls)
 
 
+def test_nuget_takes_the_larger_count_of_the_two_replicas(monkeypatch: pytest.MonkeyPatch) -> None:
+    collect = runpy.run_path(str(SCRIPT))["nuget_downloads"]
+    counts = iter([497, 730])  # one replica stalled, the other caught up with nuget.org
+    monkeypatch.setitem(
+        collect.__globals__,
+        "get_json",
+        lambda url: {"data": [{"id": "SqlGuardLlm", "totalDownloads": next(counts)}]},
+    )
+    assert collect() == 730
+
+
 def test_invalid_count_is_reported_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
     collect = runpy.run_path(str(SCRIPT))["nuget_downloads"]
     monkeypatch.setitem(

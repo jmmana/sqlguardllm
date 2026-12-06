@@ -9,14 +9,15 @@
 
 Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit, in 30+ dialects. Writes, stored procedures and untrusted data are opt-in and controlled.
 
-[![Total downloads across PyPI, npm and NuGet](https://img.shields.io/endpoint?url=https%3A%2F%2Fjmmana.github.io%2Fsqlguardllm%2Fassets%2Ftotal-downloads.json&style=for-the-badge)](https://jmmana.github.io/sqlguardllm/adoption/)
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="docs/assets/badges/registry.svg" height="36"></a>
+<a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Listed in LangChain integrations" src="docs/assets/badges/langchain.svg" height="36"></a>
 
-[![PyPI total downloads](https://img.shields.io/pepy/dt/sqlguardllm?style=for-the-badge&logo=pypi&logoColor=white&label=PyPI%20downloads&color=10B981)](https://pepy.tech/projects/sqlguardllm)
-[![npm total downloads](https://img.shields.io/npm/d18m/sqlguardllm?style=for-the-badge&logo=npm&logoColor=white&label=npm%20downloads&color=CB3837)](https://www.npmjs.com/package/sqlguardllm)
-[![NuGet total downloads](https://img.shields.io/nuget/dt/SqlGuardLlm?style=for-the-badge&logo=nuget&logoColor=white&label=NuGet%20downloads&color=004880)](https://www.nuget.org/packages/SqlGuardLlm)
+<!-- Download cards: drawn every hour by .github/workflows/download-cards.yml from the registries' own counts. -->
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light.svg"></picture></a>
 
-[![MCP Registry](docs/assets/badges/registry.svg)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0)
-[![Listed in LangChain integrations](docs/assets/badges/langchain.svg)](https://docs.langchain.com/oss/python/integrations/providers/all_providers)
+<a href="https://pepy.tech/projects/sqlguardllm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-dark.svg"><img alt="PyPI downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-light.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=sqlguardllm&amp;from=2026-11-25"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-dark.svg"><img alt="npm downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-light.svg"></picture></a>
+<a href="https://www.nuget.org/packages/SqlGuardLlm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-dark.svg"><img alt="NuGet downloads" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-light.svg"></picture></a>
 
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](LICENSE)
