@@ -2,6 +2,10 @@
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for setup, design principles and validation commands.
 
+README and analytics follow https://github.com/jmmana/.github/blob/main/STANDARD.md: the download
+cards, the Downloads chart and the Built by section come from the `badges` branch, drawn every
+hour by `.github/workflows/showcase.yml`. Change their look in jmmana/.github, not here.
+
 ## Finish one issue at a time
 
 - Check open PRs and dependencies before starting; reuse existing work instead of duplicating it.

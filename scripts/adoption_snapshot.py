@@ -90,6 +90,12 @@ def external_contributors():
 
 
 def nuget_downloads():
+    """Lifetime downloads of the core package.
+
+    NuGet Search runs two regional replicas whose counts can drift apart for days (one stalled at
+    497 while nuget.org showed 730). Downloads only grow, so the larger count is the fresher one.
+    """
+    counts = []
     for source in (NUGET, NUGET_SECONDARY):
         try:
             for package in get_json(source)["data"]:
@@ -97,10 +103,12 @@ def nuget_downloads():
                     continue
                 downloads = package.get("totalDownloads")
                 if type(downloads) is int and downloads >= 0:
-                    return downloads
+                    counts.append(downloads)
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue
-    raise ValueError("Exact package download count unavailable from NuGet Search")
+    if not counts:
+        raise ValueError("Exact package download count unavailable from NuGet Search")
+    return max(counts)
 
 
 def official_listing():
@@ -214,8 +222,8 @@ def render(history):
         ),
         "pypi": f"[PyPI Stats]({PYPI_STATS}), reported rolling month",
         "nuget": (
-            f"[NuGet Search]({NUGET}) with a [regional fallback]({NUGET_SECONDARY}), "
-            "lifetime downloads of the core package"
+            f"[NuGet Search]({NUGET}) and its [second region]({NUGET_SECONDARY}), "
+            "the larger lifetime count of the core package"
         ),
         "listings": f"[Distribution tracker]({REPO}/issues/132) and [MCP Registry]({REGISTRY})",
         "integrations": " · ".join(
