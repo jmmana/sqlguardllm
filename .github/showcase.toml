@@ -1,0 +1,10 @@
+# Read by the showcase action: https://github.com/jmmana/.github/blob/main/STANDARD.md
+languages = ["en", "es"]
+analytics = "https://jmmana.github.io/sqlguardllm/adoption/"
+
+# The core package on each registry. The integration packages (vanna-, llama-index-tools-,
+# langchain-sqlguardllm) are counted on the adoption page, not on these cards.
+[packages]
+pypi = ["sqlguardllm"]
+npm = ["sqlguardllm"]
+nuget = ["SqlGuardLlm"]

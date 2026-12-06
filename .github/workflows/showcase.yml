@@ -1,0 +1,27 @@
+# README download cards, chart and author strip, drawn by the shared standard:
+# https://github.com/jmmana/.github/blob/main/STANDARD.md
+name: Showcase
+
+on:
+  schedule:
+    - cron: "17 * * * *" # hourly; PyPI and npm publish daily, NuGet every few hours
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/showcase.toml, .github/workflows/showcase.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showcase
+  cancel-in-progress: false
+
+jobs:
+  showcase:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # replaces the images branch
+    steps:
+      - uses: jmmana/.github/showcase@a4c1cbbe728fa445dc49e665183c5c0c4583950c # v1

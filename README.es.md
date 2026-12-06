@@ -12,11 +12,11 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="docs/assets/badges/registry.svg" height="36"></a>
 <a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="En las integraciones de LangChain" src="docs/assets/badges/langchain.svg" height="36"></a>
 
-<!-- Tarjetas de descargas: se dibujan cada hora con .github/workflows/download-cards.yml a partir de los conteos de cada registro. -->
-<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm y NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light-es.svg"></picture></a>
+<!-- Tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm, NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light-es.svg"></picture></a>
 
 <a href="https://pepy.tech/projects/sqlguardllm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-dark-es.svg"><img alt="Descargas de PyPI" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/pypi-light-es.svg"></picture></a>
-<a href="https://npm-stat.com/charts.html?package=sqlguardllm&amp;from=2026-11-25"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-dark-es.svg"><img alt="Descargas de npm" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-light-es.svg"></picture></a>
+<a href="https://npm-stat.com/charts.html?package=sqlguardllm&amp;from=2026-11-26"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-dark-es.svg"><img alt="Descargas de npm" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/npm-light-es.svg"></picture></a>
 <a href="https://www.nuget.org/packages/SqlGuardLlm"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-dark-es.svg"><img alt="Descargas de NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/nuget-light-es.svg"></picture></a>
 
 [![CI](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml/badge.svg)](https://github.com/jmmana/sqlguardllm/actions/workflows/ci.yml)
@@ -397,3 +397,24 @@ Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue pú
 ## Licencia
 
 [Apache-2.0](LICENSE) © 2026 Juan Castillo. sqlguardllm nació dentro de [ChatIApp](https://github.com/jmmana/ChatIApp), un chat open source que convierte preguntas de negocio en SQL seguro.
+
+## Descargas
+
+<div align="center">
+
+<a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/chart-dark-es.svg"><img alt="Descargas por día" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/chart-light-es.svg"></picture></a>
+
+</div>
+
+## Autor
+
+<div align="center">
+
+<a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-light-es.svg"></picture></a>
+
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="Conecta en LinkedIn" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/linkedin-es.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20sqlguardllm%20en%20GitHub"><img alt="Escríbeme por WhatsApp" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/whatsapp-es.svg" height="36"></a>
+<a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email-es.svg" height="36"></a>
+<a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website-es.svg" height="36"></a>
+
+</div>
