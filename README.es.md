@@ -412,9 +412,9 @@ Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue pú
 
 <a href="https://www.linkedin.com/in/jmmana/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-dark-es.svg"><img alt="Hecho por Juan Manuel Castillo Pinto" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/author-light-es.svg"></picture></a>
 
-<a href="https://www.linkedin.com/in/jmmana/"><img alt="Conecta en LinkedIn" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/linkedin-es.svg" height="36"></a>
-<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20sqlguardllm%20en%20GitHub"><img alt="Escríbeme por WhatsApp" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/whatsapp-es.svg" height="36"></a>
-<a href="https://t.me/WarlockJuan"><img alt="Escríbeme por Telegram" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/telegram-es.svg" height="36"></a>
+<a href="https://www.linkedin.com/in/jmmana/"><img alt="LinkedIn" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/linkedin-es.svg" height="36"></a>
+<a href="https://wa.me/573502732433?text=Hola%20Juan%2C%20vi%20sqlguardllm%20en%20GitHub"><img alt="WhatsApp" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/whatsapp-es.svg" height="36"></a>
+<a href="https://t.me/WarlockJuan"><img alt="Telegram" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/telegram-es.svg" height="36"></a>
 <a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email-es.svg" height="36"></a>
 <a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website-es.svg" height="36"></a>
 
