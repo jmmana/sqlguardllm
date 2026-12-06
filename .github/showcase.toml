@@ -8,3 +8,14 @@ analytics = "https://jmmana.github.io/sqlguardllm/adoption/"
 pypi = ["sqlguardllm"]
 npm = ["sqlguardllm"]
 nuget = ["SqlGuardLlm"]
+
+[[buttons]]
+label = "MCP Registry"
+icon = "mcp"
+url = "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"
+
+[[buttons]]
+label = "LangChain integrations"
+label_es = "Integraciones de LangChain"
+icon = "langchain"
+url = "https://docs.langchain.com/oss/python/integrations/providers/all_providers"
