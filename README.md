@@ -316,7 +316,7 @@ Where the server is listed:
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Indexed public listing |
 | [nl2sql.ai](https://www.nl2sql.ai/tools/sqlguardllm) | Public listing in Text-to-SQL |
 | [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Pull request open for review |
-| [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/pull/447) | 🟡 Pull request open for review |
+| [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/blob/main/shared/TOOLS.md#guardrails-and-policy-enforcement) | 🟢 Listed in the tools catalogue under Guardrails & Policy Enforcement · LLM10, ASI02 · [PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
 
 [![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
 [![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
