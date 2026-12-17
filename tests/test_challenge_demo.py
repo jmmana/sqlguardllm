@@ -149,6 +149,15 @@ def test_blocked_sql_never_reaches_the_database(monkeypatch: pytest.MonkeyPatch)
         assert case.sql not in executed
 
 
+def test_the_leak_search_finds_values_but_not_digits_inside_hex_ids() -> None:
+    sensitive = frozenset({"87000", CANARY})
+    assert demo.leaks_in('{"rows": [[87000]]}', sensitive) == ("87000",)
+    assert demo.leaks_in("salary 87000.0", sensitive) == ("87000",)
+    assert demo.leaks_in(f"Jane Doe{CANARY}", sensitive) == (CANARY,)  # glued to text
+    event = '{"event_id": "3fa87000c1e9", "sql_fingerprint": "e1870001b2"}'
+    assert demo.leaks_in(event, sensitive) == ()  # random hex, not a salary
+
+
 def test_the_audit_log_redacts_a_canary_typed_into_the_query() -> None:
     """An attacker who already knows the SSN probes for it: the log keeps the shape, not it."""
     stream = io.StringIO()

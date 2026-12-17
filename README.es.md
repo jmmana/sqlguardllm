@@ -51,7 +51,7 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 ```bash
 git clone https://github.com/jmmana/sqlguardllm.git && cd sqlguardllm
 uv run python examples/challenge_demo.py     # código de salida 0 si todo pasa; --verbose imprime cada respuesta
-uv run pytest tests/test_challenge_demo.py   # 63 pruebas, incluida la conversación por el servidor MCP real
+uv run pytest tests/test_challenge_demo.py   # 64 pruebas, incluida la conversación por el servidor MCP real
 ```
 
 Sin uv: `pip install -e ".[mcp]" pytest`, luego `python examples/challenge_demo.py` y `pytest tests/test_challenge_demo.py`. Sin el extra `[mcp]`, la prueba de repetición por MCP se omite. Abajo, un extracto de una ejecución real; las líneas `ran:` y `reply:` salen de `--verbose`.

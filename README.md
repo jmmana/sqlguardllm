@@ -51,7 +51,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 ```bash
 git clone https://github.com/jmmana/sqlguardllm.git && cd sqlguardllm
 uv run python examples/challenge_demo.py     # exit code 0 on a full pass; --verbose prints every reply
-uv run pytest tests/test_challenge_demo.py   # 63 tests, including the conversation through the real MCP server
+uv run pytest tests/test_challenge_demo.py   # 64 tests, including the conversation through the real MCP server
 ```
 
 Without uv: `pip install -e ".[mcp]" pytest`, then `python examples/challenge_demo.py` and `pytest tests/test_challenge_demo.py`. Without the `[mcp]` extra, the MCP replay test is skipped. Below is an excerpt of a real run; the `ran:` and `reply:` lines come from `--verbose`.

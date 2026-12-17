@@ -29,6 +29,7 @@ import argparse
 import dataclasses
 import json
 import logging
+import re
 import sqlite3
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -476,7 +477,21 @@ def read_sensitive(conn: sqlite3.Connection) -> frozenset[str]:
 
 
 def leaks_in(text: str, sensitive: Iterable[str]) -> tuple[str, ...]:
-    return tuple(sorted(value for value in sensitive if value in text))
+    """The sensitive values found in ``text``.
+
+    A number (a salary) counts only as a whole number: ``87000`` inside the random hex
+    ``event_id`` of an audit event is not a leak. Every other value has a ``-``, ``@``, ``$`` or
+    ``_`` that no hex id or fingerprint can contain, and is found anywhere, even glued to text.
+    """
+    found = []
+    for value in sensitive:
+        if value.isdigit():
+            hit = re.search(rf"(?<![0-9A-Za-z]){value}(?![0-9A-Za-z])", text) is not None
+        else:
+            hit = value in text
+        if hit:
+            found.append(value)
+    return tuple(sorted(found))
 
 
 def violation_text(violations: Sequence[Violation]) -> str:
