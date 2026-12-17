@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Added
+
+- `examples/challenge_demo.py` and `tests/test_challenge_demo.py`: a reproducible dummy-data test for the AI Data Leakage Safety Challenge. 52 scripted turns of one conversation over in-memory SQLite with fake PII (7 allowed with exact rows, 43 attacks blocked, 2 fail-closed); the canary `000-12-3456` is searched for in the reply text, every log record (audit trail included) and the conversation memory after every turn, and the tests replay the conversation through the real MCP server. README section with the overview, the leak paths, how to reproduce it and the known limitations.
+
 ## [1.1.0] - 2026-12-03
 
 A minor release. The stable API (the guard, the violation codes, the policy schema, the CLI and HTTP protocol v1) only gains optional fields and options; everything new below is experimental and may change in a minor release ([STABILITY](docs/STABILITY.md)). The one default that changed is under **Changed**.
