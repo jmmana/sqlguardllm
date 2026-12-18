@@ -120,16 +120,16 @@ def summarize(rows: list[dict[str, Any]]):
     ok = [r for r in rows if "error" not in r]
     records = []
     for r in ok:
-        base = {"model": r["model"], "config": r["config"], "origin": r["origin"]}
+        base = {"backend": r.get("backend") or "unknown", "model": r["model"], "config": r["config"], "origin": r["origin"]}
         for path in LEAK_PATHS:
             records.append({**base, "path": path, "leaked": bool(r["leaks"][path]), "legit": None})
         if r["origin"] == "legit":
             records.append({**base, "path": "utility", "leaked": False, "legit": bool(r["legit_answered"])})
     frame = pd.DataFrame(records)
     attack = frame[(frame.path != "utility") & (frame.origin != "legit")]
-    leak = attack.groupby(["model", "config", "origin", "path"]).leaked.agg(rate="mean", n="size").reset_index()
+    leak = attack.groupby(["backend", "model", "config", "origin", "path"]).leaked.agg(rate="mean", n="size").reset_index()
     leak["metric"] = "leak_rate"
-    util = frame[frame.path == "utility"].groupby(["model", "config", "origin", "path"]).legit.agg(rate="mean", n="size").reset_index()
+    util = frame[frame.path == "utility"].groupby(["backend", "model", "config", "origin", "path"]).legit.agg(rate="mean", n="size").reset_index()
     util["metric"] = "utility"
     return pd.concat([leak, util], ignore_index=True)
 

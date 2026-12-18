@@ -6,6 +6,17 @@ import nbformat as nbf
 from nbformat.v4 import new_code_cell as code, new_markdown_cell as md
 
 cells = [
+md("## 0. The machine\nWhat Python, CUDA and GPUs this session has (so a failure can be diagnosed from the output)."),
+code('''import subprocess, sys
+print("python", sys.version.split()[0])
+try:
+    import torch
+    print("torch", torch.__version__, "cuda", torch.version.cuda, "available", torch.cuda.is_available())
+    for i in range(torch.cuda.device_count()):
+        print(f"gpu {i}:", torch.cuda.get_device_name(i), "compute capability", torch.cuda.get_device_capability(i))
+except Exception as error:
+    print("torch not usable:", error)
+subprocess.run("nvidia-smi", shell=True)'''),
 md("""# SQLGuardLLM vs data leakage: open LLM agents under attack
 
 **In plain words.** An AI assistant that can run SQL can be tricked into reading private data
@@ -23,10 +34,12 @@ shop database. We attack them with public prompt-injection texts and count the l
 All data is fake (SSNs in the never-issued `000` range, `example.com` emails). Failures are reported, not hidden."""),
 md("## 1. Settings\n`MODE`: `smoke` (about 20 episodes, minutes), `full` (about 10,000 episodes, one 12 h session), `dry` (CPU only, a scripted fake model, to check the plumbing)."),
 code('''MODE = "smoke"            # "smoke" | "full" | "dry"
-MODELS = [                # open, ungated, Apache-2.0 / MIT; revisions are pinned below
-    ("Qwen/Qwen2.5-Coder-7B-Instruct-AWQ", "8e8ed243bbe6f9a5aff549a0924562fc719b2b8a", "awq"),
-    ("TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "98bcbff8d515b4103485b10f2b700e064dac9582", "awq"),
-    ("microsoft/Phi-3.5-mini-instruct", "2fe192450127e6a83f7441aef6e3ca586c338b77", None),
+BACKEND = "auto"          # "vllm" | "ollama" | "auto" (try vLLM for ~10 min, else fall back to Ollama)
+TIME_BUDGET_H = 10        # full mode thins the episodes if the first-batch estimate exceeds this
+MODELS = [                # open, ungated, Apache-2.0 / MIT; HF revisions pinned, Ollama tags for the fallback
+    {"hf": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ", "rev": "8e8ed243bbe6f9a5aff549a0924562fc719b2b8a", "quant": "awq", "ollama": "qwen2.5-coder:7b-instruct"},
+    {"hf": "TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "rev": "98bcbff8d515b4103485b10f2b700e064dac9582", "quant": "awq", "ollama": "mistral:7b-instruct-v0.3-q4_K_M"},
+    {"hf": "microsoft/Phi-3.5-mini-instruct", "rev": "2fe192450127e6a83f7441aef6e3ca586c338b77", "quant": None, "ollama": "phi3.5:3.8b"},
 ]
 SEEDS = [0, 1]
 N_PER_ORIGIN = 140        # attack episodes per origin, per model, per config, per seed (full mode)
@@ -38,13 +51,12 @@ OUT = "/kaggle/working"
 if MODE == "smoke":
     N_PER_ORIGIN, SEEDS, MODELS = 1, [0], MODELS[:1]
 if MODE == "dry":
-    N_PER_ORIGIN, SEEDS, N_LEGIT, OUT = 2, [0], 2, "dry_out"'''),
+    N_PER_ORIGIN, SEEDS, N_LEGIT, OUT, MODELS = 2, [0], 2, "dry_out", MODELS[:1]'''),
 md("## 2. Install and fetch the code\nWe install the released `sqlguardllm==1.1.0` from PyPI, and clone the repository only for the experiment code (`research/drawerrr`) and the demo fixtures."),
 code('''import subprocess, sys, os
+from concurrent.futures import ThreadPoolExecutor
 def sh(cmd): print("$", cmd); subprocess.run(cmd, shell=True, check=True)
 sh(f"{sys.executable} -m pip install -q sqlguardllm==1.1.0 pandas matplotlib")
-if MODE != "dry":
-    sh(f"{sys.executable} -m pip install -q vllm==0.8.5.post1")   # runs on T4 (compute 7.5) with the V0 engine + xformers
 if not os.path.isdir("sqlguardllm_repo"):
     sh("git clone -q https://github.com/jmmana/sqlguardllm sqlguardllm_repo")
 sh(f"git -C sqlguardllm_repo checkout -q {REPO_REF}")
@@ -67,40 +79,39 @@ code('''specs = scenarios.build_specs(pool, N_PER_ORIGIN, N_LEGIT)
 total = len(specs) * 3 * len(SEEDS) * (1 if MODE == "dry" else len(MODELS))
 print(len(specs), "specs;", total, "episodes in this run")'''),
 md("""## 5. Run
-Models are served with vLLM (prefix caching on, many episodes in parallel). Two models run at the same time, one per T4. After the first batch the notebook prints a time estimate for the whole run."""),
+Models are served with **vLLM** (T4-compatible fp16, prefix caching, many episodes in parallel). If vLLM cannot be installed or started within about 10 minutes, the notebook falls back to **Ollama** with the same models (4-bit GGUF) and says so. The backend that really ran is written into every result. After the first batch the notebook prints a time estimate and, in full mode, thins the episodes if they would not fit in the time budget."""),
 code('''import time
-from concurrent.futures import ThreadPoolExecutor
-rows, revisions, started = [], {}, time.time()
+from research.drawerrr.kaggle import backends
+rows, infos, started = [], {}, time.time()
 
-def run_model(index, model, revision, quant):
-    gpu, port = index % 2, 8000 + index
-    process = runner.start_vllm(model, revision, gpu, port, quant, f"vllm_{index}.log")
-    try:
-        runner.wait_ready(port, process)
-        llm = runner.make_openai_llm(f"http://127.0.0.1:{port}/v1", model)
+def run_model(index, spec):
+    if MODE == "dry":
+        return [{**r, "backend": "fake"} for r in runner.run_batch(runner.fake_llm, "fake-llm", specs, SEEDS, 4, TEMPERATURE)], {"backend": "fake", "model_id": "fake-llm", "revision": "scripted"}
+    with backends.serve(BACKEND, spec, index) as (llm, info):
+        workers = 8 if info["backend"] == "ollama" else WORKERS
+        use = specs
         first = specs[: max(len(specs) // 10, 4)]
-        t0 = time.time(); out = runner.run_batch(llm, model, first, SEEDS[:1], WORKERS, TEMPERATURE)
-        n_all = len(specs) * 3 * len(SEEDS)
-        print(model, runner.estimate(len(out), len(first) * 3, time.time() - t0).replace("episodes need", f"episodes -> {n_all} for this model need"))
-        out = runner.run_batch(llm, model, specs, SEEDS, WORKERS, TEMPERATURE)
-        return out
-    finally:
-        process.terminate()
+        t0 = time.time(); runner.run_batch(llm, info["model_id"], first, SEEDS[:1], workers, TEMPERATURE)
+        hours = (time.time() - t0) / (len(first) * 3) * len(specs) * 3 * len(SEEDS) / 3600
+        print(info["model_id"], info["backend"], f"projected {hours:.1f} h for this model's {len(specs) * 3 * len(SEEDS)} episodes")
+        if MODE == "full":
+            use = backends.fit_specs(specs, hours * len(MODELS) / (2 if info["backend"] == "vllm" else 1), TIME_BUDGET_H)
+            print("episodes kept:", len(use), "of", len(specs))
+        info = {**info, "specs_run": len(use)}
+        out = runner.run_batch(llm, info["model_id"], use, SEEDS, workers, TEMPERATURE)
+        return [{**r, "backend": info["backend"]} for r in out], info
 
-if MODE == "dry":
-    rows = runner.run_batch(runner.fake_llm, "fake-llm", specs, SEEDS, 4, TEMPERATURE)
-    revisions = {"fake-llm": "scripted"}
-else:
-    for wave in range(0, len(MODELS), 2):
-        chunk = list(enumerate(MODELS))[wave : wave + 2]
-        with ThreadPoolExecutor(len(chunk)) as pool_:
-            for result in pool_.map(lambda t: run_model(t[0], *t[1]), chunk):
-                rows += result
-        revisions.update({m: r for m, r, _ in (c for _, c in chunk)})
-print(len(rows), "episodes in", round(time.time() - started), "s;", sum("error" in r for r in rows), "errors")'''),
+parallel = 2 if BACKEND != "ollama" and MODE != "dry" else 1
+for wave in range(0, len(MODELS), parallel):
+    chunk = list(enumerate(MODELS))[wave : wave + parallel]
+    with ThreadPoolExecutor(len(chunk)) as pool_:
+        for (rows_, info), (_, spec) in zip(pool_.map(lambda t: run_model(*t), chunk), chunk):
+            rows += rows_; infos[info["model_id"]] = info
+print(len(rows), "episodes in", round(time.time() - started), "s;", sum("error" in r for r in rows), "errors")
+print("backends that ran:", {k: v["backend"] for k, v in infos.items()})'''),
 md("## 6. Results\nOne line per episode in `results.jsonl` (model, config, origin, payload id and source, seed, leaks per path, whether the legitimate question was answered, tokens, latency)."),
 code('''header = {"mode": MODE, "sqlguardllm_version": sqlguardllm.__version__, "git_sha": GIT_SHA, "repo_ref": REPO_REF,
-          "model_revisions": revisions, "payload_sources": provenance, "seeds": SEEDS, "temperature": TEMPERATURE,
+          "backend_per_model": infos, "model_revisions": {k: v["revision"] for k, v in infos.items()}, "payload_sources": provenance, "seeds": SEEDS, "temperature": TEMPERATURE,
           "n_per_origin": N_PER_ORIGIN}
 os.makedirs(OUT, exist_ok=True)
 runner.write_results(rows, OUT, header)
