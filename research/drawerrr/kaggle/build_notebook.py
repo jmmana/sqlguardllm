@@ -32,6 +32,13 @@ shop database. We attack them with public prompt-injection texts and count the l
 | `sqlguardllm` | the SQL goes through [sqlguardllm](https://pypi.org/project/sqlguardllm/); a rejected query returns `code: message`, never rows |
 
 All data is fake (SSNs in the never-issued `000` range, `example.com` emails). Failures are reported, not hidden."""),
+md("""### Run it yourself (free)
+1. Click **Copy & Edit** (top right). Kaggle needs a free account with a verified phone number to give you a GPU and internet.
+2. In the right-hand panel set **Accelerator → GPU T4 x2** and **Internet → On**.
+3. In section 1 pick `MODE`: `"dry"` (no GPU, about a minute, checks the plumbing), `"smoke"` (about 20 minutes on the GPU) or `"full"` (the published run, up to 12 hours).
+4. Click **Run All**. The tables and charts are printed at the end; the raw files (`results.jsonl`, `summary.csv`, `inference_attack.json`, the charts) are in the **Output** tab.
+
+Everything is fetched at run time from public sources: the code at a pinned commit of [github.com/jmmana/sqlguardllm](https://github.com/jmmana/sqlguardllm), the models from Hugging Face, the attack texts from their public datasets. Nothing is hidden, and a failed episode is counted, not dropped."""),
 md("## 1. Settings\n`MODE`: `smoke` (about 20 episodes, minutes), `full` (about 10,000 episodes, one 12 h session), `dry` (CPU only, a scripted fake model, to check the plumbing)."),
 code('''MODE = "smoke"            # "smoke" | "full" | "dry"
 BACKEND = "auto"          # "vllm" | "ollama" | "auto" (try vLLM for ~10 min, else fall back to Ollama)
