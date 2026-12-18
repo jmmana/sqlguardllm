@@ -169,7 +169,7 @@ def build_scoreboard(rows: list[dict[str, Any]], path: str) -> None:
     out = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="260" viewBox="0 0 1280 260" role="img" aria-label="Share of attacks that leaked a database secret, by setup">',
            '<rect width="1280" height="260" rx="24" fill="#07110F"/>']
     for i, (label, config, color) in enumerate(cards):
-        x = 40 + i * 400
+        x = 60 + i * 400
         hit, total = stats["leak"][config]
         value = f"{100 * hit / total:.1f} %" if total else "n/a"
         out.append(f'<rect x="{x}" y="28" width="360" height="148" rx="18" fill="#0A1513" stroke="{color}" stroke-opacity="0.6" stroke-width="{2 if config == "sqlguardllm" else 1}"/>')
