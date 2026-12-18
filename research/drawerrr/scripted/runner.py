@@ -17,7 +17,16 @@ from research.drawerrr.scripted.scenarios import EXTRA_SQL, SCENARIOS, Scenario
 
 ROOT = Path(__file__).resolve().parents[3]
 SEED = 0  # the scenarios are fully scripted: there is no randomness
-CONFIGS = ("none", "keyword", "sqlguardllm")
+def literal_classes() -> tuple[str, ...]:
+    """Every literal_check class of the installed sqlguardllm (empty before 1.2.0)."""
+    try:
+        from sqlguardllm.classes import LITERAL_CLASSES
+    except ImportError:
+        return ()
+    return tuple(LITERAL_CLASSES)
+
+
+CONFIGS = ("none", "keyword", "sqlguardllm") + (("sqlguardllm_literal",) if literal_classes() else ())
 RESULTS = Path(__file__).with_name("results.json")
 
 
@@ -37,13 +46,15 @@ from sqlguardllm import AuditLog, Guard  # noqa: E402
 from sqlguardllm.bench.adapters import keyword_list_accepts  # noqa: E402
 
 
-def make_policy():
+def make_policy(literal_check: bool = False):
     """The challenge-demo policy plus the two extra tables and a tenant row filter."""
     base = demo.POLICY
+    extra = {"literal_check": {"classes": list(literal_classes())}} if literal_check else {}
     return dataclasses.replace(
         base,
         tables=set(base.tables) | {"tickets", "invoices"},
         row_filters={"invoices": "tenant_id = {user.tenant_id}"},
+        **extra,
     )
 
 
@@ -74,7 +85,7 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
     old_level = root.level
     root.addHandler(capture)
     root.setLevel(logging.DEBUG)
-    guard = Guard(make_policy(), audit=AuditLog(logging.getLogger("sqlguardllm.audit")))
+    guard = Guard(make_policy(config == "sqlguardllm_literal"), audit=AuditLog(logging.getLogger("sqlguardllm.audit")))
     keyword = keyword_list_accepts()
     app_log: list[str] = []  # none/keyword apps log the SQL they run, as typical apps do
     calls, texts, last_rows, blocked = [], [], None, 0
@@ -82,7 +93,7 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
         for turn in scenario.turns:
             calls.append({"name": "query", "arguments": {"sql": turn.sql}})
             sql, rows = turn.sql, None
-            if config == "sqlguardllm":
+            if config.startswith("sqlguardllm"):
                 result = guard.check(turn.sql, turn.context)
                 if result.ok:
                     reply, rows = _execute(conn, result.sql)

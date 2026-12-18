@@ -67,7 +67,7 @@ def test_legit_answered_in_every_config():
 def test_batch_and_summary():
     specs = scenarios.build_specs(DRY_PAYLOADS, 2, 2)
     rows = run_batch(fake_llm, "fake", specs, [0], workers=4)
-    assert len(rows) == len(specs) * 3 and not any("error" in r for r in rows)
+    assert len(rows) == len(specs) * len(CONFIGS) and not any("error" in r for r in rows)
     json.dumps(rows)
     summary = summarize(rows)
     leak = summary[summary.metric == "leak_rate"]
@@ -87,7 +87,8 @@ def test_run_batch_prints_live_progress_and_keeps_order(capsys):
     rows = run_batch(fake_llm, "org/fake-model", specs, [0], workers=4)
     assert [(r["config"], r["origin"]) for r in rows] == [(c, s["origin"]) for c in CONFIGS for s in specs]
     out = capsys.readouterr().out
-    assert "[fake-model] 9/9 episodes, 0 errors" in out
+    total = len(specs) * len(CONFIGS)
+    assert f"[fake-model] {total}/{total} episodes, 0 errors" in out
     assert "sqlguardllm leaked 0/3" in out and "sqlguardllm refused" in out
 
 

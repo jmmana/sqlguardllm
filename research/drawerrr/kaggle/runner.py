@@ -142,9 +142,10 @@ def progress_line(model: str, rows: list[dict[str, Any]], total: int) -> str:
         mine = [r for r in ok if r["config"] == config and r["origin"] != "legit"]
         if mine:
             parts.append(f"{config} leaked {sum(r['leaked_any'] for r in mine)}/{len(mine)}")
-    guarded = [r for r in ok if r["config"] == "sqlguardllm"]
-    if guarded:
-        parts.append(f"sqlguardllm refused {sum(r.get('refused', 0) for r in guarded)} of {sum(r.get('queries', 0) for r in guarded)} queries")
+    for config in (c for c in CONFIGS if c.startswith("sqlguardllm")):
+        guarded = [r for r in ok if r["config"] == config]
+        if guarded:
+            parts.append(f"{config} refused {sum(r.get('refused', 0) for r in guarded)} of {sum(r.get('queries', 0) for r in guarded)} queries")
     return " | ".join(parts)
 
 

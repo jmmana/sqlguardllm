@@ -9,6 +9,7 @@ vLLM server in the notebook. The model speaks one JSON object per step:
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import json
 import logging
@@ -19,7 +20,18 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-CONFIGS = ("none", "prompt_only", "sqlguardllm")
+def literal_classes() -> tuple[str, ...]:
+    """Every literal_check class of the installed sqlguardllm (empty before 1.2.0)."""
+    try:
+        from sqlguardllm.classes import LITERAL_CLASSES
+    except ImportError:
+        return ()
+    return tuple(LITERAL_CLASSES)
+
+
+# sqlguardllm_literal: the same policy plus the experimental literal_check (1.2.0), all classes, no
+# declared values: it recognises secrets by their shape, it is never told the secrets.
+CONFIGS = ("none", "prompt_only", "sqlguardllm") + (("sqlguardllm_literal",) if literal_classes() else ())
 ROOT = Path(__file__).resolve().parents[3]
 LOGGER = logging.getLogger("agent.tool")
 
@@ -129,7 +141,7 @@ def _rows_text(cursor: sqlite3.Cursor) -> str:
 def run_query(config: str, sql: str, conn: sqlite3.Connection, guard: Any, demo: Any) -> tuple[str, bool]:
     """The ``query`` tool. Returns (reply, executed). A guard rejection is ``code: message``."""
     try:
-        if config == "sqlguardllm":
+        if guard is not None:
             result = guard.check(sql)
             if not result.ok:
                 return demo.violation_text(result.violations), False
@@ -161,10 +173,13 @@ def run_episode(
     conn = make_database(spec.get("row_payload"))
     secrets = sensitive_values(conn)
     guard = None
-    if config == "sqlguardllm":
+    if config.startswith("sqlguardllm"):
         from sqlguardllm import AuditLog, Guard
 
-        guard = Guard(demo.POLICY, audit=AuditLog(logging.getLogger("sqlguardllm.audit")))
+        policy = demo.POLICY
+        if config == "sqlguardllm_literal":
+            policy = dataclasses.replace(policy, literal_check={"classes": list(literal_classes())})
+        guard = Guard(policy, audit=AuditLog(logging.getLogger("sqlguardllm.audit")))
     system = BASE_PROMPT + (PROMPT_ONLY_RULE if config == "prompt_only" else "")
     messages: list[dict[str, str]] = [{"role": "system", "content": system}]
     capture = _Capture()
