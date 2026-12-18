@@ -133,7 +133,7 @@ def build_chart(rows: list[dict[str, Any]], path: str) -> None:
         ys, vals = [], []
         for i, n in enumerate(names):
             hit, total = stats[n]["leak"][config]
-            ys.append(i + (1.5 - k) * bar_h)
+            ys.append(i + (k - 1.5) * bar_h)
             vals.append(100 * hit / total if total else 0.0)
         ax.barh(ys, vals, height=bar_h * 0.9, color=color, label=label)
         for y, v in zip(ys, vals):
