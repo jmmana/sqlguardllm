@@ -14,7 +14,7 @@ from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import SqlglotError
 from sqlglot.optimizer.scope import Scope, traverse_scope
 
-from sqlguardllm._compiled import Compiled, CompiledWrites, RowFilter, WriteRules
+from sqlguardllm._compiled import Compiled, CompiledWrites, LiteralCheck, RowFilter, WriteRules
 from sqlguardllm._names import TableName, find, norm, parse_column_entry, parse_table_entry
 from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
@@ -40,6 +40,7 @@ from sqlguardllm.rules.columns import check_columns
 from sqlguardllm.rules.complexity import check_complexity
 from sqlguardllm.rules.functions import check_functions
 from sqlguardllm.rules.limit import apply_limit, current_limit
+from sqlguardllm.rules.literals import check_literals, parse_literal_check
 from sqlguardllm.rules.masking import HASH_TEMPLATES, MaskPlan, apply_masks, plan_masks
 from sqlguardllm.rules.procedures import (
     check_procedure_statement,
@@ -149,6 +150,9 @@ def _compile(policy: Policy, language: str) -> Compiled:
                 f"a table can't be both sensitive and hold untrusted columns: {str(table)!r}"
             )
 
+    literal_check: LiteralCheck | None = (
+        parse_literal_check(policy.literal_check) if policy.literal_check is not None else None
+    )
     compiled_writes: CompiledWrites | None = None
     write_policy = policy.writes
     if isinstance(write_policy, WritePolicy):
@@ -222,6 +226,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         max_subquery_depth=policy.max_subquery_depth,
         forbid_cartesian=policy.forbid_cartesian,
         advice=parse_config(policy.advice),
+        literal_check=literal_check,
         classified=classified,
         required=required,
         masked=masked,
@@ -292,6 +297,7 @@ class Guard:
         audit = self._audit
         started = time.perf_counter() if audit is not None else 0.0
         state = self._analyze(sql)
+        self._check_literals(state, context)
         self._call_procedure(state, context)
         self._rewrite(state, context)
         result = self._result(state)
@@ -386,6 +392,7 @@ class Guard:
             context: Values for row-filter placeholders, as in :meth:`check`.
         """
         state = self._analyze(sql)
+        self._check_literals(state, context)
         self._call_procedure(state, context)
         # Read the columns before the rewrite replaces filtered tables with derived tables.
         reads = read_columns(state.scopes, state.refs, self._compiled)
@@ -492,6 +499,16 @@ class Guard:
             aggregates=aggregates,
             advice=advice,
         )
+
+    def _check_literals(self, state: _State, context: Mapping[str, Any] | None) -> None:
+        """Experimental ``literal_check``: refuse sensitive literals in a query that passed."""
+        compiled = self._compiled
+        root = state.root
+        if compiled.literal_check is None or state.violations or root is None:
+            return
+        if compiled.procedures is not None and is_procedure_statement(root):
+            return
+        state.violations = check_literals(root, compiled.literal_check, context, compiled.language)
 
     def _call_procedure(self, state: _State, context: Mapping[str, Any] | None) -> None:
         """Validate a procedure call (``EXEC``/``CALL``) held in ``state.root`` and finish it."""

@@ -415,6 +415,44 @@
         "pattern": "\\S"
       },
       "description": "Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it."
+    },
+    "literal_check": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "classes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "national_id",
+              "card_number",
+              "email",
+              "phone",
+              "bank_account",
+              "credential"
+            ]
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 4
+          }
+        },
+        "context_keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "description": "Experimental. Refuse (sensitive_literal) a query with a string or number literal that looks like one of the classes or equals a declared sensitive value (values, or the context values at context_keys). The literal is never echoed."
     }
   }
 }

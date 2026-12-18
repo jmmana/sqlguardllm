@@ -40,6 +40,7 @@ Esto puede cambiar, o eliminarse, en cualquier versión menor. Cada elemento lle
 - Comprobaciones de plan (`sqlguardllm.plan`, `PlanGuard`, `sqlguardllm mcp --plan-full-scan` y `--plan-on-exceed`, [PLAN_CHECKS.md](PLAN_CHECKS.md)).
 - Comparar políticas (`sqlguardllm.policy_diff`, `sqlguardllm diff`, [POLICY_DIFF.md](POLICY_DIFF.md)).
 - Clases de datos sensibles: `Policy.data_classes`, `Policy.column_classes`, `Policy.not_sensitive`, `Explanation.data_classes`, `sqlguardllm.classes` y `sqlguardllm classify` ([CLASSES.md](CLASSES.md)).
+- Revisión de literales: `Policy.literal_check` y el código `sensitive_literal` ([CLASSES.md](CLASSES.md#literales-en-una-consulta-literal_check)).
 - Consejos sobre consultas: `Policy.advice`, `Explanation.advice`, `sqlguardllm.advice`, `sqlguardllm check --advice` y el código `low_query_score` ([ADVICE.md](ADVICE.md)).
 - Modo sombra (`sqlguardllm.shadow`, `ShadowGuard`, `sqlguardllm shadow`, [SHADOW.md](SHADOW.md)).
 - El red team (`sqlguardllm.redteam`, `sqlguardllm redteam`, [REDTEAM.md](REDTEAM.md)).
