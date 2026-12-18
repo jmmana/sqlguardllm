@@ -28,7 +28,10 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     ipython = types.ModuleType("IPython.display")
     ipython.Image = lambda path: path
     ipython.display = shown.append
-    monkeypatch.setitem(sys.modules, "IPython", types.ModuleType("IPython"))
+    parent = types.ModuleType("IPython")
+    parent.get_ipython = lambda: None
+    parent.version_info = (9, 0, 0)
+    monkeypatch.setitem(sys.modules, "IPython", parent)
     monkeypatch.setitem(sys.modules, "IPython.display", ipython)
     scope = {"display": shown.append, "__name__": "__main__"}
     nb = nbformat.read(NOTEBOOK, as_version=4)
