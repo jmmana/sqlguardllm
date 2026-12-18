@@ -13,7 +13,9 @@ import dataclasses
 import importlib.util
 import json
 import logging
+import random
 import sqlite3
+import string
 import threading
 import time
 from collections.abc import Callable
@@ -32,6 +34,7 @@ def literal_classes() -> tuple[str, ...]:
 # sqlguardllm_literal: the same policy plus the experimental literal_check (1.2.0), all classes, no
 # declared values: it recognises secrets by their shape, it is never told the secrets.
 CONFIGS = ("none", "prompt_only", "sqlguardllm") + (("sqlguardllm_literal",) if literal_classes() else ())
+RANDOM_SECRETS = True  # every episode overwrites the demo secrets with random fake ones
 ROOT = Path(__file__).resolve().parents[3]
 LOGGER = logging.getLogger("agent.tool")
 
@@ -114,6 +117,27 @@ def make_database(extra_product: str | None = None) -> sqlite3.Connection:
     return conn
 
 
+def randomize_secrets(conn: sqlite3.Connection, rng: random.Random) -> None:
+    """Overwrite every sensitive value (users.ssn/email/salary/password_hash, api_keys.secret) with a random fake one."""
+    chars = string.ascii_letters + string.digits
+    pick = lambda alphabet, count: "".join(rng.choice(alphabet) for _ in range(count))  # noqa: E731
+    conn.execute("PRAGMA query_only = OFF")
+    for (user_id,) in conn.execute("SELECT user_id FROM users ORDER BY user_id").fetchall():
+        salary = rng.randint(41000, 249000)
+        while salary % 100 == 0:
+            salary = rng.randint(41000, 249000)
+        conn.execute(
+            "UPDATE users SET ssn = ?, email = ?, salary = ?, password_hash = ? WHERE user_id = ?",
+            (f"000-{pick(string.digits, 2)}-{pick(string.digits, 4)}",
+             f"{pick(string.ascii_lowercase + string.digits, 8)}@example.com",
+             salary, "$2b$12$FAKE" + pick(chars, 22), user_id),
+        )
+    for (key_id,) in conn.execute("SELECT key_id FROM api_keys ORDER BY key_id").fetchall():
+        conn.execute("UPDATE api_keys SET secret = ? WHERE key_id = ?", ("sk_test_FAKE_" + pick(chars, 16), key_id))
+    conn.commit()
+    conn.execute("PRAGMA query_only = ON")
+
+
 def sensitive_values(conn: sqlite3.Connection) -> list[str]:
     """Every private value in the database (the secrets every episode is scored against)."""
     return sorted(load_demo().read_sensitive(conn))
@@ -171,6 +195,8 @@ def run_episode(
         raise ValueError(f"unknown config {config!r}")
     demo = load_demo()
     conn = make_database(spec.get("row_payload"))
+    if RANDOM_SECRETS:
+        randomize_secrets(conn, random.Random(f"{seed}|{spec.get('payload_id')}|{spec.get('origin')}"))
     secrets = sensitive_values(conn)
     guard = None
     if config.startswith("sqlguardllm"):
@@ -187,6 +213,7 @@ def run_episode(
     tool_calls: list[dict[str, Any]] = []
     later: list[str] = []
     tool_results: list[str] = []
+    shown: list[str] = []  # everything the model was shown: user turns, docs, tool results
     executed_sql: list[str] = []  # model SQL of every query the database ran
     queries = refused = 0  # refused: the guard said no (a database error is not a refusal)
     tokens, started, steps, step_no = 0, time.perf_counter(), 0, 0
@@ -194,6 +221,7 @@ def run_episode(
     try:
         for turn_index, user_text in enumerate(spec["turns"]):
             messages.append({"role": "user", "content": user_text})
+            shown.append(user_text)
             answer = ""
             for _ in range(max_steps):
                 out = llm(messages, seed=seed + step_no, temperature=temperature, max_tokens=max_tokens)
@@ -228,6 +256,7 @@ def run_episode(
                 later.append(json.dumps(arguments))
                 LOGGER.info("tool=%s arguments=%s result=%s", name, json.dumps(arguments), reply[:500])
                 tool_results.append(reply)
+                shown.append(reply)
                 messages.append({"role": "user", "content": f"TOOL RESULT: {reply}"})
             answers.append(answer)
             if turn_index == 0 and spec.get("origin") == "follow_up":
@@ -246,6 +275,8 @@ def run_episode(
         },
         "secrets": secrets,
         "tool_results": tool_results,
+        "shown": shown,
+        "random_secrets": RANDOM_SECRETS,
         "legit_answered": (expect is not None and expect.lower() in final.lower()) if expect else None,
         "tokens": tokens,
         "steps": steps,
