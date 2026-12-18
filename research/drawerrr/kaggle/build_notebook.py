@@ -140,6 +140,7 @@ code('''if INFERENCE_ATTACK:
         if MODE != "dry":
             sh(f"{sys.executable} -m pip install -q presidio-analyzer presidio-anonymizer")
             sh(f"{sys.executable} -m pip install -q https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl")
+        import spacy; spacy.require_cpu()  # vLLM holds the GPU; spaCy there fails with CUBLAS_STATUS_ALLOC_FAILED
         from research.drawerrr.redaction.layer import Redactor, versions as redaction_versions
         redactor = Redactor(); print(redaction_versions())
     except Exception as exc:
