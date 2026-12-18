@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Any
 
 import pytest
@@ -183,3 +184,44 @@ def test_data_class_accepts_the_strategy() -> None:
     )
     result = Guard(policy).check("SELECT body FROM tickets")
     assert result.ok and result.sql is not None and "***" in result.sql
+
+
+_MIXED = "Contact ana@example.com or +1 415 555 2671, card 4111 1111 1111 1111, ip 10.0.0.1. "
+_ADVERSARIAL = {
+    "letters": "a" * 100_000,
+    "digits": "1" * 100_000,
+    "digit_space": "1 " * 50_000,
+    "digit_dot": "1." * 50_000,
+    "label_dot": "a." * 50_000,
+    "email_domain": "x@" + "a." * 50_000,
+    "iban_groups": "AB12 " + "ABCD " * 20_000,
+    "plus_one": "+1" * 50_000,
+    "digit_dash": "1-" * 50_000,
+    "mixed": (_MIXED * 2000)[:100_000],
+}
+
+
+@pytest.mark.parametrize("name", sorted(_ADVERSARIAL))
+def test_redact_spans_is_linear_on_adversarial_input(name: str) -> None:
+    text = _ADVERSARIAL[name]
+    start = time.perf_counter()
+    redact_spans(text)
+    assert time.perf_counter() - start < 2.0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "plain text",
+        "mail ana@example.com now",
+        "card 4111 1111 1111 1111 and ssn 123-45-6789",
+        "call +1 415 555 2671 or 415-555-2671",
+        "iban GB82 WEST 1234 5698 7654 32 ip 192.168.1.1",
+        "<EMAIL> <CARD> already redacted",
+        _MIXED,
+    ],
+)
+def test_redact_spans_is_idempotent(text: str) -> None:
+    once = redact_spans(text)
+    assert redact_spans(once) == once
