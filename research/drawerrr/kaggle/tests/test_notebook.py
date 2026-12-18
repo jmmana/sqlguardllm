@@ -7,7 +7,9 @@ import sys
 import types
 from pathlib import Path
 
-import nbformat
+import pytest
+
+nbformat = pytest.importorskip("nbformat")
 
 NOTEBOOK = Path(__file__).resolve().parents[1] / "sqlguardllm-data-leakage.ipynb"
 
