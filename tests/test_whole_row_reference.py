@@ -119,6 +119,17 @@ def test_taint_reads_the_column_not_the_row_on_sqlite() -> None:
     assert reads_untrusted(explanation({"t": {"t"}}, sql), pg_body, sql) == {"t.body"}
 
 
+def test_taint_schema_override_needs_the_column_on_every_same_named_table() -> None:
+    sql = "SELECT t FROM t"
+    both = {"a.t": ["t", "body"], "b.t": ["body"]}  # only a.t has a column t
+    split = Guard(policy("postgres", untrusted_columns={"t.body"}, schema=both))._compiled
+    assert reads_untrusted(explanation({"t": {"t"}}, sql), split, sql) == {"t.body"}
+    one = Guard(
+        policy("postgres", untrusted_columns={"t.body"}, schema={"t": ["t", "body"]})
+    )._compiled
+    assert reads_untrusted(explanation({"t": {"t"}}, sql), one, sql) == set()
+
+
 # 7: writes ---------------------------------------------------------------------------------
 
 

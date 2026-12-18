@@ -62,13 +62,17 @@ def _base(table: str) -> str:
 
 
 def _base_columns(schema: Mapping[Any, Iterable[str]], base: str) -> list[str]:
-    """Columns ``Policy.schema`` lists for any table named ``base`` (matched by name alone)."""
-    return [
-        column
+    """Columns ``Policy.schema`` lists for every table named ``base`` (matched by name alone).
+
+    Several schemas may hold a table of that name: a column counts only when all of them list
+    it, so a column of one table never hides a whole-row read of another (fail closed).
+    """
+    listed = [
+        {column.casefold() for column in columns}
         for entry, columns in schema.items()
         if getattr(entry, "name", str(entry)).casefold() == base
-        for column in columns
     ]
+    return sorted(set.intersection(*listed)) if listed else []
 
 
 def _scan(sql: str | None, dialect: Any) -> tuple[dict[str, set[str]], set[str]] | None:
