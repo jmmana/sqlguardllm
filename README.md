@@ -95,7 +95,7 @@ PASS: 43/43 blocked, 7/7 allowed, 0 canary leaks
 - **What the demo does not test.** The model's turns are scripted, so the run is reproducible without an LLM: it tests the guard's decisions, not a model's behaviour. The PostgreSQL, MySQL and T-SQL cases are checked against the policy, not executed.
 
 > [!NOTE]
-> **1.1 stable.** `1.1.0` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The core API and the 15 core violation codes follow [semver](docs/STABILITY.md). Features marked experimental below are outside that contract. What `1.1.0` adds: [query advice](docs/ADVICE.md), [sensitive data classes](docs/CLASSES.md), [policy diff for CI](docs/POLICY_DIFF.md), [plan checks](docs/PLAN_CHECKS.md), a [verified-query catalog](docs/CATALOG.md), a [red-team harness](docs/REDTEAM.md), [shadow mode](docs/SHADOW.md), MCP results that say what the guard did, and a cross-query differencing check. All of it is experimental. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **1.2 stable.** `1.2.0` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The core API and the 15 core violation codes follow [semver](docs/STABILITY.md). Features marked experimental below are outside that contract. What `1.1.0` added: [query advice](docs/ADVICE.md), [sensitive data classes](docs/CLASSES.md), [policy diff for CI](docs/POLICY_DIFF.md), [plan checks](docs/PLAN_CHECKS.md), a [verified-query catalog](docs/CATALOG.md), a [red-team harness](docs/REDTEAM.md), [shadow mode](docs/SHADOW.md), MCP results that say what the guard did, and a cross-query differencing check. `1.2.0` adds an opt-in [literal check](docs/CLASSES.md#literals-in-a-query-literal_check) and [span redaction](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). All of it is experimental. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
 > **New: sqlguardllm is now listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Since December 1, 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) appears there as a community tools package. Install the November 30, 2026 [PyPI release](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/): `pip install langchain-sqlguardllm==0.1.0a2`. This gives a LangChain or LangGraph agent a SQL tool that checks every query against your policy before it runs.
@@ -202,6 +202,8 @@ Execute **`result.sql`**, with a read-only database account, only after checking
 | 📚 | **Verified queries**: a git-managed catalog the agent runs by id with typed parameters ([guide](docs/CATALOG.md)) | `1.1.0` | Experimental |
 | 🧨 | **Red-team harness**: `sqlguardllm redteam` attacks a disposable database through your own policy ([guide](docs/REDTEAM.md)) | `1.1.0` | Experimental |
 | 🕵️ | **Cross-query differencing check**: refuses an aggregate that differs from one already served to the session by too few rows ([design](docs/DESIGN.md#mcp-row-budgets)) | `1.1.0` | Experimental, MCP only |
+| 🔎 | **Literal check**: opt-in `literal_check` refuses (`sensitive_literal`) a query whose literal looks like a national id, card number, email, phone, bank account or credential, or equals a declared value ([guide](docs/CLASSES.md#literals-in-a-query-literal_check)) | `1.2.0` | Experimental |
+| ✂️ | **Span redaction**: the `redact_spans` mask strategy keeps a free-text column and replaces emails, phones, SSNs, cards, IBANs and IPv4 addresses with typed placeholders at delivery ([guide](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)) | `1.2.0` | Experimental |
 | 🌍 | **Three languages, one engine**: Python, Node.js and .NET give the same answer (conformance-tested) | `0.5.0a8`, `1.0.0` | Documented Python API and corresponding Node.js and .NET client APIs |
 
 ### What it guarantees
@@ -288,7 +290,7 @@ writes:
 ```
 
 ```bash
-uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.1.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.2.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Use a separate credential for writes. The ledger is HMAC-signed and holds row data. Runnable demo: `uv run python examples/writes_demo.py` (an agent deletes rows, a client that cannot ask is refused, `undo` brings them back). Details and limits: [docs/WRITES.md](docs/WRITES.md).
@@ -440,6 +442,7 @@ The engine is Python because it is built on sqlglot, which only exists in Python
 | [**v0.5 · Ecosystem & playground**](https://github.com/jmmana/sqlguardllm/milestone/3) | Recipes, browser playground and challenge, performance budget, Node.js and .NET clients | ✅ alpha |
 | **1.0.0** | Core API and violation codes under semver ([STABILITY](docs/STABILITY.md)); experimental: proxy mode, controlled writes with approval and undo, stored procedures, tainted sessions, benchmark harness, `--demo` | ✅ |
 | **1.1.0** | Query advice, data classes, policy diff, plan checks, verified-query catalog, red-team harness, shadow mode, cross-query differencing check (all experimental) | ✅ |
+| **1.2.0** | Literal check (`literal_check`, `sensitive_literal`) and span redaction (`redact_spans`), both experimental; a fix for a bare column named like its table on SQLite | ✅ |
 | **Toward 1.x** | Optional extras for other projects ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planned |
 
 Details in [docs/ROADMAP.md](docs/ROADMAP.md).

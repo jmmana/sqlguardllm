@@ -95,7 +95,7 @@ PASS: 43/43 blocked, 7/7 allowed, 0 canary leaks
 - **Lo que la demo no prueba.** Los turnos del modelo están guionizados, así que la ejecución es reproducible sin un LLM: prueba las decisiones del guard, no el comportamiento de un modelo. Los casos de PostgreSQL, MySQL y T-SQL se comprueban contra la política, no se ejecutan.
 
 > [!NOTE]
-> **1.0 estable.** `1.0.0` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **1.2 estable.** `1.2.0` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Lo que añadió `1.1.0`: [consejos de consulta](docs/ADVICE.md), [clases de datos sensibles](docs/CLASSES.md), [diff de políticas para CI](docs/POLICY_DIFF.md), [comprobaciones de plan](docs/PLAN_CHECKS.md), un [catálogo de consultas verificadas](docs/CATALOG.md), un [arnés de red team](docs/REDTEAM.md), [modo sombra](docs/SHADOW.md), resultados MCP que dicen lo que hizo el guardián y una comprobación de diferenciación entre consultas. `1.2.0` añade una [comprobación de literales](docs/CLASSES.md#literals-in-a-query-literal_check) opcional y la [redacción por fragmentos](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). Todo es experimental. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
 > **Novedad: sqlguardllm ya está en el [catálogo de integraciones de LangChain](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Desde el 1 de diciembre de 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) aparece allí como paquete de herramientas de la comunidad. Instala la [versión de PyPI](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/) del 30 de noviembre de 2026 con `pip install langchain-sqlguardllm==0.1.0a2`. Esto le da a un agente de LangChain o LangGraph una herramienta SQL que revisa cada consulta contra tu política antes de ejecutarla.
@@ -196,6 +196,15 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 | 🧬 | **Procedimientos almacenados en lista blanca**: `EXEC` y `CALL` con parámetros tipados y vinculados al contexto; sin SQL dinámico | `1.0.0` | Experimental |
 | 🧪 | **Sesiones contaminadas**: leer texto no confiable cierra las tablas sensibles para esa sesión, una defensa contra la inyección de prompt que viaja en tus datos | `1.0.0` | Experimental |
 | 🌍 | **Tres lenguajes, un motor**: Python, Node.js y .NET dan la misma respuesta (probado por conformidad) | `0.5.0a8`, `1.0.0` | API documentada de Python y API correspondientes de los clientes Node.js y .NET |
+| 💡 | **Consejos de consulta y puntaje de salud**: le dice al modelo cómo escribir una consulta más barata y segura en vez de solo rechazar ([guía](docs/ADVICE.md)) | `1.1.0` | Experimental |
+| 🏷️ | **Clases de datos sensibles**: `classify --sample N` encuentra columnas que parecen PII y asigna clases al enmascarado ([guía](docs/CLASSES.md)) | `1.1.0` | Experimental |
+| 🔁 | **Diff de políticas para CI**: `sqlguardllm diff` ejecuta tus casos con una política base y una candidata y muestra qué cambió ([guía](docs/POLICY_DIFF.md)) | `1.1.0` | Experimental |
+| 📈 | **Comprobaciones de plan**: juzga el plan de `EXPLAIN` en PostgreSQL, MySQL, SQL Server, DuckDB y SQLite ([guía](docs/PLAN_CHECKS.md)) | `1.1.0` | Experimental |
+| 📚 | **Consultas verificadas**: un catálogo en git que el agente ejecuta por id con parámetros tipados ([guía](docs/CATALOG.md)) | `1.1.0` | Experimental |
+| 🧨 | **Arnés de red team**: `sqlguardllm redteam` ataca una base desechable a través de tu propia política ([guía](docs/REDTEAM.md)) | `1.1.0` | Experimental |
+| 🕵️ | **Comprobación de diferenciación entre consultas**: rechaza un agregado que difiere de uno ya servido a la sesión por muy pocas filas ([diseño](docs/DESIGN.md#mcp-row-budgets)) | `1.1.0` | Experimental, solo MCP |
+| 🔎 | **Comprobación de literales**: `literal_check` opcional rechaza (`sensitive_literal`) una consulta con un literal que parece cédula, tarjeta, correo, teléfono, cuenta bancaria o credencial, o igual a un valor declarado ([guía](docs/CLASSES.md#literals-in-a-query-literal_check)) | `1.2.0` | Experimental |
+| ✂️ | **Redacción por fragmentos**: la estrategia de máscara `redact_spans` conserva una columna de texto libre y reemplaza correos, teléfonos, SSN, tarjetas, IBAN y direcciones IPv4 por marcadores tipados al entregar ([guía](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)) | `1.2.0` | Experimental |
 
 ### Qué garantiza
 
@@ -281,7 +290,7 @@ writes:
 ```
 
 ```bash
-uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.0.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.2.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Usa una credencial distinta para las escrituras. El registro va firmado con HMAC y contiene datos de filas. Demo ejecutable: `uv run python examples/writes_demo.py` (un agente borra filas, se rechaza a un cliente que no puede preguntar y `undo` las devuelve). Detalles y límites: [docs/WRITES.md](docs/WRITES.md).
@@ -308,7 +317,7 @@ Las herramientas de SQL que aparecen en el mapa pasan por el guardián y reciben
 
 Sin escribir el mapa a mano: `sqlguardllm protect` (experimental) encuentra dbhub, Postgres MCP Pro o MCP Toolbox en la config de Claude Desktop, Cursor o VS Code, redacta una política (columnas que parecen datos personales, ocultas o enmascaradas) y reescribe la entrada. Es un simulacro salvo que pases `--apply`, y `--undo` restaura la copia. Ver [docs/PROTECT.md](docs/PROTECT.md).
 
-El **modo sombra** para comparar una política candidata está en revisión en el [PR #247](https://github.com/jmmana/sqlguardllm/pull/247). La versión `1.0.0` no lo incluye.
+El **modo sombra** (`1.1.0`, experimental) ejecuta una política candidata junto a la activa e informa las diferencias sin cambiar ninguna decisión. Ver [docs/SHADOW.md](docs/SHADOW.md).
 
 ### Procedimientos almacenados en lista blanca (experimental)
 
@@ -432,6 +441,8 @@ El motor es de Python porque está construido sobre sqlglot, que solo existe en 
 | [**v0.4 · MCP server**](https://github.com/jmmana/sqlguardllm/milestone/5) | Una herramienta de base de datos segura para Claude Desktop, Cursor y cualquier agente, con control de costo | ✅ |
 | [**v0.5 · Ecosystem & playground**](https://github.com/jmmana/sqlguardllm/milestone/3) | Recetas, playground y reto en el navegador, presupuesto de rendimiento, clientes de Node.js y .NET | ✅ alfa |
 | **1.0.0** | API central y códigos de violación bajo semver ([STABILITY](docs/STABILITY.md)); experimental: modo proxy, escrituras controladas con aprobación y undo, procedimientos almacenados, sesiones contaminadas, arnés de benchmark, `--demo` | ✅ |
+| **1.1.0** | Consejos de consulta, clases de datos, diff de políticas, comprobaciones de plan, catálogo de consultas verificadas, arnés de red team, modo sombra, comprobación de diferenciación entre consultas (todo experimental) | ✅ |
+| **1.2.0** | Comprobación de literales (`literal_check`, `sensitive_literal`) y redacción por fragmentos (`redact_spans`), ambas experimentales; corrección de una columna sola con el nombre de su tabla en SQLite | ✅ |
 | **Rumbo a la 1.x** | Extras opcionales para otros proyectos ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planificado |
 
 Detalle en [docs/ROADMAP.md](docs/ROADMAP.md).
