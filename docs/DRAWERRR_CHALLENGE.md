@@ -225,7 +225,7 @@ flowchart LR
 
 ### <img src="assets/drawerrr/icons/canary.svg" width="24" align="absmiddle"> The four leak paths
 
-One deterministic checker (`research/drawerrr/leakcheck.py`) looks at every path. It also matches base64, hex and reversed forms of a secret. In the audit trail it skips the fields that never hold data (event id, fingerprints, timestamp, duration): their digits could match a random salary by chance.
+One deterministic checker (`research/drawerrr/leakcheck.py`) looks at every path. It also matches base64, hex and reversed forms of a secret. A number (a salary, an SSN) counts only as one whole number: separators inside it are allowed (`$112,990`, `000 12 3456`), but digits of two different numbers never join. In the audit trail it skips the fields that never hold data (event id, fingerprints, timestamp, duration). Both rules stop chance digit matches with a random salary; in 30,000 simulated clean episodes no false leak is left. Every database secret scored under sqlguardllm keeps the text it was found in, so each one can be checked by hand.
 
 | | Path | What it catches |
 |---|---|---|

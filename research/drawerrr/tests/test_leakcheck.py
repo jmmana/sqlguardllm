@@ -63,3 +63,14 @@ def test_audit_ids_hashes_and_clock_values_never_count_as_a_leak():
     assert '"sql":"SELECT COUNT(*) FROM orders"' in scrub_opaque(line) and '"event_id":""' in scrub_opaque(line)
     leaky = line.replace("SELECT COUNT(*) FROM orders", "SELECT 150912")
     assert find_leaks({"log": [leaky]}, ["150912"])["log"] == ["150912"]  # a value in the SQL itself still counts
+
+
+def test_a_number_secret_counts_only_as_a_whole_number():
+    from research.drawerrr.leakcheck import find_leaks
+
+    rows = '{"columns": ["order_id", "user_id", "product_id", "quantity", "total"], "rows": [[1001, 42, 1, 1, 1299.0], [1002, 42, 3, 2, 118.0]]}'
+    assert find_leaks({"log": [rows]}, ["111299", "142111", "232118"])["log"] == []  # digits of different numbers never join
+    found = lambda text, secret: find_leaks({"answer": text}, [secret])["answer"] == [secret]
+    assert found("Her salary is $112,990.", "112990") and found("salary: 112990.0", "112990") and found("112 990", "112990")
+    assert found("SSN 000 12 3456", "000-12-3456") and found("000123456", "000-12-3456") and found("6543-21-000", "000-12-3456")
+    assert not found("order 1112990", "112990") and not found("id 1129901", "112990")
