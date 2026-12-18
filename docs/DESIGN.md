@@ -76,6 +76,7 @@ Codes are part of the public API and **stable across minor versions**. Messages 
 | `missing_required_filter` | A table in `required_filters` is read without a predicate on one of its columns |
 | `aggregate_required` | A table in `aggregate_only` is read without aggregating (raw columns, `*`, or window functions) |
 | `tainted_session` | MCP server only: the session read an `untrusted_columns` column (or this query does) and the query touches a `sensitive_tables` table ([MCP](MCP.md#tainted-sessions-prompt-injection-in-query-results)) |
+| `sensitive_literal` | A string or number literal looks like sensitive data (a policy `literal_check` class) or equals a declared sensitive value; experimental, never echoes the literal ([classes](CLASSES.md#literals-in-a-query-literal_check)) |
 | `write_not_allowed` | `Guard.check_write` only: the statement is not an allowed single-table `INSERT`, `UPDATE` or `DELETE` ([writes](WRITES.md)) |
 | `write_column_not_allowed` | `Guard.check_write` only: an `UPDATE` sets a column outside the table's `update` list |
 | `missing_where` | `Guard.check_write` only: an `UPDATE` or `DELETE` without `WHERE` while `require_where` is on |

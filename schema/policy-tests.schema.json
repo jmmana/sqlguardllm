@@ -66,7 +66,8 @@
               "too_many_rows",
               "procedure_not_allowed",
               "procedure_param_invalid",
-              "low_query_score"
+              "low_query_score",
+              "sensitive_literal"
             ]
           },
           "sql_contains": {

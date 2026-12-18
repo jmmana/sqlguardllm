@@ -192,6 +192,31 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
         "description": "Experimental. Kinds of sensitive data and what happens to them. They "
         "compile into hidden_columns and masked_columns; an explicit entry there wins.",
     },
+    "literal_check": {
+        "type": ["object", "null"],
+        "additionalProperties": False,
+        "minProperties": 1,
+        "properties": {
+            "classes": {
+                "type": "array",
+                "items": {
+                    "enum": [
+                        "national_id",
+                        "card_number",
+                        "email",
+                        "phone",
+                        "bank_account",
+                        "credential",
+                    ]
+                },
+            },
+            "values": {"type": "array", "items": {"type": "string", "minLength": 4}},
+            "context_keys": _STRINGS,
+        },
+        "description": "Experimental. Refuse (sensitive_literal) a query with a string or number "
+        "literal that looks like one of the classes or equals a declared sensitive value "
+        "(values, or the context values at context_keys). The literal is never echoed.",
+    },
     "column_classes": {
         "type": ["object", "null"],
         "additionalProperties": {"type": "string", "pattern": r"\S"},

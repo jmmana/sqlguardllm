@@ -87,6 +87,12 @@ export type Policy = {
   column_classes?: (null | Record<string, string>);
   /** Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it. */
   not_sensitive?: (null | Record<string, string>);
+  /** Experimental. Refuse (sensitive_literal) a query with a string or number literal that looks like one of the classes or equals a declared sensitive value (values, or the context values at context_keys). The literal is never echoed. */
+  literal_check?: (null | {
+    classes?: ("national_id" | "card_number" | "email" | "phone" | "bank_account" | "credential")[];
+    values?: string[];
+    context_keys?: string[];
+  });
 };
 
 /** Values for the {context.path} placeholders of the row filters. */
