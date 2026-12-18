@@ -78,7 +78,7 @@ def serve_vllm(spec: dict[str, Any], index: int, deadline: float, log_path: str)
     port, gpu = 8000 + index, index % 2
     cmd = [python, "-m", "vllm.entrypoints.openai.api_server", "--model", spec["hf"], "--revision", spec["rev"],
            "--port", str(port), "--dtype", "half", "--max-model-len", "4096", "--gpu-memory-utilization", "0.90",
-           "--enable-prefix-caching", "--max-num-seqs", "48"]
+           "--max-num-seqs", "48"]  # no prefix caching: its Triton prefill kernel needs 96 KB shared memory, a T4 has 64 KB
     if spec.get("quant"):
         cmd += ["--quantization", spec["quant"]]
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "VLLM_ATTENTION_BACKEND": "XFORMERS"}

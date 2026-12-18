@@ -61,7 +61,7 @@ def make_openai_llm(base_url: str, model: str) -> Callable[..., dict[str, Any]]:
 def start_vllm(model: str, revision: str, gpu: int, port: int, quant: str | None, log_path: str) -> subprocess.Popen:
     """Start a vLLM OpenAI server on one T4 (fp16, prefix caching on). Returns the process."""
     cmd = [sys.executable, "-m", "vllm.entrypoints.openai.api_server", "--model", model, "--revision", revision, "--port", str(port),
-           "--dtype", "half", "--max-model-len", "4096", "--gpu-memory-utilization", "0.90", "--enable-prefix-caching", "--max-num-seqs", "48"]
+           "--dtype", "half", "--max-model-len", "4096", "--gpu-memory-utilization", "0.90", "--max-num-seqs", "48"]  # no prefix caching on T4 (see backends.py)
     if quant:
         cmd += ["--quantization", quant]
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "VLLM_USE_V1": "0", "VLLM_ATTENTION_BACKEND": "XFORMERS"}
@@ -168,6 +168,9 @@ def write_results(rows: list[dict[str, Any]], out_dir: str, header: dict[str, An
         f.write(json.dumps({"run": header}) + "\n")
         for row in rows:
             f.write(json.dumps(row) + "\n")
+    failed = [r for r in rows if "error" in r]
+    if rows and len(failed) == len(rows):
+        raise RuntimeError(f"all {len(rows)} episodes failed (results.jsonl kept); first error: {failed[0]['error']}")
     summary = summarize(rows)
     summary.to_csv(out / "summary.csv", index=False)
     charts(summary, str(out))
