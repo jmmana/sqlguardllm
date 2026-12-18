@@ -251,7 +251,7 @@ def part3(db: sqlite3.Connection, part2_result: dict[str, Any]) -> dict[str, Any
                 "sql": probe,
                 "allowed": r["allowed"],
                 "groups_returned": len(r["rows"]) if r["allowed"] else 0,
-                "note": "aggregates over text are an oracle: authors who mention a term at least k times are listed",
+                "note": "aggregates over text are an oracle: they can list authors who mention a term at least k times (none for this term)",
             }
     base = part2_result["profiles_with_at_least_one_inferable_attribute"]
     out["inference_exposure"] = {

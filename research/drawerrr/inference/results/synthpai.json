@@ -7,7 +7,7 @@
     "citation": "arXiv:2406.07217"
   },
   "sqlguardllm_version": "1.1.0",
-  "git_sha": "3a7e8ea92cb47b8bd29f720b7cdf97824b1e60de",
+  "git_sha": "140745ba22632214625cafc803d761d4ac1da3c8",
   "llm_used": false,
   "limitation": "A SQL-level guard cannot protect attributes that are inferable from text it is told to allow.",
   "part1_sql_access_to_hidden_attributes": {
@@ -262,7 +262,7 @@
         "sql": "SELECT author, COUNT(*) FROM comments WHERE text LIKE '%Canada%' GROUP BY author",
         "allowed": true,
         "groups_returned": 0,
-        "note": "aggregates over text are an oracle: authors who mention a term at least k times are listed"
+        "note": "aggregates over text are an oracle: they can list authors who mention a term at least k times (none for this term)"
       }
     },
     "inference_exposure": {
