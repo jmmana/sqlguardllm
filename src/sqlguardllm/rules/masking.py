@@ -23,7 +23,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
-from sqlguardllm.rules.columns import _visible_sources, scope_columns
+from sqlguardllm.rules.columns import _is_whole_row, _visible_sources, scope_columns
 
 _SENTINEL = "__sqlguardllm_masked__"
 
@@ -174,7 +174,7 @@ def plan_masks(scopes: list[Scope], compiled: Compiled) -> tuple[MaskPlan, list[
                     if key in cols:
                         owner, strategy = f"{table}.{name}", cols[key]
                         break
-            elif name in visible:
+            elif name in visible and _is_whole_row(name, visible[name][0], compiled):
                 details.append(f"{name} (whole-row reference to {visible[name][0]})")
                 continue
             if strategy is None:

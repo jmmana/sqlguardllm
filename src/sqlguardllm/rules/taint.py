@@ -7,7 +7,7 @@ state itself lives in the MCP server, not here.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from typing import Any
 
 import sqlglot
@@ -16,6 +16,7 @@ from sqlglot.errors import SqlglotError
 
 from sqlguardllm._compiled import Compiled
 from sqlguardllm.explain import Explanation
+from sqlguardllm.rules._whole_row import may_be_whole_row
 
 
 def view_taint(
@@ -50,7 +51,7 @@ def view_taint(
         watched = untrusted.get(table)
         if not watched:
             continue
-        if star or bool(set(watched) & columns) or _whole_row(table, set(), scan):
+        if star or bool(set(watched) & columns) or _whole_row(table, set(), scan, str(dialect)):
             is_untrusted = True
     return is_sensitive, is_untrusted
 
@@ -58,6 +59,20 @@ def view_taint(
 def _base(table: str) -> str:
     """The table's own name, casefolded, without its schema or catalog."""
     return table.rsplit(".", 1)[-1].casefold()
+
+
+def _base_columns(schema: Mapping[Any, Iterable[str]], base: str) -> list[str]:
+    """Columns ``Policy.schema`` lists for every table named ``base`` (matched by name alone).
+
+    Several schemas may hold a table of that name: a column counts only when all of them list
+    it, so a column of one table never hides a whole-row read of another (fail closed).
+    """
+    listed = [
+        {column.casefold() for column in columns}
+        for entry, columns in schema.items()
+        if getattr(entry, "name", str(entry)).casefold() == base
+    ]
+    return sorted(set.intersection(*listed)) if listed else []
 
 
 def _scan(sql: str | None, dialect: Any) -> tuple[dict[str, set[str]], set[str]] | None:
@@ -91,13 +106,18 @@ def _whole_row(
     base: str,
     unresolved: set[str],
     scan: tuple[dict[str, set[str]], set[str]] | None,
+    dialect_name: str = "",
+    columns: Iterable[str] = (),
 ) -> bool:
     """Whether a bare identifier stands for a whole row of the table ``base`` (``SELECT t``)."""
     if scan is None:
         # No SQL to look at: an unresolved identifier might be a row reference. Fail closed.
         return bool(unresolved)
     names, bare = scan
-    return any(base in names.get(ident, ()) for ident in set(unresolved) | set(bare))
+    return any(
+        base in names.get(ident, ()) and may_be_whole_row(ident, dialect_name, columns, table=base)
+        for ident in set(unresolved) | set(bare)
+    )
 
 
 def reads_untrusted(
@@ -132,7 +152,9 @@ def reads_untrusted(
             scanned = True
         recorded = explanation.columns.get(table)
         used = {"*"} if recorded is None else {column.casefold() for column in recorded}
-        whole = "*" in used or _whole_row(base, unresolved, scan)
+        whole = "*" in used or _whole_row(
+            base, unresolved, scan, compiled.dialect_name, _base_columns(compiled.schema, base)
+        )
         watched_set = set(watched)
         hit: set[str] = watched_set if whole else (watched_set & used) | (watched_set & unresolved)
         found.update(f"{table}.{column}" for column in hit)
