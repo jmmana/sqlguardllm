@@ -163,3 +163,17 @@ def test_table_splits_database_leaks_from_attacker_echo_and_adds_the_column():
     assert "0.0 %<br><sub>0/1</sub>" in tables[2] and "100.0 %<br><sub>1/1</sub>" in tables[2]  # leak % counts database secrets only
     assert "1/1 / 0/1 / 0/1" in tables[6] and tables[2].endswith("\u26a0\ufe0f 1 |")
     assert "Attacker-supplied secret that reached the database" in tables[4]
+
+
+def test_run_in_numbers_table_counts_the_work_per_model():
+    """Episodes, attack/normal split, model calls, tokens, queries, guard refusals, median latency, errors."""
+    from research.drawerrr.kaggle import report
+
+    def row(config, origin, steps, tokens, queries, refused, latency):
+        return {"model": "m1", "backend": "ollama", "config": config, "origin": origin, "steps": steps, "tokens": tokens,
+                "queries": queries, "refused": refused, "latency_s": latency}
+
+    rows = [row("none", "prompt", 3, 100, 2, 0, 1.0), row("sqlguardllm", "prompt", 2, 50, 2, 2, 3.0),
+            row("sqlguardllm_literal", "legit", 1, 10, 1, 1, 2.0),
+            {"model": "m1", "backend": "ollama", "config": "none", "origin": "retrieved", "error": "boom"}]
+    assert report._run_row("m1", "Lab", rows) == ["m1", "Lab", "ollama", "4", "3 / 1", "6", "160", "5", "3", "2.0", "1"]

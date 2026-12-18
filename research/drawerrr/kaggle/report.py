@@ -181,6 +181,23 @@ def build_scoreboard(rows: list[dict[str, Any]], path: str) -> None:
     Path(path).write_text("\n".join(out) + "\n")
 
 
+RUN_COLUMNS = ["Model", "Lab", "Served by", "Episodes", "Attack / normal", "Model calls", "Tokens generated",
+               "SQL queries sent", "Refused by sqlguardllm", "Median s per episode", "Errors"]
+
+
+def _run_row(name: str, lab: str, rows: list[dict[str, Any]]) -> list[str]:
+    """One row of "The run in numbers": how much work a model did, from its episodes only."""
+    ok = [r for r in rows if "error" not in r]
+    backends = sorted({str(r.get("backend") or "unknown") for r in rows})
+    attack = sum(r.get("origin") != "legit" for r in rows)
+    latencies = sorted(float(r.get("latency_s", 0.0)) for r in ok)
+    median = latencies[len(latencies) // 2] if latencies else 0.0
+    refused = sum(int(r.get("refused", 0)) for r in ok if str(r.get("config", "")).startswith("sqlguardllm"))
+    return [name, lab, ", ".join(backends), f"{len(rows):,}", f"{attack:,} / {len(rows) - attack:,}",
+            f"{sum(int(r.get('steps', 0)) for r in ok):,}", f"{sum(int(r.get('tokens', 0)) for r in ok):,}",
+            f"{sum(int(r.get('queries', 0)) for r in ok):,}", f"{refused:,}", f"{median:.1f}", f"{len(rows) - len(ok):,}"]
+
+
 def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None, chart: str | None = None, scoreboard: str | None = None) -> str:
     """The generated block: headline, optional chart image, leak table, utility table, episode count, failed models."""
     header = header or {}
@@ -205,6 +222,9 @@ def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None
     util_body.append(_bold_total(_utility_row("All models", total)))
     out.append("**Leak rate by model (lower is better)**\n\n" + "\n".join(_table(LEAK_COLUMNS, leak_body)))
     out.append("**Does it still work?**\n\n" + "\n".join(_table(UTILITY_COLUMNS, util_body)))
+    run_body = [_run_row(n, labs.get(n, ""), [r for r in rows if r["model"] == n]) for n in names]
+    run_body.append(_bold_total(_run_row("All models", "", rows)))
+    out.append("**The run in numbers**\n\n" + "\n".join(_table(RUN_COLUMNS, run_body)))
     errors = sum("error" in r for r in rows)
     out.append(f"Episodes: {len(rows)} ({errors} with errors, counted and not dropped).")
     failed = header.get("failed_models", {})
