@@ -107,16 +107,18 @@ public class LocalTests
     public async Task Backoff_grows_on_consecutive_crashes_and_resets_after_a_served_call()
     {
         if (OperatingSystem.IsWindows()) return;
-        await using var guard = await Start(Echo, o => { o.RestartBackoff = TimeSpan.FromMilliseconds(200); o.MaxRestartBackoff = TimeSpan.FromSeconds(2); });
-        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // failure 1: wait 200 ms
-        await Task.Delay(300);
-        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // failure 2: wait 400 ms
-        await Task.Delay(300);
+        // Waits are whole seconds with hundreds of ms of slack: a loaded macOS runner can overshoot a
+        // Task.Delay by more than 100 ms, which made the old 200/400 ms windows flaky.
+        await using var guard = await Start(Echo, o => { o.RestartBackoff = TimeSpan.FromSeconds(1); o.MaxRestartBackoff = TimeSpan.FromSeconds(10); });
+        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // failure 1: wait 1 s
+        await Task.Delay(1300);
+        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // failure 2: wait 2 s
+        await Task.Delay(1100);   // past the first wait, well inside the doubled one
         Assert.Equal("engine_restarting", (await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("SELECT 1"))).Code);
-        await Task.Delay(400);
+        await Task.Delay(1300);
         Assert.Equal("SELECT 1", await guard.EnforceAsync("SELECT 1"));
-        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // reset: wait 200 ms again
-        await Task.Delay(300);
+        await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("crash"));   // reset: wait 1 s again, not 4 s
+        await Task.Delay(1300);
         Assert.Equal("SELECT 2", await guard.EnforceAsync("SELECT 2"));
     }
 
