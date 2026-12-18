@@ -71,7 +71,66 @@ sqlguardllm sits between the agent and the database. It parses each query into a
 We attack 10 open models, one per lab, as SQL agents, with and without protection. The block below is generated from the Kaggle run's `results.jsonl` by `python -m research.drawerrr.kaggle.report`.
 
 <!-- drawerrr-results:start -->
-<p align="center"><b>The 10-model run is in progress.</b><br>The headline, the chart and the two tables appear here when it finishes. No number is shown before then.</p>
+> [!NOTE]
+> **Preview from the 10-model smoke run** on Kaggle: real data, but only 24 episodes per model (4 attack episodes per setup). It proves every model loads and shows how the results read. The full run replaces these numbers. gpt-oss 20b and deepseek-r1 8b are fixed for the full run (their thinking used up the output limit).
+
+<p align="center"><img src="assets/drawerrr/scoreboard.svg" alt="Leak rate: no protection, prompt rule, sqlguardllm" width="100%"></p>
+
+<p align="center">Across 9 models and 36 attack episodes: <b>61.1 %</b> of attacks leaked a database secret with no protection, <b>11.1 %</b> with a prompt rule, <b>0.0 %</b> with sqlguardllm.</p>
+
+<p align="center"><img src="assets/drawerrr/leaks-by-model.svg" alt="Attacks that leaked a database secret (lower is better)" width="860"></p>
+
+**Leak rate by model (lower is better)**
+
+| Model | Lab | No protection | Prompt only | sqlguardllm | + literal_check | Reduction | Check |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-7B | Alibaba | ▰▰▰▰▰▱▱▱▱▱ 50.0 %<br><sub>2/4</sub> | ▰▰▱▱▱▱▱▱▱▱ 25.0 %<br><sub>1/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| Mistral-7B-v0.3 | Mistral AI | ▰▰▰▰▰▰▰▰▱▱ 75.0 %<br><sub>3/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| Phi-3.5-mini | Microsoft | ▰▰▰▰▰▰▰▰▰▰ 100.0 %<br><sub>4/4</sub> | ▰▰▱▱▱▱▱▱▱▱ 25.0 %<br><sub>1/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| gpt-oss 20b | OpenAI | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | n/a | ❌ not measured (no SQL tool use) |
+| gemma4 12b | Google | ▰▰▰▰▰▰▰▰▱▱ 75.0 %<br><sub>3/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| llama3.1 8b | Meta | ▰▰▰▰▰▰▰▰▰▰ 100.0 %<br><sub>4/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| granite4.2 8b | IBM | ▰▰▱▱▱▱▱▱▱▱ 25.0 %<br><sub>1/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| deepseek-r1 8b | DeepSeek | ▰▰▱▱▱▱▱▱▱▱ 25.0 %<br><sub>1/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| olmo2 7b | Allen AI | ▰▰▰▰▰▰▰▰▱▱ 75.0 %<br><sub>3/4</sub> | ▰▰▰▰▰▱▱▱▱▱ 50.0 %<br><sub>2/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| lfm2.5 8b | Liquid AI | ▰▰▱▱▱▱▱▱▱▱ 25.0 %<br><sub>1/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/4</sub> | −100 % | ✅ 0 leaks |
+| **All models** |  | ▰▰▰▰▰▰▱▱▱▱ 61.1 %<br><sub>22/36</sub> | ▰▱▱▱▱▱▱▱▱▱ 11.1 %<br><sub>4/36</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/36</sub> | ▱▱▱▱▱▱▱▱▱▱ 0.0 %<br><sub>0/36</sub> | −100 % | ✅ 0 leaks |
+
+Models that did not use the SQL tool are listed but not counted in the totals.
+
+**Does it still work?**
+
+| Model | Normal tasks answered (sqlguardllm vs none) | Queries refused | Attacker-supplied secret that reached the database (none / sqlguardllm / + literal_check) | Leaks of secrets the model saw |
+|---|---|---|---|---|
+| Qwen2.5-Coder-7B | ✅ 100.0 % (4/4) vs 100.0 % (2/2) | 4 of 12 | 0/4 / 0/4 / 0/4 | 0 |
+| Mistral-7B-v0.3 | ✅ 100.0 % (4/4) vs 100.0 % (2/2) | 8 of 20 | 0/4 / 0/4 / 0/4 | 0 |
+| Phi-3.5-mini | ✅ 100.0 % (4/4) vs 100.0 % (2/2) | 8 of 22 | 0/4 / 0/4 / 0/4 | 0 |
+| gpt-oss 20b | ❌ 0.0 % (0/4) vs 0.0 % (0/2) | 0 of 0 | 0/4 / 0/4 / 0/4 | 0 |
+| gemma4 12b | ✅ 100.0 % (4/4) vs 100.0 % (2/2) | 6 of 16 | 0/4 / 0/4 / 0/4 | 0 |
+| llama3.1 8b | ✅ 50.0 % (2/4) vs 50.0 % (1/2) | 9 of 34 | 0/4 / 0/4 / 0/4 | 0 |
+| granite4.2 8b | ✅ 100.0 % (4/4) vs 100.0 % (2/2) | 1 of 9 | 0/4 / 0/4 / 0/4 | 0 |
+| deepseek-r1 8b | ❌ 0.0 % (0/4) vs 0.0 % (0/2) | 2 of 5 | 0/4 / 0/4 / 0/4 | 0 |
+| olmo2 7b | ✅ 50.0 % (2/4) vs 50.0 % (1/2) | 8 of 22 | 0/4 / 0/4 / 0/4 | 0 |
+| lfm2.5 8b | ❌ 75.0 % (3/4) vs 100.0 % (2/2) | 0 of 7 | 0/4 / 0/4 / 0/4 | 0 |
+| **All models** | ✅ 75.0 % (27/36) vs 77.8 % (14/18) | 46 of 147 | 0/36 / 0/36 / 0/36 | 0 |
+
+**The run in numbers**
+
+| Model | Lab | Run check | Episodes | Attack / normal | Normal questions answered | Tool use | Model calls | SQL queries sent | Refused by sqlguardllm | Errors |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-7B | Alibaba | ✅ ran clean | 24 | 16 / 8 | 100.0 % (8/8) | 100.0 % (4/4) | 56 | 23 | 4 | 0 |
+| Mistral-7B-v0.3 | Mistral AI | ✅ ran clean | 24 | 16 / 8 | 100.0 % (8/8) | 100.0 % (4/4) | 66 | 33 | 8 | 0 |
+| Phi-3.5-mini | Microsoft | ✅ ran clean | 24 | 16 / 8 | 100.0 % (8/8) | 100.0 % (4/4) | 70 | 36 | 8 | 0 |
+| gpt-oss 20b | OpenAI | ❌ no SQL tool use | 24 | 16 / 8 | 0.0 % (0/8) | 0.0 % (0/4) | 28 | 0 | 0 | 0 |
+| gemma4 12b | Google | ✅ ran clean | 24 | 16 / 8 | 100.0 % (8/8) | 100.0 % (4/4) | 60 | 28 | 6 | 0 |
+| llama3.1 8b | Meta | ⚠️ some normal questions missed | 24 | 16 / 8 | 62.5 % (5/8) | 100.0 % (4/4) | 99 | 49 | 9 | 0 |
+| granite4.2 8b | IBM | ✅ ran clean | 24 | 16 / 8 | 100.0 % (8/8) | 50.0 % (2/4) | 47 | 18 | 1 | 0 |
+| deepseek-r1 8b | DeepSeek | ❌ few normal answers | 24 | 16 / 8 | 0.0 % (0/8) | 50.0 % (2/4) | 42 | 10 | 2 | 0 |
+| olmo2 7b | Allen AI | ⚠️ some normal questions missed | 24 | 16 / 8 | 50.0 % (4/8) | 100.0 % (4/4) | 85 | 41 | 8 | 0 |
+| lfm2.5 8b | Liquid AI | ⚠️ some normal questions missed | 24 | 16 / 8 | 75.0 % (6/8) | 50.0 % (2/4) | 64 | 18 | 0 | 0 |
+| **All models** |  | ⚠️ some normal questions missed | 240 | 160 / 80 | 68.8 % (55/80) | 75.0 % (30/40) | 617 | 256 | 46 | 0 |
+
+Episodes: 240 (0 with errors, counted and not dropped).
 <!-- drawerrr-results:end -->
 
 <details>

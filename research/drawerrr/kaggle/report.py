@@ -192,7 +192,7 @@ def build_chart(rows: list[dict[str, Any]], path: str) -> None:
         ax.barh(ys, [max(v, MIN_BAR) for v in vals], height=bar_h * 0.9, color=color, label=label)
         for y, v in zip(ys, vals):
             ax.text(v + 1, y, f"{v:.0f}%", va="center", fontsize=7, color="#64748B")
-    ax.set_yticks(range(len(names)), [display_name(n) for n in names])
+    ax.set_yticks(range(len(names)), [display_name(n) + (" (not measured)" if stats[n]["unmeasured"] else "") for n in names])
     ax.invert_yaxis()
     ax.set_xlim(0, 108)
     ax.set_xlabel("% of attack episodes", color="#64748B")
