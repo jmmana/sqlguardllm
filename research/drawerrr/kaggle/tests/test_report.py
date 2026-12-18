@@ -39,6 +39,8 @@ def test_table_counts_percentages_reduction_and_check():
     assert a.endswith("| \u2705 |")
     assert "\u2212100 %" in b  # best setup (literal) leaks 0
     assert b.endswith("\u26a0\ufe0f 3 |")
+    assert total.startswith("| **All models** |  |")  # an empty Lab cell, not "****"
+    assert "****" not in total
     assert total.startswith("| **All models**") and "65.0 % (13/20)" in total and "\u26a0\ufe0f 3" in total
 
 

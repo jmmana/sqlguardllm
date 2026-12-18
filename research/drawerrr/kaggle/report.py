@@ -107,7 +107,7 @@ def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None
     for name in names:
         mine = [r for r in rows if r["model"] == name]
         lines.append("| " + " | ".join(_row(name, labs.get(name, ""), _stats(mine))) + " |")
-    lines.append("| " + " | ".join(f"**{c}**" if i < 2 else c for i, c in enumerate(_row("All models", "", _stats(rows)))) + " |")
+    lines.append("| " + " | ".join(f"**{c}**" if i < 2 and c else c for i, c in enumerate(_row("All models", "", _stats(rows)))) + " |")
     out = "\n".join(lines)
     errors = sum("error" in r for r in rows)
     out += "\n\n" + "\n".join(DEFINITIONS)
