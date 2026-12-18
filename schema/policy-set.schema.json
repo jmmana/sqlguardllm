@@ -161,7 +161,8 @@
               "null",
               "redact",
               "hash",
-              "partial"
+              "partial",
+              "redact_spans"
             ]
           },
           "description": "table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering."
@@ -412,7 +413,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               }
             }
@@ -440,6 +442,44 @@
             "pattern": "\\S"
           },
           "description": "Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it."
+        },
+        "literal_check": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "classes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "national_id",
+                  "card_number",
+                  "email",
+                  "phone",
+                  "bank_account",
+                  "credential"
+                ]
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 4
+              }
+            },
+            "context_keys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "Experimental. Refuse (sensitive_literal) a query with a string or number literal that looks like one of the classes or equals a declared sensitive value (values, or the context values at context_keys). The literal is never echoed."
         }
       }
     },
@@ -524,7 +564,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               },
               "description": "Added to the inherited masked_columns."
@@ -709,7 +750,8 @@
                       "null",
                       "redact",
                       "hash",
-                      "partial"
+                      "partial",
+                      "redact_spans"
                     ]
                   }
                 }
@@ -731,6 +773,41 @@
                 "pattern": "\\S"
               },
               "description": "Added to the inherited not_sensitive."
+            },
+            "literal_check": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "classes": {
+                  "type": "array",
+                  "items": {
+                    "enum": [
+                      "national_id",
+                      "card_number",
+                      "email",
+                      "phone",
+                      "bank_account",
+                      "credential"
+                    ]
+                  }
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 4
+                  }
+                },
+                "context_keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "description": "Added to the inherited literal_check."
             }
           },
           "description": "Joined to inherited lists, merged into inherited mappings."
@@ -862,7 +939,8 @@
               "null",
               "redact",
               "hash",
-              "partial"
+              "partial",
+              "redact_spans"
             ]
           },
           "description": "table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering."
@@ -1113,7 +1191,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               }
             }
@@ -1141,6 +1220,44 @@
             "pattern": "\\S"
           },
           "description": "Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it."
+        },
+        "literal_check": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "classes": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "national_id",
+                  "card_number",
+                  "email",
+                  "phone",
+                  "bank_account",
+                  "credential"
+                ]
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 4
+              }
+            },
+            "context_keys": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "description": "Experimental. Refuse (sensitive_literal) a query with a string or number literal that looks like one of the classes or equals a declared sensitive value (values, or the context values at context_keys). The literal is never echoed."
         }
       }
     }

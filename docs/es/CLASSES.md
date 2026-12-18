@@ -73,6 +73,25 @@ Lee datos reales, así que está hecho con cautela:
 
 Un rol puede cambiar lo que hace una clase, en un [conjunto de políticas](../DESIGN.md): `add: {data_classes: {email: {action: hide}}}` oculta los correos solo para ese rol, y `data_classes: {email: {action: mask, strategy: hash}}` reemplaza las clases del rol. **Ojo:** una clave que fija un rol *reemplaza* el valor heredado. Un rol que define `column_classes` pierde toda clasificación que no repita. Usa `add` para extender.
 
+## Literales en una consulta: `literal_check`
+
+Experimental. Las clases cubren columnas; un secreto también puede viajar *dentro* de la consulta (`WHERE name = '000-12-3456'`): el guardia la permite y el valor llega a la base y a su registro de consultas por los argumentos de la herramienta. `literal_check` la rechaza. Desactivado por defecto; sin él ninguna decisión cambia.
+
+```yaml
+literal_check:
+  classes: [national_id, card_number, email, phone, credential]  # patrones de valor a buscar
+  values: ["proyecto-interno-x"]        # valores que la aplicación declara sensibles (4+ caracteres)
+  context_keys: [user.ssn, user.card]   # claves del contexto de confianza con valores sensibles
+```
+
+Se revisa cada literal de texto o número del árbol: WHERE, listas IN, CASE, argumentos de funciones, CTE, subconsultas y ramas de UNION. No se revisan los conteos de `LIMIT`, `OFFSET` ni `FETCH`. Una coincidencia rechaza la consulta con el código experimental `sensitive_literal`.
+
+Clases: `national_id` (SSN con guiones o CURP), `card_number` (13 a 19 dígitos que pasan Luhn), `email`, `phone` (con `+` o separadores; una racha de dígitos sin más no cuenta), `bank_account` (CLABE o IBAN) y `credential` (formas conocidas: `sk_live_...`, `AKIA...`, tokens de GitHub y Slack, JWT). Los patrones se buscan dentro del literal, así que `LIKE '%000-12-3456%'` se detecta. `values` y `context_keys` se comparan sin distinguir mayúsculas, como subcadena; el contexto es el de confianza que recibe `check()`, nunca texto del modelo.
+
+**Nunca se repite.** El mensaje, la sugerencia, la explicación y el evento de auditoría nombran solo la clase, nunca el literal.
+
+Límites: un valor partido en varios literales o construido con una función no se ve; el `0x...` de sqlite llega como número con pérdida y no se decodifica; un SSN de 9 dígitos sin guiones es demasiado ambiguo; los valores de `INSERT`/`UPDATE` (`check_write`) y los argumentos de procedimientos no se revisan. Es una alarma sobre lo que escribe el modelo, no una prueba de que no hay datos privados en la consulta.
+
 ## Lo que no cubre
 
 - **Nombres y, como mucho, una muestra.** Sin `--sample`, una columna sensible con nombre inocente (`contact`, `notes`) no se encuentra. Con él, solo se encuentra lo que reconocen las comprobaciones de valores, a partir de una muestra: una columna cuyos primeros 1000 valores están limpios puede tener uno sensible más adelante. Una columna inofensiva aún puede marcarse (`network_docs.rfc_number` arriba). Revisa la propuesta.

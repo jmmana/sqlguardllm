@@ -193,7 +193,8 @@ def mask_expression(column: exp.Expression, strategy: str, output_dialect: str) 
     """The masked value of ``column`` for ``strategy`` in ``output_dialect``."""
     if strategy == "null":
         return exp.Null()
-    if strategy == "redact":
+    if strategy in ("redact", "redact_spans"):
+        # redact_spans cannot be done in SQL: fail closed to the whole-value mask.
         return exp.Literal.string("***")
     if strategy == "partial":
         text = exp.cast(column.copy(), exp.DataType.build("VARCHAR(4000)"))

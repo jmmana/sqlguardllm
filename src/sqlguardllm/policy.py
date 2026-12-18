@@ -13,11 +13,11 @@ from sqlguardllm.auth import validate_context_from_claims
 from sqlguardllm.result import PolicyError
 
 FunctionPolicy = Literal["denylist", "allowlist"]
-MaskStrategy = Literal["null", "redact", "hash", "partial"]
+MaskStrategy = Literal["null", "redact", "hash", "partial", "redact_spans"]
 TaintAction = Literal["deny", "approve"]
 # SQLAlchemy dialect name -> sqlglot dialect name, where they differ.
 _DIALECTS = {"mssql": "tsql", "postgresql": "postgres"}
-MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial")
+MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial", "redact_spans")
 
 
 def _frozen(value: Collection[str] | None, name: str) -> frozenset[str] | None:
@@ -133,9 +133,9 @@ class Policy:
             one of them in its own ``WHERE`` or ``JOIN … ON``, such as a date range on a large
             fact table.
         output_dialect: Generate the rewritten SQL in this dialect instead of ``dialect``.
-        masked_columns: ``"table.column"`` → ``null``, ``redact``, ``hash`` or ``partial``. The
-            column may be selected but comes back masked; using it to filter, join, group or
-            sort is ``hidden_column``.
+        masked_columns: ``"table.column"`` → ``null``, ``redact``, ``hash``, ``partial`` or the
+            experimental ``redact_spans`` (``redact`` in SQL). The column may be selected but
+            comes back masked; using it to filter, join, group or sort is ``hidden_column``.
         aggregate_only: Table → minimum group size ``k``. The table can only be read through
             aggregates, and groups smaller than ``k`` never come back.
         schema: Table → its columns. Lets ``*`` over a table with masked columns be expanded
@@ -168,6 +168,13 @@ class Policy:
             key ``role`` names the claim that selects the role of a policy set. A claim the
             token lacks leaves the value out, so a filter that needs it is rejected with
             ``missing_context``.
+        literal_check: Experimental (not covered by the 1.x stability guarantee, see
+            docs/STABILITY.md). Opt-in: refuse a query with a string or number literal that looks
+            like sensitive data. Keys: ``classes`` (any of ``national_id``, ``card_number``,
+            ``email``, ``phone``, ``bank_account``, ``credential``), ``values`` (values the
+            application declares sensitive) and ``context_keys`` (dotted keys of the trusted
+            context whose values are sensitive). Refused with ``sensitive_literal``; the literal
+            is never echoed. ``None`` (default) checks nothing.
         advice: Experimental (not covered by the 1.x stability guarantee, see
             docs/STABILITY.md). Opt-in query advice: findings and a 1-100 score for allowed but
             wasteful queries (``select-star``, ``no-filter``...). ``{"small_tables": [...],
@@ -212,6 +219,7 @@ class Policy:
     data_classes: Mapping[str, Any] | None = None
     column_classes: Mapping[str, str] | None = None
     not_sensitive: Mapping[str, str] | None = None
+    literal_check: Mapping[str, Any] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.dialect, str) or not self.dialect.strip():
@@ -319,6 +327,11 @@ class Policy:
         self._check_lint_suppress()
         self._check_advice()
         self._check_classes()
+        if self.literal_check is not None:
+            from sqlguardllm.rules.literals import parse_literal_check  # noqa: PLC0415
+
+            parse_literal_check(self.literal_check)  # raises PolicyError on a bad section
+            object.__setattr__(self, "literal_check", MappingProxyType(dict(self.literal_check)))
 
     def _check_classes(self) -> None:
         from sqlguardllm.classes import validate  # noqa: PLC0415 - classes imports this module

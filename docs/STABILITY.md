@@ -32,6 +32,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 
 - `Policy.from_database` and the `sqlguardllm[db]` extra.
 - Proxy mode (`sqlguardllm proxy`).
+- The `redact_spans` mask strategy, `sqlguardllm.span_redaction` and `ResultPolicy(detectors=...)` ([RESULT_DELIVERY.md](RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)). Everywhere except `ResultPolicy` it behaves as `redact`.
 - `sqlguardllm doctor` and the `sqlguardllm.doctor` module.
 - Controlled writes: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult`, and the codes `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
@@ -40,6 +41,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 - Plan checks (`sqlguardllm.plan`, `PlanGuard`, `sqlguardllm mcp --plan-full-scan` and `--plan-on-exceed`, [PLAN_CHECKS.md](PLAN_CHECKS.md)).
 - Policy diff (`sqlguardllm.policy_diff`, `sqlguardllm diff`, [POLICY_DIFF.md](POLICY_DIFF.md)).
 - Sensitive data classes: `Policy.data_classes`, `Policy.column_classes`, `Policy.not_sensitive`, `Explanation.data_classes`, `sqlguardllm.classes` and `sqlguardllm classify` ([CLASSES.md](CLASSES.md)).
+- Literal check: `Policy.literal_check` and the code `sensitive_literal` ([CLASSES.md](CLASSES.md#literals-in-a-query-literal_check)).
 - Query advice: `Policy.advice`, `Explanation.advice`, `sqlguardllm.advice`, `sqlguardllm check --advice` and the code `low_query_score` ([ADVICE.md](ADVICE.md)).
 - Shadow mode (`sqlguardllm.shadow`, `ShadowGuard`, `sqlguardllm shadow`, [SHADOW.md](SHADOW.md)).
 - The red team (`sqlguardllm.redteam`, `sqlguardllm redteam`, [REDTEAM.md](REDTEAM.md)).

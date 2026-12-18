@@ -55,6 +55,15 @@ class CompiledProcedure:
 
 
 @dataclass(frozen=True)
+class LiteralCheck:
+    """The compiled ``literal_check`` option: classes to look for and declared sensitive values."""
+
+    classes: frozenset[str]
+    values: tuple[str, ...]
+    context_keys: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Compiled:
     """Everything the rules need, normalized for the dialect."""
 
@@ -81,4 +90,5 @@ class Compiled:
     writes: CompiledWrites | None = None
     procedures: Mapping[str, Any] | None = None  # name -> rules.procedures.ProcRules
     classified: Mapping[TableName, Mapping[str, str]] = field(default_factory=dict)
+    literal_check: LiteralCheck | None = None
     advice: Any = None  # advice.AdviceConfig; Any here so this module stays import-light

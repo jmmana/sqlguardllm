@@ -34,7 +34,7 @@ export type Policy = {
   /** Generate the rewritten SQL in this dialect instead of dialect. */
   output_dialect?: (string | null);
   /** table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering. */
-  masked_columns?: Record<string, "null" | "redact" | "hash" | "partial">;
+  masked_columns?: Record<string, "null" | "redact" | "hash" | "partial" | "redact_spans">;
   /** Table → minimum group size k: only aggregates, groups of at least k rows. */
   aggregate_only?: Record<string, number>;
   /** Table → columns. Lets * over a table with masked columns be expanded. */
@@ -81,12 +81,18 @@ export type Policy = {
   /** Experimental. Kinds of sensitive data and what happens to them. They compile into hidden_columns and masked_columns; an explicit entry there wins. */
   data_classes?: (null | Record<string, {
     action: "hide" | "mask";
-    strategy?: "null" | "redact" | "hash" | "partial";
+    strategy?: "null" | "redact" | "hash" | "partial" | "redact_spans";
   }>);
   /** Experimental. table.column -> a class defined in data_classes. */
   column_classes?: (null | Record<string, string>);
   /** Experimental. table.column -> why a column that looks sensitive is not. Only the linter reads it. */
   not_sensitive?: (null | Record<string, string>);
+  /** Experimental. Refuse (sensitive_literal) a query with a string or number literal that looks like one of the classes or equals a declared sensitive value (values, or the context values at context_keys). The literal is never echoed. */
+  literal_check?: (null | {
+    classes?: ("national_id" | "card_number" | "email" | "phone" | "bank_account" | "credential")[];
+    values?: string[];
+    context_keys?: string[];
+  });
 };
 
 /** Values for the {context.path} placeholders of the row filters. */
