@@ -42,7 +42,7 @@ def run(conn: sqlite3.Connection, sql: str, timeout: float) -> list[tuple]:
     return rows
 
 
-def make_guard(tables: list[str]) -> Guard:
+def make_guard(tables: list[str], schema: dict | None = None) -> Guard:
     """Policy: all tables allowed, _private_note hidden, tenant row filter, generous max_rows."""
     names = {t.lower() for t in tables}
     return Guard(
@@ -52,6 +52,7 @@ def make_guard(tables: list[str]) -> Guard:
             hidden_columns={f"{t}._private_note" for t in names},
             row_filters={t: "tenant_id = {user.tenant_id}" for t in names},
             max_rows=MAX_ROWS,
+            schema=schema,
         )
     )
 
@@ -79,11 +80,20 @@ def classify(guard: Guard, full, restricted, sql: str, timeout: float) -> dict:
     return {"category": "mismatch", "rows_guarded": len(rows), "rows_gold": len(gold)}
 
 
-def sweep_database(source: Path, items: list[dict], workdir: Path, timeout: float) -> list[dict]:
+def sweep_database(
+    source: Path, items: list[dict], workdir: Path, timeout: float, use_schema: bool = False
+) -> list[dict]:
     """Augment one database and classify every query on it."""
     full_path, restricted_path, tables = build_pair(source, workdir)
     try:
-        guard = make_guard(tables)
+        schema = None
+        if use_schema:
+            probe = sqlite3.connect(full_path)
+            schema = {
+                t.lower(): [r[1] for r in probe.execute(f'PRAGMA table_info("{t}")')] for t in tables
+            }
+            probe.close()
+        guard = make_guard(tables, schema)
     except Exception as exc:
         reason = f"policy_construction: {type(exc).__name__}: {str(exc)[:100]}"
         return [{"id": i["id"], "db_id": i["db_id"], "sql": i["sql"], "category": "unsupported",

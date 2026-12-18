@@ -63,3 +63,14 @@ Top violation codes among over-rejections (a query can carry several):
 Unsupported reasons:
 
 - gold_not_executable: OverflowError: 2
+
+## Side by side: no schema vs schema filled from each DB
+
+| dataset | config | authorized_match | mismatch | over_rejection | execution_error | canary_leak | unsupported |
+|---|---|---|---|---|---|---|---|
+| spider-dev | no schema | 1029 | 0 | 5 | 0 | 0 | 0 |
+| spider-dev | schema | 1029 | 0 | 5 | 0 | 0 | 0 |
+| spider-train | no schema | 6880 | 0 | 117 | 0 | 0 | 3 |
+| spider-train | schema | 6880 | 0 | 117 | 0 | 0 | 3 |
+| bird-dev | no schema | 1519 | 0 | 2 | 11 | 0 | 2 |
+| bird-dev | schema | 1519 | 0 | 2 | 10 | 0 | 3 |

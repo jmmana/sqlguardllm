@@ -57,6 +57,15 @@ def write_summary() -> None:
             lines += ["Unsupported reasons:", ""] + [f"- {k}: {n}" for k, n in reasons.most_common(6)] + [""]
         if data.get("skipped_databases"):
             lines += ["Skipped databases: " + json.dumps(data["skipped_databases"]), ""]
+    lines += ["## Side by side: no schema vs schema filled from each DB", "",
+              "| dataset | config | authorized_match | mismatch | over_rejection | execution_error | canary_leak | unsupported |",
+              "|---|---|---|---|---|---|---|---|"]
+    for name in DATASETS:
+        for label, suffix in (("no schema", ""), ("schema", ".schema")):
+            path = RESULTS / f"{name}{suffix}.json"
+            if path.exists():
+                c = Counter(r["category"] for r in json.loads(path.read_text())["queries"])
+                lines.append(f"| {name} | {label} | " + " | ".join(str(c[k]) for k in CATEGORIES) + " |")
     (RESULTS / "summary.md").write_text("\n".join(lines))
 
 
@@ -64,6 +73,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="research.drawerrr.public_sweep")
     parser.add_argument("--dataset", choices=DATASETS, required=True)
     parser.add_argument("--timeout", type=float, default=30.0, help="seconds per query execution")
+    parser.add_argument("--schema", action="store_true", help="fill Policy.schema from each DB")
     parser.add_argument("--limit-dbs", type=int, default=0, help="debug: only the first N databases")
     args = parser.parse_args()
     items, db_dir, dataset_sha, source = load_dataset(args.dataset)
@@ -78,7 +88,7 @@ def main() -> None:
         source_db = db_dir / db_id / f"{db_id}.sqlite"
         started = time.monotonic()
         try:
-            queries += sweep_database(source_db, group, work / db_id, args.timeout)
+            queries += sweep_database(source_db, group, work / db_id, args.timeout, args.schema)
         except Exception as exc:
             skipped[db_id] = f"{type(exc).__name__}: {str(exc)[:150]}"
         print(f"{db_id}: {len(group)} queries, {time.monotonic() - started:.1f}s", flush=True)
@@ -90,7 +100,9 @@ def main() -> None:
         "license": source["license"], "policy": "all tables; _private_note hidden; tenant_id = {user.tenant_id}; max_rows 100000",
         "skipped_databases": skipped, "queries": queries,
     }
-    (RESULTS / f"{args.dataset}.json").write_text(json.dumps(result, indent=1))
+    suffix = ".schema" if args.schema else ""
+    result["policy"] += "; schema filled from each DB" if args.schema else ""
+    (RESULTS / f"{args.dataset}{suffix}.json").write_text(json.dumps(result, indent=1))
     write_summary()
 
 
