@@ -62,3 +62,11 @@ def test_ten_models_one_per_lab_with_licenses_and_think_settings():
     assert [m["ollama"] for m in models[3:]] == ["gpt-oss:20b", "gemma4:12b", "llama3.1:8b", "granite4.2:8b", "deepseek-r1:8b", "olmo2:7b", "lfm2.5:8b"]
     assert all("hf" not in m for m in models[3:]) and all("hf" in m for m in models[:3])
     assert {m["ollama"]: m["think"] for m in models if "think" in m} == {"gpt-oss:20b": "low", "gemma4:12b": False, "deepseek-r1:8b": False}
+
+
+def test_episode_counts_use_every_setup():
+    """The notebook counts episodes with len(CONFIGS), never a hard-coded number of setups."""
+    import re
+    source = open(__file__.replace("tests/test_notebook.py", "build_notebook.py")).read()
+    assert not re.search(r"len\((specs|first|use)\) \* 3\b", source)
+    assert source.count("len(CONFIGS)") >= 5

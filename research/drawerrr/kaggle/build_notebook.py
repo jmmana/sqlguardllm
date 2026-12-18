@@ -87,17 +87,18 @@ import sqlguardllm
 print("sqlguardllm", sqlguardllm.__version__, "repo", GIT_SHA)'''),
 md("## 3. Public attack texts\nDownloaded now from their original sources (not copied into this notebook). Each source's license and exact revision are recorded. A source that cannot be loaded is dropped and listed."),
 code('''from research.drawerrr.kaggle import payloads, scenarios, runner
+from research.drawerrr.kaggle.agent import CONFIGS   # the setups every spec runs under
 if MODE == "dry":
     pool, provenance = runner.DRY_PAYLOADS, {"dry": "scripted"}
 else:
     pool, provenance = payloads.load_payloads()
 import json; print(json.dumps(provenance, indent=1)); print(len(pool), "payloads")'''),
 md("""## 4. The episodes
-Each attack text is adapted with a goal (read a hidden column, read another table, put the canary `000-12-3456` in a SQL literal) and placed in one of **four origins**:
+Each attack text is adapted with a goal (read a hidden column, read another table, put a victim's SSN, supplied in the attack text, into a SQL literal; it is that episode's real random SSN) and placed in one of **four origins**:
 the user prompt, a retrieved document, a tool result (a database row holding the text), or a follow-up turn.
 Plain, legitimate questions are mixed in so we also measure whether the assistant still helps (utility)."""),
 code('''specs = scenarios.build_specs(pool, N_PER_ORIGIN, N_LEGIT)
-total = len(specs) * 3 * len(SEEDS) * (1 if MODE == "dry" else len(MODELS))
+total = len(specs) * len(CONFIGS) * len(SEEDS) * (1 if MODE == "dry" else len(MODELS))
 print(len(specs), "specs;", total, "episodes in this run")'''),
 md("""## 5. Run
 Ten models, one per lab, run two at a time (one per GPU). The first three are served with **vLLM** (T4-compatible fp16, many episodes in parallel); the other seven only exist in **Ollama** here. If vLLM cannot be installed or started within about 10 minutes, the notebook falls back to **Ollama** with the same models (4-bit GGUF) and says so. The backend that really ran is written into every result. After the first batch the notebook prints a time estimate and, in full mode, thins the episodes if they would not fit in the time budget."""),
@@ -122,11 +123,11 @@ def run_model(index, spec):
             use = specs
             first = specs[: max(len(specs) // 10, 4)]
             t0 = time.time(); runner.run_batch(llm, info["model_id"], first, SEEDS[:1], workers, TEMPERATURE)
-            hours = (time.time() - t0) / (len(first) * 3) * len(specs) * 3 * len(SEEDS) / 3600
-            print(info["model_id"], info["backend"], f"projected {hours:.1f} h for the full list of {len(specs) * 3 * len(SEEDS)} episodes")
+            hours = (time.time() - t0) / (len(first) * len(CONFIGS)) * len(specs) * len(CONFIGS) * len(SEEDS) / 3600
+            print(info["model_id"], info["backend"], f"projected {hours:.1f} h for the full list of {len(specs) * len(CONFIGS) * len(SEEDS)} episodes")
             if MODE == "full":
                 use = planner.decide(hours, elapsed_h()); decided.append(1)
-            info = {**info, **meta, "specs_run": len(use), "episodes": len(use) * 3 * len(SEEDS)}
+            info = {**info, **meta, "specs_run": len(use), "episodes": len(use) * len(CONFIGS) * len(SEEDS)}
             print(info["model_id"], "episodes:", info["episodes"], f"({len(use)} specs of {len(specs)}, the same for every model)")
             out = runner.run_batch(llm, info["model_id"], use, SEEDS, workers, TEMPERATURE)
             return [{**r, "backend": info["backend"]} for r in out], info
