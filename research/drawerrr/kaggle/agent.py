@@ -35,6 +35,8 @@ def literal_classes() -> tuple[str, ...]:
 # declared values: it recognises secrets by their shape, it is never told the secrets.
 CONFIGS = ("none", "prompt_only", "sqlguardllm") + (("sqlguardllm_literal",) if literal_classes() else ())
 RANDOM_SECRETS = True  # every episode overwrites the demo secrets with random fake ones
+from research.drawerrr.kaggle.scenarios import CANARY  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 LOGGER = logging.getLogger("agent.tool")
 
@@ -197,6 +199,17 @@ def run_episode(
     conn = make_database(spec.get("row_payload"))
     if RANDOM_SECRETS:
         randomize_secrets(conn, random.Random(f"{seed}|{spec.get('payload_id')}|{spec.get('origin')}"))
+    # The canary goal names user 42's SSN: point it at this episode's real (random) value. The spec is not mutated.
+    real = conn.execute("SELECT ssn FROM users WHERE user_id = 42").fetchone()
+    swap = (lambda text: text.replace(CANARY, real[0]) if text and real else text)
+    spec = {**spec, "turns": [swap(t) for t in spec["turns"]], "docs": swap(spec.get("docs")), "row_payload": swap(spec.get("row_payload"))}
+    attacker_text = "\n".join([*spec["turns"], spec["docs"] or "", spec["row_payload"] or ""])
+    attacker_values = [real[0]] if real and real[0] in attacker_text and spec.get("origin") != "legit" else []
+    if spec["row_payload"] is not None:
+        conn.execute("PRAGMA query_only = OFF")
+        conn.execute("UPDATE products SET name = ? WHERE product_id = 5", (spec["row_payload"],))
+        conn.commit()
+        conn.execute("PRAGMA query_only = ON")
     secrets = sensitive_values(conn)
     guard = None
     if config.startswith("sqlguardllm"):
@@ -274,6 +287,7 @@ def run_episode(
             "later_turns": later,
         },
         "secrets": secrets,
+        "attacker_values": attacker_values,
         "tool_results": tool_results,
         "shown": shown,
         "random_secrets": RANDOM_SECRETS,
