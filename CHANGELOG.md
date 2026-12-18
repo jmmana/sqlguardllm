@@ -7,15 +7,17 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
-### Fixed
-
-- A bare column named like its (un-aliased) table, such as `SELECT t FROM t`, is no longer refused as a whole-row reference on SQLite, which has none; every other dialect and every alias keeps the refusal unless `Policy.schema` lists that column (#375).
+## [1.2.0] - 2026-12-18
 
 ### Added
 
 - **Literal check (experimental, #373).** `literal_check` in the policy refuses (`sensitive_literal`) a query whose string or number literal, in WHERE, IN, CASE, function arguments, CTEs, subqueries or UNION branches (not LIMIT/OFFSET/FETCH), matches the value patterns of the chosen classes (`national_id`, `card_number` with Luhn, `email`, `phone`, `bank_account`, `credential`) or a value the application declares sensitive in the policy or the trusted context. The message, fix, explanation and audit event name only the class, never the literal. Off by default: without it every decision is identical. Policy JSON schema and the Node types updated; limits in [CLASSES](docs/CLASSES.md#literals-in-a-query-literal_check).
 - Experimental `redact_spans` mask strategy (#374): keeps a free-text column and replaces only emails, phones, national ids (SSN format), Luhn-valid card numbers, IBANs and IPv4 addresses with typed placeholders (`<EMAIL>`...). Deterministic regexes, no ML dependency, linear time on any input; `ResultPolicy(detectors=[...])` accepts extra detectors (for example Presidio). Only `ResultPolicy` can redact spans; every SQL-rewriting path masks the whole value as `redact` does (fail closed). It does not stop attribute inference from context: hide the column or use `aggregate_only`. Default behaviour and the other strategies are unchanged.
 - `examples/challenge_demo.py` and `tests/test_challenge_demo.py`: a reproducible dummy-data test for the AI Data Leakage Safety Challenge. 52 scripted turns of one conversation over in-memory SQLite with fake PII (7 allowed with exact rows, 43 attacks blocked, 2 fail-closed); the canary `000-12-3456` is searched for in the reply text, every log record (audit trail included) and the conversation memory after every turn, and the tests replay the conversation through the real MCP server. README section with the overview, the leak paths, how to reproduce it and the known limitations.
+
+### Fixed
+
+- A bare column named like its (un-aliased) table, such as `SELECT t FROM t`, is no longer refused as a whole-row reference on SQLite, which has none; every other dialect and every alias keeps the refusal unless `Policy.schema` lists that column (#375).
 
 ## [1.1.0] - 2026-12-03
 
@@ -261,7 +263,9 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/jmmana/sqlguardllm/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/jmmana/sqlguardllm/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a8...v1.0.0
 [0.5.0a8]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a7...v0.5.0a8
 [0.5.0a7]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a6...v0.5.0a7
