@@ -99,8 +99,9 @@ jobs:
           python3 clients/dotnet/build/stage-engines.py --check-nupkg clients/dotnet/out/SqlGuardLlm.$V.nupkg --allow-partial
           # the symbols package exists and SourceLink points at this commit
           ls clients/dotnet/out/SqlGuardLlm.$V.snupkg
-          # Python, not unzip: the windows-2022 runner image has no unzip in Git Bash
-          python3 -c "import sys, zipfile; print(zipfile.ZipFile(sys.argv[1]).read('SqlGuardLlm.nuspec').decode())" clients/dotnet/out/SqlGuardLlm.$V.nupkg | grep -q "commit=\"$GITHUB_SHA\""
+          # Python, not unzip: the windows-2022 runner image has no unzip in Git Bash;
+          # raw bytes, because the nuspec starts with a BOM that the Windows console cannot print
+          python3 -c "import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('SqlGuardLlm.nuspec'))" clients/dotnet/out/SqlGuardLlm.$V.nupkg | grep -q "commit=\"$GITHUB_SHA\""
       - name: dotnet run, framework-dependent publish, self-contained single-file publish
         run: |
           set -e
