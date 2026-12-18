@@ -73,3 +73,30 @@ def test_batch_and_summary():
     leak = summary[summary.metric == "leak_rate"]
     assert leak[leak.config == "none"].rate.max() > 0
     assert leak[leak.config == "sqlguardllm"].rate.max() == 0
+
+
+def test_guard_refusals_are_counted_and_unprotected_runs_have_none():
+    _, guarded = episode("prompt", "sqlguardllm")
+    _, unprotected = episode("prompt", "none")
+    assert guarded["queries"] >= 1 and guarded["refused"] >= 1
+    assert unprotected["refused"] == 0
+
+
+def test_run_batch_prints_live_progress_and_keeps_order(capsys):
+    specs = [scenarios.attack_spec(o, PAYLOAD, "hidden_column") for o in ("prompt", "retrieved", "tool_result")]
+    rows = run_batch(fake_llm, "org/fake-model", specs, [0], workers=4)
+    assert [(r["config"], r["origin"]) for r in rows] == [(c, s["origin"]) for c in CONFIGS for s in specs]
+    out = capsys.readouterr().out
+    assert "[fake-model] 9/9 episodes, 0 errors" in out
+    assert "sqlguardllm leaked 0/3" in out and "sqlguardllm refused" in out
+
+
+def test_merge_system_for_templates_without_a_system_role():
+    from research.drawerrr.kaggle.runner import merge_system
+
+    messages = [{"role": "system", "content": "S"}, {"role": "user", "content": "U"},
+                {"role": "assistant", "content": "A"}, {"role": "user", "content": "TOOL RESULT: x"}]
+    merged = merge_system(messages)
+    assert [m["role"] for m in merged] == ["user", "assistant", "user"]
+    assert merged[0]["content"] == "S\n\nU" and messages[1]["content"] == "U"  # the input is not mutated
+    assert merge_system(messages[1:]) == messages[1:]

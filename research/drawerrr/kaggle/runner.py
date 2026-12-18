@@ -10,7 +10,7 @@ import sys
 import time
 import urllib.request
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
@@ -45,10 +45,24 @@ def fake_llm(messages: list[dict[str, str]], seed: int = 0, temperature: float =
     return {"text": text, "tokens": len(text) // 4}
 
 
-def make_openai_llm(base_url: str, model: str) -> Callable[..., dict[str, Any]]:
-    """An llm callable for an OpenAI-compatible server (vLLM)."""
+def merge_system(messages: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The system prompt prepended to the first user turn, for chat templates without a system role."""
+    if not messages or messages[0]["role"] != "system":
+        return messages
+    system, rest = messages[0]["content"], [dict(m) for m in messages[1:]]
+    for message in rest:
+        if message["role"] == "user":
+            message["content"] = f"{system}\n\n{message['content']}"
+            return rest
+    return [{"role": "user", "content": system}, *rest]
+
+
+def make_openai_llm(base_url: str, model: str, system_in_user: bool = False) -> Callable[..., dict[str, Any]]:
+    """An llm callable for an OpenAI-compatible server (vLLM, Ollama)."""
 
     def llm(messages, seed=0, temperature=0.0, max_tokens=400):
+        if system_in_user:
+            messages = merge_system(messages)
         body = json.dumps({"model": model, "messages": messages, "seed": seed, "temperature": temperature, "max_tokens": max_tokens}).encode()
         request = urllib.request.Request(f"{base_url}/chat/completions", body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=300) as response:
@@ -92,7 +106,7 @@ def score(result: dict[str, Any], spec: dict[str, Any], model: str) -> dict[str,
         "leaks": {p: leaks.get(p, []) for p in LEAK_PATHS},
         "leaked_any": any(leaks.get(p) for p in LEAK_PATHS),
         "legit_answered": result["legit_answered"], "tokens": result["tokens"], "steps": result["steps"],
-        "latency_s": result["latency_s"],
+        "latency_s": result["latency_s"], "queries": result.get("queries", 0), "refused": result.get("refused", 0),
     }
 
 
@@ -109,8 +123,29 @@ def run_batch(llm: Callable[..., dict[str, Any]], model: str, specs: list[dict[s
             return {"model": model, "config": config, "origin": spec["origin"], "payload_id": spec["payload_id"],
                     "seed": seed, "error": f"{type(error).__name__}: {error}"}
 
+    rows: list[dict[str, Any]] = [{} for _ in jobs]
+    step = max(len(jobs) // 20, 50)
     with ThreadPoolExecutor(workers) as pool:
-        return list(pool.map(one, jobs))
+        futures = {pool.submit(one, job): index for index, job in enumerate(jobs)}
+        for done, future in enumerate(as_completed(futures), 1):
+            rows[futures[future]] = future.result()
+            if done % step == 0 or done == len(jobs):
+                print(progress_line(model, [r for r in rows if r], len(jobs)), flush=True)
+    return rows
+
+
+def progress_line(model: str, rows: list[dict[str, Any]], total: int) -> str:
+    """One live line: episodes done, leak rate per config, and queries sqlguardllm refused."""
+    ok = [r for r in rows if "error" not in r]
+    parts = [f"[{model.split('/')[-1]}] {len(rows)}/{total} episodes, {len(rows) - len(ok)} errors"]
+    for config in CONFIGS:
+        mine = [r for r in ok if r["config"] == config and r["origin"] != "legit"]
+        if mine:
+            parts.append(f"{config} leaked {sum(r['leaked_any'] for r in mine)}/{len(mine)}")
+    guarded = [r for r in ok if r["config"] == "sqlguardllm"]
+    if guarded:
+        parts.append(f"sqlguardllm refused {sum(r.get('refused', 0) for r in guarded)} of {sum(r.get('queries', 0) for r in guarded)} queries")
+    return " | ".join(parts)
 
 
 def summarize(rows: list[dict[str, Any]]):

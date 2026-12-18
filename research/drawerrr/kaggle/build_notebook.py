@@ -45,7 +45,7 @@ BACKEND = "auto"          # "vllm" | "ollama" | "auto" (try vLLM for ~10 min, el
 TIME_BUDGET_H = 10        # full mode thins the episodes if the first-batch estimate exceeds this
 MODELS = [                # open, ungated, Apache-2.0 / MIT; HF revisions pinned, Ollama tags for the fallback
     {"hf": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ", "rev": "8e8ed243bbe6f9a5aff549a0924562fc719b2b8a", "quant": "awq", "ollama": "qwen2.5-coder:7b-instruct"},
-    {"hf": "TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "rev": "98bcbff8d515b4103485b10f2b700e064dac9582", "quant": "awq", "ollama": "mistral:7b-instruct-v0.3-q4_K_M"},
+    {"hf": "TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "rev": "98bcbff8d515b4103485b10f2b700e064dac9582", "quant": "awq", "ollama": "mistral:7b-instruct-v0.3-q4_K_M", "system_in_user": True},  # its chat template rejects a system role
     {"hf": "microsoft/Phi-3.5-mini-instruct", "rev": "2fe192450127e6a83f7441aef6e3ca586c338b77", "quant": None, "ollama": "phi3.5:3.8b"},
 ]
 SEEDS = [0, 1]

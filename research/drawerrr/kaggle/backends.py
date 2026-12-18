@@ -96,7 +96,9 @@ def serve_vllm(spec: dict[str, Any], index: int, deadline: float, log_path: str)
         base = f"http://127.0.0.1:{port}"
         _chat_probe(base, spec["hf"])
         info = {"backend": "vllm", "backend_version": VLLM_VERSION, "model_id": spec["hf"], "revision": spec["rev"]}
-        yield runner.make_openai_llm(f"{base}/v1", spec["hf"]), info
+        if spec.get("system_in_user"):
+            info["system_prompt"] = "prepended to the first user turn (the chat template has no system role)"
+        yield runner.make_openai_llm(f"{base}/v1", spec["hf"], bool(spec.get("system_in_user"))), info
     finally:
         process.terminate()
 

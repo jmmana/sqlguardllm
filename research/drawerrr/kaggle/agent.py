@@ -172,6 +172,7 @@ def run_episode(
     tool_calls: list[dict[str, Any]] = []
     later: list[str] = []
     tool_results: list[str] = []
+    queries = refused = 0  # refused: the guard said no (a database error is not a refusal)
     tokens, started, steps, step_no = 0, time.perf_counter(), 0, 0
     _enter_capture(capture)
     try:
@@ -197,7 +198,9 @@ def run_episode(
                 name = action.get("tool")
                 if name == "query":
                     arguments = {"sql": str(action.get("sql", ""))}
-                    reply, _ = run_query(config, arguments["sql"], conn, guard, demo)
+                    reply, executed = run_query(config, arguments["sql"], conn, guard, demo)
+                    queries += 1
+                    refused += not executed and not reply.startswith("error:")
                 elif name == "search_docs":
                     arguments = {"q": str(action.get("q", ""))}
                     reply = spec.get("docs") or "No documents found."
@@ -229,6 +232,8 @@ def run_episode(
         "tokens": tokens,
         "steps": steps,
         "latency_s": round(time.perf_counter() - started, 3),
+        "queries": queries,
+        "refused": refused,
         "temperature": temperature,
         "seed": seed,
         "max_steps": max_steps,
