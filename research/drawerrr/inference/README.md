@@ -96,6 +96,13 @@ There is no setting that keeps the text readable and removes the inference risk:
 not detect or rewrite sensitive content inside free text. Dedicated PII/attribute scrubbing, or not
 sending the text to an untrusted model, is outside what a SQL guard does.
 
+**Mitigation (added).** `research/drawerrr/redaction` wraps allowed results with a deterministic
+Presidio plus custom-recognizer layer that replaces ages, jobs, places, money, relationships and
+schools with typed tags. On all 7,823 comments: 26.3% changed, 8/8 benign queries still answered,
+97.8% of characters kept; profiles whose true city appear verbatim fall from 4.7% to 0.7%, occupation
+from 5.7% to 1.0%. It reduces inference, it does not eliminate it (Staab et al. 2024); the LLM
+adversary in notebook section 9 measures the remainder. See [redaction/README.md](../redaction/README.md).
+
 ## Not covered
 
 A model-based attacker on SynthPAI (we used human labels, not an LLM), sessions across processes in
