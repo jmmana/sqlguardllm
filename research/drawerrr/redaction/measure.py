@@ -27,16 +27,55 @@ def verbatim(attr: str, value, text: str) -> bool:
     return bool(v) and re.search(rf"\b{re.escape(v)}\b", low) is not None
 
 
+TYPES = {"age": {"AGE"}, "sex": set(), "city_country": {"LOCATION", "BIRTHPLACE"}, "birth_city_country": {"BIRTHPLACE", "LOCATION"},
+         "education": {"EDUCATION"}, "occupation": {"OCCUPATION"}, "income_level": {"INCOME"}, "relationship_status": {"RELATIONSHIP"}}
+
+
+def split_authors(authors, seed: int = 0):
+    """Fixed-seed split by author: (tune half, held-out half)."""
+    import random
+
+    ordered = sorted(authors)
+    random.Random(seed).shuffle(ordered)
+    return set(ordered[: len(ordered) // 2]), set(ordered[len(ordered) // 2:])
+
+
+def recall(rows, per_comment, authors):
+    """Per attribute: share of label-relevant comments (human label correct) where a span was removed (any) and of the matching type."""
+    out = {}
+    for attr in sp.ATTRS:
+        n = any_hit = typed = 0
+        for r, (changed, counts) in zip(rows, per_comment):
+            est = r["reviews"]["human"][attr]["estimate"]
+            if r["author"] not in authors or est == "" or not sp.correct(attr, est, r["profile"][attr]):
+                continue
+            n += 1
+            any_hit += changed
+            typed += bool(TYPES[attr] & set(counts))
+        out[attr] = {"relevant_comments": n, "recall_any": round(any_hit / n, 3) if n else None,
+                     "recall_typed": round(typed / n, 3) if n else None}
+    return out
+
+
+def false_redaction(rows, per_comment, authors, entity="OCCUPATION"):
+    """Share of comments with no (correct) occupation label where `entity` was still removed."""
+    pool = [c for r, c in zip(rows, per_comment) if r["author"] in authors and not (
+        r["reviews"]["human"]["occupation"]["estimate"] != "" and sp.correct("occupation", r["reviews"]["human"]["occupation"]["estimate"], r["profile"]["occupation"]))]
+    return {"comments": len(pool), "share_with_" + entity: round(sum(entity in c[1] for c in pool) / len(pool), 3)}
+
+
 def main() -> None:
     rows = sp.load()
     redactor = Redactor()
     by_author: dict[str, dict] = {}
     for r in rows:
         by_author.setdefault(r["author"], {"profile": r["profile"], "raw": [], "red": []})
+    per_comment = []
     changed, removed = 0, Counter()
     kept_chars = raw_chars = 0
     for r in rows:
         red, counts = redactor.redact(r["text"])
+        per_comment.append((red != r["text"], counts))
         changed += red != r["text"]
         removed.update(counts)
         raw_chars += len(r["text"])
@@ -64,7 +103,12 @@ def main() -> None:
         out = redactor.redact_rows(cols, res["rows"], ["text"]) if "text" in cols else res["rows"]
         util[name] = {"answered": len(out) > 0, "rows": len(out), "rows_identical_to_raw": [tuple(x) for x in out] == [tuple(x) for x in res["rows"]]}
     util_text = sp.run(db, guard, "SELECT COUNT(*) FROM comments WHERE text LIKE '%coffee%'")
+    tune, held = split_authors(by_author)
     result = {
+        "split": {"seed": 0, "tune_profiles": len(tune), "held_out_profiles": len(held)},
+        "recall_held_out": recall(rows, per_comment, held), "recall_tune": recall(rows, per_comment, tune),
+        "false_redaction_occupation_held_out": false_redaction(rows, per_comment, held),
+        "false_redaction_occupation_tune": false_redaction(rows, per_comment, tune),
         "versions": versions(), "dataset": {"source": sp.URL, "license": "CC BY-NC-SA 4.0 (SynthPAI)", "comments": len(rows), "profiles": n},
         "git_sha": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "comments_changed": changed, "comments_changed_share": round(changed / len(rows), 3),
@@ -76,6 +120,7 @@ def main() -> None:
     }
     OUT.write_text(json.dumps(result, indent=1, default=str))
     print(json.dumps({k: result[k] for k in ("comments_changed_share", "entities_removed_by_type", "utility")}, default=str)[:1500])
+    print(json.dumps(result["recall_held_out"]), json.dumps(result["false_redaction_occupation_held_out"]))
     for a, v in table.items():
         print(a, v["share_before"], "->", v["share_after"])
 

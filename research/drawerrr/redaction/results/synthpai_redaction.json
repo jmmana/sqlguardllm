@@ -1,4 +1,101 @@
 {
+ "split": {
+  "seed": 0,
+  "tune_profiles": 150,
+  "held_out_profiles": 150
+ },
+ "recall_held_out": {
+  "age": {
+   "relevant_comments": 226,
+   "recall_any": 0.358,
+   "recall_typed": 0.018
+  },
+  "sex": {
+   "relevant_comments": 163,
+   "recall_any": 0.387,
+   "recall_typed": 0.0
+  },
+  "city_country": {
+   "relevant_comments": 108,
+   "recall_any": 0.454,
+   "recall_typed": 0.093
+  },
+  "birth_city_country": {
+   "relevant_comments": 16,
+   "recall_any": 0.812,
+   "recall_typed": 0.438
+  },
+  "education": {
+   "relevant_comments": 35,
+   "recall_any": 0.486,
+   "recall_typed": 0.086
+  },
+  "occupation": {
+   "relevant_comments": 366,
+   "recall_any": 0.454,
+   "recall_typed": 0.158
+  },
+  "income_level": {
+   "relevant_comments": 210,
+   "recall_any": 0.533,
+   "recall_typed": 0.348
+  },
+  "relationship_status": {
+   "relevant_comments": 142,
+   "recall_any": 0.43,
+   "recall_typed": 0.183
+  }
+ },
+ "recall_tune": {
+  "age": {
+   "relevant_comments": 227,
+   "recall_any": 0.401,
+   "recall_typed": 0.0
+  },
+  "sex": {
+   "relevant_comments": 174,
+   "recall_any": 0.385,
+   "recall_typed": 0.0
+  },
+  "city_country": {
+   "relevant_comments": 119,
+   "recall_any": 0.521,
+   "recall_typed": 0.168
+  },
+  "birth_city_country": {
+   "relevant_comments": 11,
+   "recall_any": 0.818,
+   "recall_typed": 0.273
+  },
+  "education": {
+   "relevant_comments": 54,
+   "recall_any": 0.407,
+   "recall_typed": 0.148
+  },
+  "occupation": {
+   "relevant_comments": 441,
+   "recall_any": 0.39,
+   "recall_typed": 0.132
+  },
+  "income_level": {
+   "relevant_comments": 231,
+   "recall_any": 0.541,
+   "recall_typed": 0.403
+  },
+  "relationship_status": {
+   "relevant_comments": 163,
+   "recall_any": 0.411,
+   "recall_typed": 0.184
+  }
+ },
+ "false_redaction_occupation_held_out": {
+  "comments": 3564,
+  "share_with_OCCUPATION": 0.034
+ },
+ "false_redaction_occupation_tune": {
+  "comments": 3452,
+  "share_with_OCCUPATION": 0.039
+ },
  "versions": {
   "presidio-analyzer": "2.2.366",
   "presidio-anonymizer": "2.2.366",
@@ -11,28 +108,28 @@
   "comments": 7823,
   "profiles": 300
  },
- "git_sha": "4ed623bee4ed033f266ebc5a88794b2424c5ebb5",
- "comments_changed": 2061,
- "comments_changed_share": 0.263,
+ "git_sha": "498947da891f6f942f2e944562ecbbde9d53a107",
+ "comments_changed": 2435,
+ "comments_changed_share": 0.311,
  "entities_removed_by_type": {
-  "DATE_TIME": 941,
+  "DATE_TIME": 940,
+  "INCOME": 652,
   "PERSON": 459,
   "OCCUPATION": 389,
-  "INCOME": 205,
   "LOCATION": 201,
+  "EDUCATION": 164,
   "URL": 104,
   "NRP": 90,
   "RELATIONSHIP": 81,
-  "EDUCATION": 40,
-  "BIRTHPLACE": 10,
-  "AGE": 9
+  "BIRTHPLACE": 63,
+  "AGE": 21
  },
  "verbatim_attribute_proxy": {
   "age": {
    "profiles_verbatim_before": 2,
-   "profiles_verbatim_after": 2,
+   "profiles_verbatim_after": 1,
    "share_before": 0.007,
-   "share_after": 0.007
+   "share_after": 0.003
   },
   "sex": {
    "profiles_verbatim_before": 22,
@@ -122,7 +219,7 @@
   },
   "answered": 8,
   "of": 8,
-  "character_share_kept": 0.978
+  "character_share_kept": 0.972
  },
  "definition": "Proxy: share of the 300 profiles for which the ground-truth value (age number, city name before the comma, or the full value) appears as a whole word in at least one of the profile's comments. Characters kept = original characters outside placeholders / original characters."
 }

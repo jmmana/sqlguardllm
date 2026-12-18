@@ -22,6 +22,10 @@ def redactor():
     ("My wife hates mornings", "<RELATIONSHIP>", "wife"),
     ("I did my PhD in physics.", "<EDUCATION>", "PhD"),
     ("I was born in Lyon.", "<BIRTHPLACE>", "Lyon"),
+    ("Originally from Leeds, honestly", "<BIRTHPLACE>", "Leeds"),
+    ("34yo here, ask me anything", "<AGE>", "34yo"),
+    ("Pulling six figures now", "<INCOME>", "six figures"),
+    ("Class of 2008 forever", "<AGE>", "2008"),
     ("Mail me at bob@example.com", "<EMAIL>", "bob@example.com"),
 ])
 def test_attribute_cues_are_replaced(redactor, text, tag, gone):
@@ -44,3 +48,8 @@ def test_rows_per_column(redactor):
     assert rows == [(1, "<AGE> and tired", "I'm 34 and tired")]
     both = redactor.redact_rows(["text"], [("I'm 34 and my wife left",)], {"text": ["AGE"]})
     assert both == [("<AGE> and my wife left",)]
+
+
+def test_low_false_redaction_on_plain_text(redactor):
+    for text in ["The game was great", "Anyone tried the new pizza place downtown?", "Reading a novel about dragons"]:
+        assert redactor.redact(text)[0] == text
