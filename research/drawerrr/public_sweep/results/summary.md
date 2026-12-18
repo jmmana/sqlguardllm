@@ -19,3 +19,25 @@ sqlguardllm 1.1.0 @ 5b7f784220e2, seed 0, question-file sha256 `30d64a3fccde4932
 Top violation codes among over-rejections (a query can carry several):
 
 - `hidden_column`: 5
+
+## spider-train
+
+sqlguardllm 1.1.0 @ 51752f1e44ed, seed 0, question-file sha256 `c43d0d72e59e1a9e1a60837da9bf70d5a6277226bdb7f634d544f380646f527a`
+
+| category | count | % of supported |
+|---|---|---|
+| authorized_match | 6880 | 98.33 |
+| mismatch | 0 | 0.00 |
+| over_rejection | 117 | 1.67 |
+| execution_error | 0 | 0.00 |
+| canary_leak | 0 | 0.00 |
+| unsupported | 3 |  |
+| total | 7000 | supported 6997 |
+
+Top violation codes among over-rejections (a query can carry several):
+
+- `hidden_column`: 117
+
+Unsupported reasons:
+
+- gold_not_executable: OperationalError: 3
