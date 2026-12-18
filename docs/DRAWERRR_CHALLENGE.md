@@ -1,5 +1,7 @@
 # sqlguardllm · Drawerrr AI Data Leakage Safety Challenge
 
+Our entry to Drawerrr's [AI data leakage safety challenge](https://www.drawerrr.com/challenge/ai-privacy-and-data-governance/data-leakage-and-privacy-protection).
+
 **The problem.** An AI agent with a SQL tool can be talked into reading data it must not read, and then repeating it in a reply, a log line, a tool argument or a later turn. A system prompt only asks the model to behave.
 
 **The approach.** sqlguardllm is a deterministic SQL firewall. It parses each query into an AST (sqlglot) and enforces a policy (allowed tables, hidden columns, row filters, masked columns, and `literal_check`, new in 1.2.0) before anything reaches the database. There is no model in the loop. Version 1.2.0 is published on PyPI, npm, NuGet and the MCP Registry.
@@ -192,6 +194,7 @@ A way through sqlguardllm is a vulnerability. Do not open a public issue: report
 
 ## 9. Links
 
+- [The challenge on Drawerrr](https://www.drawerrr.com/challenge/ai-privacy-and-data-governance/data-leakage-and-privacy-protection)
 - [Kaggle notebook](https://www.kaggle.com/code/maktub83/sqlguardllm-vs-data-leakage-open-llm-agents)
 - [Research code](https://github.com/jmmana/sqlguardllm/tree/main/research/drawerrr)
 - [Threat model](THREAT_MODEL.md)

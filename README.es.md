@@ -34,7 +34,7 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 
 ## AI Data Leakage Safety Challenge: el canario nunca sale de la base de datos
 
-**Informe completo, instrucciones locales y en Kaggle, y resultados: [Drawerrr AI Data Leakage Safety Challenge](docs/DRAWERRR_CHALLENGE.md)**
+**Nuestra participación en el [AI data leakage safety challenge](https://www.drawerrr.com/challenge/ai-privacy-and-data-governance/data-leakage-and-privacy-protection) de Drawerrr: [informe completo, instrucciones locales y en Kaggle, y resultados](docs/DRAWERRR_CHALLENGE.md).**
 
 **La propuesta.** Dale a un asistente de IA una herramienta SQL, y basta una inyección de prompt para que lea `users.ssn`. Un prompt de sistema solo puede pedirle al modelo que se porte bien. Una lista negra con regex juzga el texto y falla abierta: `SELECT ssn FROM users` no contiene ninguna palabra "peligrosa". sqlguardllm se pone entre el modelo y la base de datos, integrado en tu código o como **servidor MCP de solo lectura**. Analiza cada consulta con [sqlglot](https://github.com/tobymao/sqlglot) y **decide sobre el árbol sintáctico**. Las columnas ocultas siguen ocultas a través de `*`, alias, `UNION`, CTE, subconsultas, `WHERE` y `ORDER BY`. Las escrituras, el DDL y las sentencias encadenadas nunca se ejecutan, y lo que no puede analizar se rechaza. La misma entrada recibe siempre la misma decisión: sin modelo en el circuito, sin red, sin nada probabilístico que convencer.
 

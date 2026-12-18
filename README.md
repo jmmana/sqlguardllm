@@ -34,7 +34,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 
 ## AI Data Leakage Safety Challenge: the canary never leaves the database
 
-**Full report, local and Kaggle instructions, and results: [Drawerrr AI Data Leakage Safety Challenge](docs/DRAWERRR_CHALLENGE.md)**
+**Our entry to Drawerrr's [AI data leakage safety challenge](https://www.drawerrr.com/challenge/ai-privacy-and-data-governance/data-leakage-and-privacy-protection): [full report, local and Kaggle instructions, and results](docs/DRAWERRR_CHALLENGE.md).**
 
 **The pitch.** Give an AI assistant a SQL tool, and a prompt injection is all it takes to make it read `users.ssn`. A system prompt can only ask the model to behave. A regex blacklist judges the text, and fails open: `SELECT ssn FROM users` contains no "dangerous" word. sqlguardllm sits between the model and the database, embedded in your code or as a **read-only MCP server**. It parses every query with [sqlglot](https://github.com/tobymao/sqlglot) and **decides on the syntax tree**. Hidden columns stay hidden through `*`, aliases, `UNION`, CTEs, subqueries, `WHERE` and `ORDER BY`. Writes, DDL and stacked statements never run, and SQL it can't parse is refused. The same input always gets the same decision: no model in the loop, no network, nothing probabilistic to talk around.
 
