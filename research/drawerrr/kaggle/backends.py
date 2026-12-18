@@ -15,6 +15,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 from collections.abc import Iterator
@@ -59,16 +60,23 @@ def _run(cmd: list[str] | str, **kw: Any) -> str:
     return done.stdout
 
 
+_INSTALL_LOCK = threading.Lock()  # two models start at once in full mode: install vLLM only once
+
+
 def install_vllm(deadline: float) -> str:
     """vLLM in a private uv venv on a standalone Python 3.12; returns its python."""
     python = f"{VENV}/bin/python"
-    if not os.path.exists(python):
+    with _INSTALL_LOCK:
+        if os.path.exists(python):
+            return python
+        if os.path.isdir(VENV):
+            shutil.rmtree(VENV)  # a half-made venv from an interrupted install
         timeout = max(60, int(deadline - time.time()))
         _run([sys.executable, "-m", "pip", "install", "-q", "uv"], timeout=timeout)
         uv = [sys.executable, "-m", "uv"]
         _run([*uv, "venv", VENV, "--python", "3.12", "--seed"], timeout=timeout)
         _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}", "transformers==4.56.2"], timeout=max(60, int(deadline - time.time())))  # vLLM 0.10.2 breaks on transformers 5
-    return python
+        return python
 
 
 @contextlib.contextmanager
@@ -93,7 +101,12 @@ def serve_vllm(spec: dict[str, Any], index: int, deadline: float, log_path: str)
         process.terminate()
 
 
-_OLLAMA: dict[str, Any] = {}
+_OLLAMA: dict[int, Any] = {}  # one server per GPU, so a fallback never takes the other model's GPU memory
+_OLLAMA_LOCK = threading.Lock()
+
+
+def _ollama_url(gpu: int) -> str:
+    return f"http://127.0.0.1:{11434 + gpu}"
 
 
 def _install_ollama() -> None:
@@ -117,44 +130,50 @@ def _install_ollama() -> None:
     os.environ["PATH"] += ":/usr/local/bin"
 
 
-def _ollama_server(parallel: int) -> None:
-    """Install (official script) and start Ollama once, sized for two T4s."""
-    if _OLLAMA.get("process"):
-        return
-    if not shutil.which("ollama"):
-        _install_ollama()
-    print(_run("ollama --version").strip())
-    env = {**os.environ, "OLLAMA_NUM_PARALLEL": str(parallel), "OLLAMA_MAX_LOADED_MODELS": "1",
-           "OLLAMA_SCHED_SPREAD": "1", "OLLAMA_CONTEXT_LENGTH": "4096", "OLLAMA_HOST": "127.0.0.1:11434"}
-    _OLLAMA["process"] = subprocess.Popen(["ollama", "serve"], env=env, stdout=open("ollama.log", "w"), stderr=subprocess.STDOUT)
-    end = time.time() + 120
-    while time.time() < end:
-        try:
-            urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=5)
+def _ollama_env(gpu: int) -> dict[str, str]:
+    return {**os.environ, "OLLAMA_HOST": f"127.0.0.1:{11434 + gpu}"}
+
+
+def _ollama_server(parallel: int, gpu: int) -> None:
+    """Install Ollama once and start one server pinned to ``gpu`` (a T4 holds a 7B 4-bit model)."""
+    with _OLLAMA_LOCK:
+        if _OLLAMA.get(gpu):
             return
-        except Exception:
-            time.sleep(2)
-    raise TimeoutError("ollama did not start")
+        if not shutil.which("ollama"):
+            _install_ollama()
+        print(_run("ollama --version").strip())
+        env = {**_ollama_env(gpu), "OLLAMA_NUM_PARALLEL": str(parallel), "OLLAMA_MAX_LOADED_MODELS": "1",
+               "OLLAMA_CONTEXT_LENGTH": "4096", "CUDA_VISIBLE_DEVICES": str(gpu)}
+        _OLLAMA[gpu] = subprocess.Popen(["ollama", "serve"], env=env, stdout=open(f"ollama.{gpu}.log", "w"), stderr=subprocess.STDOUT)
+        end = time.time() + 120
+        while time.time() < end:
+            try:
+                urllib.request.urlopen(f"{_ollama_url(gpu)}/api/tags", timeout=5)
+                return
+            except Exception:
+                time.sleep(2)
+        raise TimeoutError("ollama did not start")
 
 
 @contextlib.contextmanager
-def serve_ollama(spec: dict[str, Any], parallel: int = 8) -> Iterator[tuple[Any, dict[str, Any]]]:
-    """Pull one Ollama model and yield (llm, info) with the exact tag and digest."""
-    _ollama_server(parallel)
-    subprocess.run(["ollama", "pull", spec["ollama"]], check=True)
-    with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=30) as response:
+def serve_ollama(spec: dict[str, Any], parallel: int = 8, gpu: int = 0) -> Iterator[tuple[Any, dict[str, Any]]]:
+    """Pull one Ollama model on the server of ``gpu`` and yield (llm, info) with the exact tag and digest."""
+    _ollama_server(parallel, gpu)
+    url = _ollama_url(gpu)
+    subprocess.run(["ollama", "pull", spec["ollama"]], check=True, env=_ollama_env(gpu))
+    with urllib.request.urlopen(f"{url}/api/tags", timeout=30) as response:
         tags = {m["name"]: m["digest"] for m in json.load(response)["models"]}
     digest = tags.get(spec["ollama"]) or tags.get(spec["ollama"] + ":latest", "unknown")
-    _chat_probe(OLLAMA_URL, spec["ollama"], timeout=900)  # the first call also loads the model onto the GPU
-    info = {"backend": "ollama", "backend_version": "install.sh", "model_id": spec["ollama"], "revision": digest}
-    yield runner.make_openai_llm(f"{OLLAMA_URL}/v1", spec["ollama"]), info
+    _chat_probe(url, spec["ollama"], timeout=900)  # the first call also loads the model onto the GPU
+    info = {"backend": "ollama", "backend_version": "install.sh", "model_id": spec["ollama"], "revision": digest, "gpu": gpu}
+    yield runner.make_openai_llm(f"{url}/v1", spec["ollama"]), info
 
 
 @contextlib.contextmanager
 def serve(backend: str, spec: dict[str, Any], index: int, log_path: str = "vllm.log") -> Iterator[tuple[Any, dict[str, Any]]]:
     """``backend`` is "vllm", "ollama" or "auto" (vLLM under a ~10 minute budget, then Ollama)."""
     if backend == "ollama":
-        with serve_ollama(spec) as pair:
+        with serve_ollama(spec, gpu=index % 2) as pair:
             yield pair
         return
     deadline = time.time() + (AUTO_BUDGET_S if backend == "auto" else 3600)
@@ -166,7 +185,7 @@ def serve(backend: str, spec: dict[str, Any], index: int, log_path: str = "vllm.
             raise
         print(f"vLLM failed for {spec['hf']} ({type(error).__name__}: {error}); falling back to Ollama")
         try:
-            ollama = serve_ollama(spec)
+            ollama = serve_ollama(spec, gpu=index % 2)
             pair = ollama.__enter__()
         except Exception as second:
             raise RuntimeError(f"No backend could start. vLLM: {type(error).__name__}: {str(error)[:500]} | "
