@@ -377,7 +377,8 @@ VALIDATORS: Mapping[str, tuple[Callable[[str], bool], ...]] = MappingProxyType(
 # --- value patterns for literals in a query (``literal_check``) -------------------------------
 # Searched inside a literal, not matched against all of it, so ``LIKE '%000-12-3456%'`` is seen.
 
-_SEARCH_EMAIL = re.compile(r"[^@\s'\"]+@[^@\s'\"]+\.[^@\s'\"]{2,}")
+# Bounded runs (local part 64, domain 255, label 63) keep the search linear on padded input.
+_SEARCH_EMAIL = re.compile(r"[^@\s'\"]{1,64}@[^@\s'\"]{1,255}\.[^@\s'\"]{2,63}")
 _SEARCH_SSN = re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")
 _SEARCH_CURP = re.compile(
     r"(?<![A-Za-z0-9])[A-Za-z]{4}\d{6}[HMhm][A-Za-z]{2}[A-Za-z]{3}[A-Za-z0-9]\d(?![A-Za-z0-9])"

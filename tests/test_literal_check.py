@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import time
 from pathlib import Path
 from typing import Any
 
@@ -155,3 +156,41 @@ def test_hex_and_national_forms_per_dialect(dialect: str) -> None:
         if dialect in ("postgres", "sqlite") and "0x" in sql:
             continue  # no hex string literal (sqlglot reads sqlite's 0x as a lossy float)
         assert not Guard(pol).check(sql).ok, (dialect, sql)
+
+
+# --- no ReDoS: padded literals are checked in linear time and still refused ---------------------
+
+_BIG = 100_000
+ADVERSARIAL = {
+    "a": "a" * _BIG,
+    "1": "1" * _BIG,
+    "a.": "a." * (_BIG // 2),
+    "1-": "1-" * (_BIG // 2),
+    "1 ": "1 " * (_BIG // 2),
+    "sk-": "sk-" + "a" * _BIG,
+    "+1": "+1" * (_BIG // 2),
+    "x@a.": "x@" + "a." * (_BIG // 2),
+    "ey": "ey" + "a." * (_BIG // 2),
+    "a@": "a@" * (_BIG // 2),
+}
+
+
+@pytest.mark.parametrize("text", list(ADVERSARIAL.values()), ids=list(ADVERSARIAL))
+def test_literal_class_is_fast_on_adversarial_input(text: str) -> None:
+    start = time.perf_counter()
+    literal_class(text, ALL)
+    assert time.perf_counter() - start < 2
+
+
+def test_guard_check_is_fast_on_a_long_literal() -> None:
+    sql = f"SELECT id FROM products WHERE n = '{ADVERSARIAL['x@a.']}'"
+    start = time.perf_counter()
+    Guard(policy()).check(sql)
+    assert time.perf_counter() - start < 2
+
+
+def test_padded_secret_is_still_caught() -> None:
+    pad = "a" * 50_000
+    assert literal_class(f"{pad} {SSN} {pad}", ["national_id"]) == "national_id"
+    assert literal_class(f"{pad} {EMAIL} {pad}", ["email"]) == "email"
+    assert literal_class(f"{pad}{EMAIL}", ["email"]) == "email"
