@@ -10,7 +10,7 @@
 Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos. Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
 <a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Integraciones de LangChain" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-langchain-integrations-es.svg" height="36"></a>
 
 <a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm y NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light-es.svg"></picture></a>
@@ -374,7 +374,7 @@ Dónde está listado el servidor:
 
 | Directorio | Estado |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.0.0) | 🟢 Publicada, versión `1.0.0` · namespace verificado |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.0) | 🟢 Publicada, versión `1.2.0` · namespace verificado |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Ficha pública · editor verificado |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Ficha pública indexada |
