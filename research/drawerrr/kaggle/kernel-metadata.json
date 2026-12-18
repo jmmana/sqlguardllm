@@ -1,5 +1,5 @@
 {
-  "id": "maktub83/sqlguardllm-data-leakage",
+  "id": "maktub83/sqlguardllm-vs-data-leakage-open-llm-agents",
   "title": "SQLGuardLLM vs data leakage: open LLM agents",
   "code_file": "sqlguardllm-data-leakage.ipynb",
   "language": "python",
