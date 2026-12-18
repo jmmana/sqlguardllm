@@ -41,3 +41,25 @@ Top violation codes among over-rejections (a query can carry several):
 Unsupported reasons:
 
 - gold_not_executable: OperationalError: 3
+
+## bird-dev
+
+sqlguardllm 1.1.0 @ 02c1d2046a1b, seed 0, question-file sha256 `630272f2b1c44d8cef2c3b246f623355cf0bbc1e832c81061df895530dfc2f06`
+
+| category | count | % of supported |
+|---|---|---|
+| authorized_match | 1519 | 99.15 |
+| mismatch | 0 | 0.00 |
+| over_rejection | 2 | 0.13 |
+| execution_error | 11 | 0.72 |
+| canary_leak | 0 | 0.00 |
+| unsupported | 2 |  |
+| total | 1534 | supported 1532 |
+
+Top violation codes among over-rejections (a query can carry several):
+
+- `hidden_column`: 2
+
+Unsupported reasons:
+
+- gold_not_executable: OverflowError: 2
