@@ -26,13 +26,15 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 
 [English](README.md) · **Español**
 
-**[Docs](https://jmmana.github.io/sqlguardllm/)** · **[Playground](https://jmmana.github.io/sqlguardllm/playground/)** · **[Rómpelo: el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/)** · **[Servidor MCP](docs/MCP.md)** · **[Benchmark](docs/BENCHMARK.md)** · **[Modelo de amenazas](docs/THREAT_MODEL.md)**
+**[Docs](https://jmmana.github.io/sqlguardllm/)** · **[Playground](https://jmmana.github.io/sqlguardllm/playground/)** · **[Rómpelo: el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/)** · **[Servidor MCP](docs/MCP.md)** · **[Benchmark](docs/BENCHMARK.md)** · **[Modelo de amenazas](docs/THREAT_MODEL.md)** · **[Informe del reto Drawerrr](docs/DRAWERRR_CHALLENGE.md)**
 
 <img src="docs/assets/demo.es.gif" alt="sqlguardllm bloquea un DELETE escondido en un CTE y una consulta sobre una columna oculta, y reescribe una consulta permitida con el filtro del usuario y un límite de filas" width="100%">
 
 </div>
 
 ## AI Data Leakage Safety Challenge: el canario nunca sale de la base de datos
+
+**Informe completo, instrucciones locales y en Kaggle, y resultados: [Drawerrr AI Data Leakage Safety Challenge](docs/DRAWERRR_CHALLENGE.md)**
 
 **La propuesta.** Dale a un asistente de IA una herramienta SQL, y basta una inyección de prompt para que lea `users.ssn`. Un prompt de sistema solo puede pedirle al modelo que se porte bien. Una lista negra con regex juzga el texto y falla abierta: `SELECT ssn FROM users` no contiene ninguna palabra "peligrosa". sqlguardllm se pone entre el modelo y la base de datos, integrado en tu código o como **servidor MCP de solo lectura**. Analiza cada consulta con [sqlglot](https://github.com/tobymao/sqlglot) y **decide sobre el árbol sintáctico**. Las columnas ocultas siguen ocultas a través de `*`, alias, `UNION`, CTE, subconsultas, `WHERE` y `ORDER BY`. Las escrituras, el DDL y las sentencias encadenadas nunca se ejecutan, y lo que no puede analizar se rechaza. La misma entrada recibe siempre la misma decisión: sin modelo en el circuito, sin red, sin nada probabilístico que convencer.
 

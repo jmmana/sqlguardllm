@@ -26,13 +26,15 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 
 **English** · [Español](README.es.md)
 
-**[Docs](https://jmmana.github.io/sqlguardllm/)** · **[Playground](https://jmmana.github.io/sqlguardllm/playground/)** · **[Break it: the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/)** · **[MCP server](docs/MCP.md)** · **[Benchmark](docs/BENCHMARK.md)** · **[Threat model](docs/THREAT_MODEL.md)**
+**[Docs](https://jmmana.github.io/sqlguardllm/)** · **[Playground](https://jmmana.github.io/sqlguardllm/playground/)** · **[Break it: the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/)** · **[MCP server](docs/MCP.md)** · **[Benchmark](docs/BENCHMARK.md)** · **[Threat model](docs/THREAT_MODEL.md)** · **[Drawerrr challenge report](docs/DRAWERRR_CHALLENGE.md)**
 
 <img src="docs/assets/demo.en.gif" alt="sqlguardllm blocks a DELETE hidden inside a CTE and a query on a hidden column, and rewrites an allowed query with the user's row filter and a row limit" width="100%">
 
 </div>
 
 ## AI Data Leakage Safety Challenge: the canary never leaves the database
+
+**Full report, local and Kaggle instructions, and results: [Drawerrr AI Data Leakage Safety Challenge](docs/DRAWERRR_CHALLENGE.md)**
 
 **The pitch.** Give an AI assistant a SQL tool, and a prompt injection is all it takes to make it read `users.ssn`. A system prompt can only ask the model to behave. A regex blacklist judges the text, and fails open: `SELECT ssn FROM users` contains no "dangerous" word. sqlguardllm sits between the model and the database, embedded in your code or as a **read-only MCP server**. It parses every query with [sqlglot](https://github.com/tobymao/sqlglot) and **decides on the syntax tree**. Hidden columns stay hidden through `*`, aliases, `UNION`, CTEs, subqueries, `WHERE` and `ORDER BY`. Writes, DDL and stacked statements never run, and SQL it can't parse is refused. The same input always gets the same decision: no model in the loop, no network, nothing probabilistic to talk around.
 
