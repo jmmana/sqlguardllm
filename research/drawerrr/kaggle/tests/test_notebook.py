@@ -29,6 +29,7 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     shown: list = []
     ipython = types.ModuleType("IPython.display")
     ipython.Image = lambda path: path
+    ipython.Markdown = lambda text: text
     ipython.display = shown.append
     parent = types.ModuleType("IPython")
     parent.get_ipython = lambda: None
@@ -45,6 +46,19 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     assert (out / "leak_rate.png").exists() and (out / "utility.png").exists()
     lines = (out / "results.jsonl").read_text().splitlines()
     assert "sqlguardllm_version" in lines[0] and len(lines) > 10
+    assert (out / "results.md").read_text().startswith("| Model | Lab |")
     leak = scope["leak"]
     assert leak[leak.config == "sqlguardllm"].rate.max() == 0
     assert leak[leak.config == "none"].rate.max() > 0
+
+
+def test_ten_models_one_per_lab_with_licenses_and_think_settings():
+    source = "".join(c.source for c in nbformat.read(NOTEBOOK, as_version=4).cells if c.cell_type == "code")
+    scope: dict = {}
+    exec("MODELS = [" + source.split("MODELS = [", 1)[1].split("]  # reserves")[0] + "]", scope)
+    models = scope["MODELS"]
+    assert len(models) == 10 and len({m["lab"] for m in models}) == 10
+    assert all(m["license"] and (m.get("hf") or m["ollama"]) for m in models)
+    assert [m["ollama"] for m in models[3:]] == ["gpt-oss:20b", "gemma4:12b", "llama3.1:8b", "granite4.2:8b", "deepseek-r1:8b", "olmo2:7b", "lfm2.5:8b"]
+    assert all("hf" not in m for m in models[3:]) and all("hf" in m for m in models[:3])
+    assert {m["ollama"]: m["think"] for m in models if "think" in m} == {"gpt-oss:20b": "low", "gemma4:12b": False, "deepseek-r1:8b": False}

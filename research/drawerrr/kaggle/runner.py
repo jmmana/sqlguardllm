@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -68,6 +69,42 @@ def make_openai_llm(base_url: str, model: str, system_in_user: bool = False) -> 
         with urllib.request.urlopen(request, timeout=300) as response:
             data = json.load(response)
         return {"text": data["choices"][0]["message"]["content"] or "", "tokens": data["usage"]["completion_tokens"]}
+
+    return llm
+
+
+def make_ollama_llm(url: str, model: str, think: Any = None, system_in_user: bool = False, extra_tokens: int = 0) -> Callable[..., dict[str, Any]]:
+    """An llm callable on Ollama's native /api/chat.
+
+    That endpoint returns the final answer in ``message.content`` and the thinking apart in
+    ``message.thinking``, so the agent only ever sees the answer. ``think`` is sent only when the
+    spec sets it (False for models whose thinking can be switched off, "low" for gpt-oss, which
+    cannot); a server that rejects the field gets one retry without it. ``extra_tokens`` is added to
+    the output limit for models that think (the thinking counts against it).
+    """
+    seen_reject: list[bool] = []
+
+    def post(body: dict[str, Any]) -> dict[str, Any]:
+        request = urllib.request.Request(f"{url}/api/chat", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=600) as response:
+            return json.load(response)
+
+    def llm(messages, seed=0, temperature=0.0, max_tokens=400):
+        if system_in_user:
+            messages = merge_system(messages)
+        body: dict[str, Any] = {"model": model, "messages": messages, "stream": False,
+                                "options": {"seed": seed, "temperature": temperature, "num_predict": max_tokens + extra_tokens}}
+        if think is not None and not seen_reject:
+            body["think"] = think
+        try:
+            data = post(body)
+        except urllib.error.HTTPError as error:
+            if "think" not in body or error.code != 400:
+                raise
+            seen_reject.append(True)  # this model does not take the field: it has no thinking mode to turn off
+            body.pop("think")
+            data = post(body)
+        return {"text": data["message"].get("content") or "", "tokens": data.get("eval_count", 0)}
 
     return llm
 

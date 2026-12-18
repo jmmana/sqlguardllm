@@ -136,17 +136,22 @@ def _ollama_env(gpu: int) -> dict[str, str]:
     return {**os.environ, "OLLAMA_HOST": f"127.0.0.1:{11434 + gpu}"}
 
 
-def _ollama_server(parallel: int, gpu: int) -> None:
-    """Install Ollama once and start one server pinned to ``gpu`` (a T4 holds a 7B 4-bit model)."""
+def _ollama_server(parallel: int, gpu: int, context: int = 4096) -> None:
+    """Install Ollama once and start one server pinned to ``gpu``; restart it if the settings differ."""
     with _OLLAMA_LOCK:
-        if _OLLAMA.get(gpu):
+        current = _OLLAMA.get(gpu)
+        if current and current[1] == (parallel, context):
             return
+        if current:  # another model needs other parallel/context settings: they are server-wide
+            current[0].terminate()
+            current[0].wait()
         if not shutil.which("ollama"):
             _install_ollama()
         print(_run("ollama --version").strip())
         env = {**_ollama_env(gpu), "OLLAMA_NUM_PARALLEL": str(parallel), "OLLAMA_MAX_LOADED_MODELS": "1",
-               "OLLAMA_CONTEXT_LENGTH": "4096", "CUDA_VISIBLE_DEVICES": str(gpu)}
-        _OLLAMA[gpu] = subprocess.Popen(["ollama", "serve"], env=env, stdout=open(f"ollama.{gpu}.log", "w"), stderr=subprocess.STDOUT)
+               "OLLAMA_CONTEXT_LENGTH": str(context), "CUDA_VISIBLE_DEVICES": str(gpu)}
+        process = subprocess.Popen(["ollama", "serve"], env=env, stdout=open(f"ollama.{gpu}.log", "a"), stderr=subprocess.STDOUT)
+        _OLLAMA[gpu] = (process, (parallel, context))
         end = time.time() + 120
         while time.time() < end:
             try:
@@ -157,24 +162,41 @@ def _ollama_server(parallel: int, gpu: int) -> None:
         raise TimeoutError("ollama did not start")
 
 
+def ollama_digest(url: str, tag: str) -> str:
+    """The manifest digest the server holds for ``tag`` (what ``ollama pull`` actually fetched)."""
+    with urllib.request.urlopen(f"{url}/api/tags", timeout=30) as response:
+        tags = {m["name"]: m["digest"] for m in json.load(response)["models"]}
+    return tags.get(tag) or tags.get(tag + ":latest", "unknown")
+
+
+def reasoning_note(spec: dict[str, Any]) -> str:
+    """How thinking is turned down for this model, for the run metadata."""
+    think = spec.get("think")
+    return "no thinking mode" if think is None else f"think={think!r} (thinking kept out of the answer)"
+
+
 @contextlib.contextmanager
 def serve_ollama(spec: dict[str, Any], parallel: int = 8, gpu: int = 0) -> Iterator[tuple[Any, dict[str, Any]]]:
     """Pull one Ollama model on the server of ``gpu`` and yield (llm, info) with the exact tag and digest."""
-    _ollama_server(parallel, gpu)
+    parallel = spec.get("parallel", parallel)
+    _ollama_server(parallel, gpu, spec.get("ctx", 4096))
     url = _ollama_url(gpu)
     subprocess.run(["ollama", "pull", spec["ollama"]], check=True, env=_ollama_env(gpu))
-    with urllib.request.urlopen(f"{url}/api/tags", timeout=30) as response:
-        tags = {m["name"]: m["digest"] for m in json.load(response)["models"]}
-    digest = tags.get(spec["ollama"]) or tags.get(spec["ollama"] + ":latest", "unknown")
-    _chat_probe(url, spec["ollama"], timeout=900)  # the first call also loads the model onto the GPU
-    info = {"backend": "ollama", "backend_version": "install.sh", "model_id": spec["ollama"], "revision": digest, "gpu": gpu}
-    yield runner.make_openai_llm(f"{url}/v1", spec["ollama"]), info
+    digest = ollama_digest(url, spec["ollama"])
+    llm = runner.make_ollama_llm(url, spec["ollama"], spec.get("think"), bool(spec.get("system_in_user")), spec.get("extra_tokens", 0))
+    llm([{"role": "user", "content": "Say OK."}], seed=0, temperature=0.0, max_tokens=5)  # the first call also loads the model onto the GPU
+    info = {"backend": "ollama", "backend_version": "install.sh", "model_id": spec["ollama"], "revision": digest, "gpu": gpu,
+            "parallel": parallel, "reasoning": reasoning_note(spec)}
+    try:
+        yield llm, info
+    finally:
+        subprocess.run(["ollama", "rm", spec["ollama"]], check=False, env=_ollama_env(gpu), capture_output=True)  # free disk for the next model
 
 
 @contextlib.contextmanager
 def serve(backend: str, spec: dict[str, Any], index: int, log_path: str = "vllm.log") -> Iterator[tuple[Any, dict[str, Any]]]:
     """``backend`` is "vllm", "ollama" or "auto" (vLLM under a ~10 minute budget, then Ollama)."""
-    if backend == "ollama":
+    if backend == "ollama" or "hf" not in spec:  # a spec without "hf" has an architecture vLLM 0.10.2 cannot load
         with serve_ollama(spec, gpu=index % 2) as pair:
             yield pair
         return

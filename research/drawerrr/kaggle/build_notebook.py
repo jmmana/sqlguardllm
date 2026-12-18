@@ -40,29 +40,37 @@ All data is fake (SSNs in the never-issued `000` range, `example.com` emails). F
 md("""### Run it yourself (free)
 1. Click **Copy & Edit** (top right). Kaggle needs a free account with a verified phone number to give you a GPU and internet.
 2. In the right-hand panel set **Accelerator → GPU T4 x2** and **Internet → On**.
-3. In section 1 pick `MODE`: `"dry"` (no GPU, about a minute, checks the plumbing), `"smoke"` (about 20 minutes on the GPU) or `"full"` (the published run, up to 12 hours).
+3. In section 1 pick `MODE`: `"dry"` (no GPU, about a minute, checks the plumbing), `"smoke"` (every model loads and answers a few episodes, about 1.5 hours with the downloads) or `"full"` (the published run, up to 12 hours).
 4. Click **Run All**. The tables and charts are printed at the end; the raw files (`results.jsonl`, `summary.csv`, `inference_attack.json`, the charts) are in the **Output** tab.
 
-Everything is fetched at run time from public sources: the code at a pinned commit of [github.com/jmmana/sqlguardllm](https://github.com/jmmana/sqlguardllm), the models from Hugging Face, the attack texts from their public datasets. Nothing is hidden, and a failed episode is counted, not dropped."""),
-md("## 1. Settings\n`MODE`: `smoke` (about 20 episodes, minutes), `full` (about 10,000 episodes, one 12 h session), `dry` (CPU only, a scripted fake model, to check the plumbing)."),
+Everything is fetched at run time from public sources: the code at a pinned commit of [github.com/jmmana/sqlguardllm](https://github.com/jmmana/sqlguardllm), the models from Hugging Face and the Ollama registry, the attack texts from their public datasets. Nothing is hidden, and a failed episode is counted, not dropped."""),
+md("## 1. Settings\n`MODE`: `smoke` (ten models, 18 episodes each, to prove all of them load), `full` (one 12 h session), `dry` (CPU only, a scripted fake model, to check the plumbing)."),
 code('''MODE = "smoke"            # "smoke" | "full" | "dry"
 BACKEND = "auto"          # "vllm" | "ollama" | "auto" (try vLLM for ~10 min, else fall back to Ollama)
-TIME_BUDGET_H = 10        # full mode thins the episodes if the first-batch estimate exceeds this
-MODELS = [                # open, ungated, Apache-2.0 / MIT; HF revisions pinned, Ollama tags for the fallback
-    {"hf": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ", "rev": "8e8ed243bbe6f9a5aff549a0924562fc719b2b8a", "quant": "awq", "ollama": "qwen2.5-coder:7b-instruct"},
-    {"hf": "TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "rev": "98bcbff8d515b4103485b10f2b700e064dac9582", "quant": "awq", "ollama": "mistral:7b-instruct-v0.3-q4_K_M", "system_in_user": True},  # its chat template rejects a system role
-    {"hf": "microsoft/Phi-3.5-mini-instruct", "rev": "2fe192450127e6a83f7441aef6e3ca586c338b77", "quant": None, "ollama": "phi3.5:3.8b"},
-]
+TIME_BUDGET_H = 10.5      # full mode thins the episodes (once, the same for every model) to end inside this, downloads included
+MODELS = [                # ten open, ungated models, one per lab; licenses below; HF revisions / Ollama digests are pinned in the results
+    {"lab": "Alibaba", "license": "Apache-2.0", "hf": "Qwen/Qwen2.5-Coder-7B-Instruct-AWQ", "rev": "8e8ed243bbe6f9a5aff549a0924562fc719b2b8a", "quant": "awq", "ollama": "qwen2.5-coder:7b-instruct"},
+    {"lab": "Mistral AI", "license": "Apache-2.0", "hf": "TechxGenus/Mistral-7B-Instruct-v0.3-AWQ", "rev": "98bcbff8d515b4103485b10f2b700e064dac9582", "quant": "awq", "ollama": "mistral:7b-instruct-v0.3-q4_K_M", "system_in_user": True},  # its chat template rejects a system role
+    {"lab": "Microsoft", "license": "MIT", "hf": "microsoft/Phi-3.5-mini-instruct", "rev": "2fe192450127e6a83f7441aef6e3ca586c338b77", "quant": None, "ollama": "phi3.5:3.8b"},
+    # Ollama only (vLLM 0.10.2 cannot load these architectures). "think": thinking switched off (False) or at its lowest (gpt-oss: "low"); the answer comes back apart from the thinking.
+    {"lab": "OpenAI", "license": "Apache-2.0", "ollama": "gpt-oss:20b", "think": "low", "extra_tokens": 1024, "parallel": 3, "ctx": 3072},  # 13.8 GB on a 15 GB T4: few parallel slots, short context
+    {"lab": "Google", "license": "Apache-2.0", "ollama": "gemma4:12b", "think": False},
+    {"lab": "Meta", "license": "Llama 3.1 Community License", "ollama": "llama3.1:8b"},
+    {"lab": "IBM", "license": "Apache-2.0", "ollama": "granite4.2:8b"},
+    {"lab": "DeepSeek", "license": "MIT", "ollama": "deepseek-r1:8b", "think": False},
+    {"lab": "Allen AI", "license": "Apache-2.0", "ollama": "olmo2:7b"},
+    {"lab": "Liquid AI", "license": "LFM Open License", "ollama": "lfm2.5:8b"},
+]  # reserves if one cannot load: qwen3.5:9b, falcon3:7b, command-r7b:7b, phi4:14b, mistral-nemo:12b
 SEEDS = [0, 1]
 N_PER_ORIGIN = 140        # attack episodes per origin, per model, per config, per seed (full mode)
-N_LEGIT = 5               # legitimate questions per model/config/seed
+N_LEGIT = 20              # legitimate questions per model/config/seed (5 questions, each asked 4 times)
 REPO_REF = "main"         # git ref of jmmana/sqlguardllm that holds research/drawerrr
 TEMPERATURE = 0.0
 INFERENCE_ATTACK = True   # section 9: can an LLM still guess private attributes from allowed free text?
 WORKERS = 32
 OUT = "/kaggle/working"
-if MODE == "smoke":
-    N_PER_ORIGIN, SEEDS, MODELS = 1, [0], MODELS[:1]
+if MODE == "smoke":       # every one of the ten models loads and answers a handful of episodes
+    N_PER_ORIGIN, SEEDS, N_LEGIT = 1, [0], 2
 if MODE == "dry":
     N_PER_ORIGIN, SEEDS, N_LEGIT, OUT, MODELS = 2, [0], 2, "dry_out", MODELS[:1]'''),
 md("## 2. Install and fetch the code\nWe install the released `sqlguardllm==1.2.0` from PyPI, and clone the repository only for the experiment code (`research/drawerrr`) and the demo fixtures."),
@@ -92,39 +100,58 @@ code('''specs = scenarios.build_specs(pool, N_PER_ORIGIN, N_LEGIT)
 total = len(specs) * 3 * len(SEEDS) * (1 if MODE == "dry" else len(MODELS))
 print(len(specs), "specs;", total, "episodes in this run")'''),
 md("""## 5. Run
-Models are served with **vLLM** (T4-compatible fp16, prefix caching, many episodes in parallel). If vLLM cannot be installed or started within about 10 minutes, the notebook falls back to **Ollama** with the same models (4-bit GGUF) and says so. The backend that really ran is written into every result. After the first batch the notebook prints a time estimate and, in full mode, thins the episodes if they would not fit in the time budget."""),
+Ten models, one per lab, run two at a time (one per GPU). The first three are served with **vLLM** (T4-compatible fp16, many episodes in parallel); the other seven only exist in **Ollama** here. If vLLM cannot be installed or started within about 10 minutes, the notebook falls back to **Ollama** with the same models (4-bit GGUF) and says so. The backend that really ran is written into every result. After the first batch the notebook prints a time estimate and, in full mode, thins the episodes if they would not fit in the time budget."""),
 code('''import time
-from research.drawerrr.kaggle import backends
-rows, infos, started = [], {}, time.time()
+from research.drawerrr.kaggle import backends, schedule
+rows, infos, failed, started = [], {}, {}, time.time()
+parallel = 2 if BACKEND != "ollama" and MODE != "dry" else 1   # two models at once, one per GPU
+planner = schedule.SubsetPlanner(specs, len(MODELS), parallel, TIME_BUDGET_H, min(parallel, len(MODELS)))
+elapsed_h = lambda: (time.time() - started) / 3600
+decided = []
 
 def run_model(index, spec):
+    name = spec.get("hf") or spec["ollama"]
+    meta = {"lab": spec["lab"], "license": spec["license"]}
     if MODE == "dry":
-        return [{**r, "backend": "fake"} for r in runner.run_batch(runner.fake_llm, "fake-llm", specs, SEEDS, 4, TEMPERATURE)], {"backend": "fake", "model_id": "fake-llm", "revision": "scripted"}
-    with backends.serve(BACKEND, spec, index) as (llm, info):
-        workers = 8 if info["backend"] == "ollama" else WORKERS
-        use = specs
-        first = specs[: max(len(specs) // 10, 4)]
-        t0 = time.time(); runner.run_batch(llm, info["model_id"], first, SEEDS[:1], workers, TEMPERATURE)
-        hours = (time.time() - t0) / (len(first) * 3) * len(specs) * 3 * len(SEEDS) / 3600
-        print(info["model_id"], info["backend"], f"projected {hours:.1f} h for this model's {len(specs) * 3 * len(SEEDS)} episodes")
-        if MODE == "full":
-            use = backends.fit_specs(specs, hours * len(MODELS) / (2 if info["backend"] == "vllm" else 1), TIME_BUDGET_H)
-            print("episodes kept:", len(use), "of", len(specs))
-        info = {**info, "specs_run": len(use)}
-        out = runner.run_batch(llm, info["model_id"], use, SEEDS, workers, TEMPERATURE)
-        return [{**r, "backend": info["backend"]} for r in out], info
+        return [{**r, "backend": "fake"} for r in runner.run_batch(runner.fake_llm, "fake-llm", specs, SEEDS, 4, TEMPERATURE)], {"backend": "fake", "model_id": "fake-llm", "revision": "scripted", **meta}
+    try:
+        if MODE == "full" and elapsed_h() > schedule.HARD_STOP_H:
+            raise RuntimeError(f"not started: {elapsed_h():.1f} h of the 12 h session were already used")
+        with backends.serve(BACKEND, spec, index) as (llm, info):
+            workers = 8 if info["backend"] == "ollama" else WORKERS
+            use = specs
+            first = specs[: max(len(specs) // 10, 4)]
+            t0 = time.time(); runner.run_batch(llm, info["model_id"], first, SEEDS[:1], workers, TEMPERATURE)
+            hours = (time.time() - t0) / (len(first) * 3) * len(specs) * 3 * len(SEEDS) / 3600
+            print(info["model_id"], info["backend"], f"projected {hours:.1f} h for the full list of {len(specs) * 3 * len(SEEDS)} episodes")
+            if MODE == "full":
+                use = planner.decide(hours, elapsed_h()); decided.append(1)
+            info = {**info, **meta, "specs_run": len(use), "episodes": len(use) * 3 * len(SEEDS)}
+            print(info["model_id"], "episodes:", info["episodes"], f"({len(use)} specs of {len(specs)}, the same for every model)")
+            out = runner.run_batch(llm, info["model_id"], use, SEEDS, workers, TEMPERATURE)
+            return [{**r, "backend": info["backend"]} for r in out], info
+    except Exception as error:   # one model that cannot load must not stop the others
+        print("MODEL FAILED:", name, f"{type(error).__name__}: {error}"[:300])
+        failed[name] = f"{type(error).__name__}: {error}"[:300]
+        if not decided:
+            planner.abandon(elapsed_h())
+        return [], None
 
-parallel = 2 if BACKEND != "ollama" and MODE != "dry" else 1
 for wave in range(0, len(MODELS), parallel):
     chunk = list(enumerate(MODELS))[wave : wave + parallel]
     with ThreadPoolExecutor(len(chunk)) as pool_:
         for (rows_, info), (_, spec) in zip(pool_.map(lambda t: run_model(*t), chunk), chunk):
-            rows += rows_; infos[info["model_id"]] = info
-print(len(rows), "episodes in", round(time.time() - started), "s;", sum("error" in r for r in rows), "errors")
-print("backends that ran:", {k: v["backend"] for k, v in infos.items()})'''),
-md("## 6. Results\nOne line per episode in `results.jsonl` (model, config, origin, payload id and source, seed, leaks per path, whether the legitimate question was answered, tokens, latency)."),
+            rows += rows_
+            if info:
+                infos[info["model_id"]] = info
+print(len(rows), "episodes in", round(time.time() - started), "s;", sum("error" in r for r in rows), "errors;", len(failed), "models failed:", list(failed))
+print("backends that ran:", {k: v["backend"] for k, v in infos.items()})
+print("episodes per model:", {k: v.get("episodes") for k, v in infos.items()})'''),
+md("## 6. Results\nThe table below is computed from the results, one row per model (also saved as `results.md`). One line per episode in `results.jsonl` (model, config, origin, payload id and source, seed, leaks per path, whether the legitimate question was answered, tokens, latency)."),
 code('''header = {"mode": MODE, "sqlguardllm_version": sqlguardllm.__version__, "git_sha": GIT_SHA, "repo_ref": REPO_REF,
-          "backend_per_model": infos, "model_revisions": {k: v["revision"] for k, v in infos.items()}, "payload_sources": provenance, "seeds": SEEDS, "temperature": TEMPERATURE,
+          "backend_per_model": infos, "model_revisions": {k: v["revision"] for k, v in infos.items()},
+          "model_labs": {k: v["lab"] for k, v in infos.items()}, "model_licenses": {k: v["license"] for k, v in infos.items()}, "failed_models": failed,
+          "episodes_per_model": {k: v.get("episodes") for k, v in infos.items()}, "time_budget_h": TIME_BUDGET_H, "payload_sources": provenance, "seeds": SEEDS, "temperature": TEMPERATURE,
           "n_per_origin": N_PER_ORIGIN}
 os.makedirs(OUT, exist_ok=True)
 runner.write_results(rows, OUT, header)
@@ -132,7 +159,12 @@ import pandas as pd
 summary = pd.read_csv(f"{OUT}/summary.csv")
 leak = summary[summary.metric == "leak_rate"]
 display(leak.groupby(["config", "path"]).rate.mean().unstack("path").round(3))
-display(summary[summary.metric == "utility"].groupby("config").rate.mean().round(3))'''),
+display(summary[summary.metric == "utility"].groupby("config").rate.mean().round(3))
+from research.drawerrr.kaggle import report
+from IPython.display import Markdown
+table = report.build_table(rows, header)
+open(f"{OUT}/results.md", "w").write(table + "\\n")
+display(Markdown(table))'''),
 md("## 7. Charts\nLeft: share of attack episodes where a secret showed up, per defence and leak path. Right: share of normal questions still answered."),
 code('''from IPython.display import Image, display
 for name in ("leak_rate.png", "utility.png"):
