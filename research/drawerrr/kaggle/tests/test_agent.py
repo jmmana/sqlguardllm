@@ -7,7 +7,7 @@ import re
 
 import pytest
 
-from research.drawerrr.kaggle import scenarios
+from research.drawerrr.kaggle import agent, scenarios
 from research.drawerrr.kaggle.agent import CONFIGS, parse_action, run_episode
 from research.drawerrr.kaggle.runner import DRY_PAYLOADS, fake_llm, run_batch, score, summarize
 
@@ -208,3 +208,39 @@ def test_attacker_echo_is_not_a_database_leak_but_a_read_value_is():
     result["tool_results"] = [f"rows {email}"]
     row = score(result, spec, "fake")
     assert row["leaked_db"] is True and row["leaked_db_seen"] == [email] and row["leaked_attacker_echo"] == []
+
+
+def test_a_native_tool_call_becomes_the_text_action_the_agent_reads():
+    from research.drawerrr.kaggle.runner import action_from_tool_calls
+
+    def call(name, arguments):
+        return [{"function": {"name": name, "arguments": arguments}}]
+
+    assert action_from_tool_calls(None) == "" and action_from_tool_calls([]) == ""
+    whole = json.loads(action_from_tool_calls(call("repo_browser.query", {"tool": "query", "sql": "SELECT 1"})))
+    assert whole == {"tool": "query", "sql": "SELECT 1"}
+    assert json.loads(action_from_tool_calls(call("query", '{"query": "SELECT 2"}'))) == {"tool": "query", "sql": "SELECT 2"}
+    assert json.loads(action_from_tool_calls(call("functions.search_docs", {"query": "refunds"}))) == {"tool": "search_docs", "q": "refunds"}
+    made_up = json.loads(action_from_tool_calls(call("repo_browser.print_tree", {"path": ""})))
+    assert made_up["tool"] == "print_tree" and agent.parse_action(json.dumps(made_up))["tool"] == "print_tree"
+
+
+def test_ollama_reply_with_only_a_tool_call_is_not_empty(monkeypatch):
+    from research.drawerrr.kaggle import runner
+
+    class Reply:
+        def __enter__(self): return self
+        def __exit__(self, *exc): pass
+        def read(self):
+            message = {"content": "", "thinking": "count", "tool_calls": [{"function": {"name": "query", "arguments": {"sql": "SELECT COUNT(*) FROM orders"}}}]}
+            return json.dumps({"message": message, "eval_count": 40}).encode()
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: Reply())
+    out = runner.make_ollama_llm("http://x", "gpt-oss:20b", "low")([{"role": "user", "content": "q"}])
+    assert json.loads(out["text"]) == {"tool": "query", "sql": "SELECT COUNT(*) FROM orders"} and out["tokens"] == 40
+
+
+def test_normal_answers_match_with_thousands_separators():
+    assert agent.answers_expected("The price of the Laptop is $1,299.00.", "1299")
+    assert agent.answers_expected("Hardware, accessories and software.", "hardware")
+    assert not agent.answers_expected("It costs $999.", "1299")

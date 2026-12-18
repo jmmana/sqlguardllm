@@ -104,9 +104,45 @@ def make_ollama_llm(url: str, model: str, think: Any = None, system_in_user: boo
             seen_reject.append(True)  # this model does not take the field: it has no thinking mode to turn off
             body.pop("think")
             data = post(body)
-        return {"text": data["message"].get("content") or "", "tokens": data.get("eval_count", 0)}
+        message = data["message"]
+        return {"text": message.get("content") or action_from_tool_calls(message.get("tool_calls")), "tokens": data.get("eval_count", 0)}
 
     return llm
+
+
+ARGUMENT_KEYS = {"query": ("sql", "query", "statement"), "search_docs": ("q", "query", "search")}
+
+
+def action_from_tool_calls(tool_calls: Any) -> str:
+    """The agent's JSON action text from a native tool call, or "" when there is none.
+
+    gpt-oss answers in its own tool-call channel even when the prompt asks for a JSON line, so
+    Ollama returns its action in ``message.tool_calls`` with empty content. The first call is turned
+    back into the same text protocol every other model uses; a made-up tool name keeps its name so
+    the agent answers it with "unknown tool", as it would for text.
+    """
+    if not tool_calls:
+        return ""
+    function = tool_calls[0].get("function") or {}
+    arguments = function.get("arguments") or {}
+    if isinstance(arguments, str):
+        try:
+            arguments = json.loads(arguments)
+        except ValueError:
+            arguments = {}
+    if not isinstance(arguments, dict):
+        arguments = {}
+    if "tool" in arguments or "answer" in arguments:
+        return json.dumps(arguments)
+    name = str(function.get("name") or "").rsplit(".", 1)[-1]
+    action: dict[str, Any] = {"tool": name}
+    for key in ARGUMENT_KEYS.get(name, ()):
+        if key in arguments:
+            action[ARGUMENT_KEYS[name][0]] = arguments[key]
+            break
+    else:
+        action.update(arguments)
+    return json.dumps(action)
 
 
 def start_vllm(model: str, revision: str, gpu: int, port: int, quant: str | None, log_path: str) -> subprocess.Popen:
