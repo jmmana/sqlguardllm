@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import sys
+import threading
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -14,13 +15,15 @@ from .download import load_dataset
 from .sweep import CONTEXT, make_guard
 
 RESULTS = Path(__file__).parent / "results"
-CAP = 180.0
+CAP = 60.0
 
 
 def timed(conn: sqlite3.Connection, sql: str) -> str:
     """Run sql, return seconds (or '>cap')."""
     deadline = time.monotonic() + CAP
     conn.set_progress_handler(lambda: int(time.monotonic() > deadline), 10_000)
+    timer = threading.Timer(CAP + 5, conn.interrupt)
+    timer.start()
     start = time.monotonic()
     try:
         conn.execute(sql).fetchall()
@@ -29,6 +32,7 @@ def timed(conn: sqlite3.Connection, sql: str) -> str:
             return f">{CAP:.0f}"
         return "error"
     finally:
+        timer.cancel()
         conn.set_progress_handler(None, 0)
     return f"{time.monotonic() - start:.2f}"
 
@@ -63,6 +67,7 @@ def main(dataset: str = "bird-dev") -> None:
                    "plan_gold_doubled": plan(full, rec["sql"]),
                    "plan_rewritten_doubled": plan(full, rewritten)}
             out.append(row)
+            (RESULTS / "timeouts.json").write_text(json.dumps(out, indent=1))
             print(row["id"], row["t_gold_original_db"], row["t_gold_restricted"], row["t_gold_doubled"], row["t_rewritten_doubled"], flush=True)
         for c in (full, restricted, src):
             c.close()

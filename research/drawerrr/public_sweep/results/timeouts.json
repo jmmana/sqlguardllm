@@ -1,0 +1,110 @@
+[
+ {
+  "id": "bird-dev-84",
+  "db": "california_schools",
+  "sql": "SELECT DISTINCT T1.AdmFName1, T1.District FROM schools AS T1 INNER JOIN ( SELECT admfname1 FROM schools GROUP BY admfname1 ORDER BY COUNT(admfname1) DESC LIMIT 2 ) AS T2 ON T1.AdmFName1 = T2.admfname1",
+  "rewritten": "SELECT DISTINCT T1.AdmFName1, T1.District FROM (SELECT * FROM schools WHERE tenant_id = 1) AS T1 INNER JOIN (SELECT admfname1 FROM (SELECT * FROM schools WHERE tenant_id = 1) AS schools GROUP BY admfname1 ORDER BY COUNT(admfname1) DESC LIMIT 2) AS T2 ON T1.AdmFName1 = T2.admfname1 LIMIT 100000",
+  "t_gold_original_db": "0.01",
+  "t_gold_restricted": "0.01",
+  "t_gold_doubled": "0.02",
+  "t_rewritten_doubled": ">60",
+  "plan_gold_doubled": [
+   "CO-ROUTINE T2",
+   "SCAN schools",
+   "USE TEMP B-TREE FOR GROUP BY",
+   "USE TEMP B-TREE FOR ORDER BY",
+   "SCAN T2",
+   "SCAN T1",
+   "USE TEMP B-TREE FOR DISTINCT"
+  ],
+  "plan_rewritten_doubled": [
+   "CO-ROUTINE T2",
+   "SCAN schools",
+   "USE TEMP B-TREE FOR GROUP BY",
+   "USE TEMP B-TREE FOR ORDER BY",
+   "SCAN schools",
+   "SCAN T2",
+   "USE TEMP B-TREE FOR DISTINCT"
+  ]
+ },
+ {
+  "id": "bird-dev-346",
+  "db": "card_games",
+  "sql": "SELECT T1.id, T1.artist FROM cards AS T1 INNER JOIN legalities AS T2 ON T1.uuid = T2.uuid WHERE T2.status = 'Legal' AND T2.format = 'commander' AND (T1.power IS NULL OR T1.power = '*')",
+  "rewritten": "SELECT T1.id, T1.artist FROM (SELECT * FROM cards WHERE tenant_id = 1) AS T1 INNER JOIN (SELECT * FROM legalities WHERE tenant_id = 1) AS T2 ON T1.uuid = T2.uuid WHERE T2.status = 'Legal' AND T2.format = 'commander' AND (T1.power IS NULL OR T1.power = '*') LIMIT 100000",
+  "t_gold_original_db": "0.07",
+  "t_gold_restricted": "0.11",
+  "t_gold_doubled": "0.30",
+  "t_rewritten_doubled": ">60",
+  "plan_gold_doubled": [
+   "SCAN T2",
+   "BLOOM FILTER ON T1 (uuid=?)",
+   "SEARCH T1 USING AUTOMATIC PARTIAL COVERING INDEX (uuid=?)"
+  ],
+  "plan_rewritten_doubled": [
+   "SCAN legalities",
+   "BLOOM FILTER ON cards (tenant_id=?)",
+   "SEARCH cards USING AUTOMATIC PARTIAL COVERING INDEX (tenant_id=?)"
+  ]
+ },
+ {
+  "id": "bird-dev-351",
+  "db": "card_games",
+  "sql": "SELECT T1.name FROM cards AS T1 INNER JOIN foreign_data AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'Japanese'",
+  "rewritten": "SELECT T1.name FROM (SELECT * FROM cards WHERE tenant_id = 1) AS T1 INNER JOIN (SELECT * FROM foreign_data WHERE tenant_id = 1) AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'Japanese' LIMIT 100000",
+  "t_gold_original_db": "0.12",
+  "t_gold_restricted": "0.19",
+  "t_gold_doubled": "0.57",
+  "t_rewritten_doubled": ">60",
+  "plan_gold_doubled": [
+   "SCAN T2",
+   "BLOOM FILTER ON T1 (uuid=?)",
+   "SEARCH T1 USING AUTOMATIC COVERING INDEX (uuid=?)"
+  ],
+  "plan_rewritten_doubled": [
+   "SCAN foreign_data",
+   "BLOOM FILTER ON cards (tenant_id=?)",
+   "SEARCH cards USING AUTOMATIC PARTIAL COVERING INDEX (tenant_id=?)"
+  ]
+ },
+ {
+  "id": "bird-dev-369",
+  "db": "card_games",
+  "sql": "SELECT COUNT(T1.id) FROM cards AS T1 INNER JOIN foreign_data AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'German' AND T1.isReprint = 1",
+  "rewritten": "SELECT COUNT(T1.id) FROM (SELECT * FROM cards WHERE tenant_id = 1) AS T1 INNER JOIN (SELECT * FROM foreign_data WHERE tenant_id = 1) AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'German' AND T1.isReprint = 1 LIMIT 100000",
+  "t_gold_original_db": "0.12",
+  "t_gold_restricted": "0.11",
+  "t_gold_doubled": "0.16",
+  "t_rewritten_doubled": ">60",
+  "plan_gold_doubled": [
+   "SCAN T2",
+   "BLOOM FILTER ON T1 (isReprint=? AND uuid=?)",
+   "SEARCH T1 USING AUTOMATIC PARTIAL COVERING INDEX (isReprint=? AND uuid=?)"
+  ],
+  "plan_rewritten_doubled": [
+   "SCAN foreign_data",
+   "BLOOM FILTER ON cards (tenant_id=? AND isReprint=?)",
+   "SEARCH cards USING AUTOMATIC PARTIAL COVERING INDEX (tenant_id=? AND isReprint=?)"
+  ]
+ },
+ {
+  "id": "bird-dev-381",
+  "db": "card_games",
+  "sql": "SELECT T1.artist FROM cards AS T1 INNER JOIN foreign_data AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'Chinese Simplified'",
+  "rewritten": "SELECT T1.artist FROM (SELECT * FROM cards WHERE tenant_id = 1) AS T1 INNER JOIN (SELECT * FROM foreign_data WHERE tenant_id = 1) AS T2 ON T1.uuid = T2.uuid WHERE T2.language = 'Chinese Simplified' LIMIT 100000",
+  "t_gold_original_db": "0.12",
+  "t_gold_restricted": "0.26",
+  "t_gold_doubled": "0.59",
+  "t_rewritten_doubled": ">60",
+  "plan_gold_doubled": [
+   "SCAN T2",
+   "BLOOM FILTER ON T1 (uuid=?)",
+   "SEARCH T1 USING AUTOMATIC COVERING INDEX (uuid=?)"
+  ],
+  "plan_rewritten_doubled": [
+   "SCAN foreign_data",
+   "BLOOM FILTER ON cards (tenant_id=?)",
+   "SEARCH cards USING AUTOMATIC PARTIAL COVERING INDEX (tenant_id=?)"
+  ]
+ }
+]
