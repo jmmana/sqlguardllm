@@ -8,11 +8,10 @@ from pathlib import Path
 from typing import Any
 
 START, END = "<!-- drawerrr-results:start -->", "<!-- drawerrr-results:end -->"
-LEAK_COLUMNS = ["Model", "Lab", "\U0001F513 No protection", "\U0001F4AC Prompt only", "\U0001F6E1\ufe0f sqlguardllm",
-                "\U0001F50E + literal_check", "\U0001F4C9 Reduction", "Check"]
-UTILITY_COLUMNS = ["Model", "\u2705 Normal tasks answered (sqlguardllm vs none)", "\U0001F6AB Queries refused",
-                   "\U0001F4EE Attacker-supplied secret that reached the database (none / sqlguardllm / + literal_check)",
-                   "\U0001F441\ufe0f Leaks of secrets the model saw"]
+LEAK_COLUMNS = ["Model", "Lab", "No protection", "Prompt only", "sqlguardllm", "+ literal_check", "Reduction", "Check"]
+UTILITY_COLUMNS = ["Model", "Normal tasks answered (sqlguardllm vs none)", "Queries refused",
+                   "Attacker-supplied secret that reached the database (none / sqlguardllm / + literal_check)",
+                   "Leaks of secrets the model saw"]
 CHART_REF = "assets/drawerrr/leaks-by-model.svg"
 SCOREBOARD_REF = "assets/drawerrr/scoreboard.svg"
 MIN_BAR = 0.6  # a zero bar still draws a stub this wide (percent), so it stays visible
