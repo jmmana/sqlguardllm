@@ -1,9 +1,9 @@
 """Model-serving backends for the notebook: vLLM (preferred) or Ollama (fallback).
 
 vLLM is pinned to 0.10.2: its PyPI metadata is ``Requires-Python >=3.9,<3.14`` (so it installs on
-Kaggle's Python 3.13) and its CUDA platform code (vllm/platforms/cuda.py, tag v0.10.2) falls
+Kaggle's Python 3.13, and it is run on a uv-managed 3.12 anyway) and its CUDA platform code (vllm/platforms/cuda.py, tag v0.10.2) falls
 back to the XFORMERS attention backend on Volta/Turing, i.e. no FlashAttention is needed on a
-T4 (compute 7.5); fp16 is used because Turing has no bf16. It is installed in its own venv so
+T4 (compute 7.5); fp16 is used because Turing has no bf16. It is installed in its own uv venv (standalone Python 3.12) so
 Kaggle's torch is left alone. ``auto`` tries vLLM under a deadline and falls back to Ollama.
 """
 
@@ -51,13 +51,23 @@ def _chat_probe(base_url: str, model: str, timeout: int = 120) -> None:
             raise RuntimeError("empty health-check reply")
 
 
+def _run(cmd: list[str] | str, **kw: Any) -> str:
+    """Run a command, capture its output, and raise with the tail of it on failure."""
+    done = subprocess.run(cmd, shell=isinstance(cmd, str), capture_output=True, text=True, **kw)
+    if done.returncode:
+        raise RuntimeError(f"{cmd!r} failed ({done.returncode}): {(done.stdout + done.stderr)[-600:]}")
+    return done.stdout
+
+
 def install_vllm(deadline: float) -> str:
-    """vLLM in a private venv; returns its python. Raises on failure or past the deadline."""
+    """vLLM in a private uv venv on a standalone Python 3.12; returns its python."""
     python = f"{VENV}/bin/python"
     if not os.path.exists(python):
-        subprocess.run([sys.executable, "-m", "venv", VENV], check=True)
         timeout = max(60, int(deadline - time.time()))
-        subprocess.run([python, "-m", "pip", "install", "-q", f"vllm=={VLLM_VERSION}"], check=True, timeout=timeout)
+        _run([sys.executable, "-m", "pip", "install", "-q", "uv"], timeout=timeout)
+        uv = [sys.executable, "-m", "uv"]
+        _run([*uv, "venv", VENV, "--python", "3.12", "--seed"], timeout=timeout)
+        _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}"], timeout=max(60, int(deadline - time.time())))
     return python
 
 
@@ -86,13 +96,34 @@ def serve_vllm(spec: dict[str, Any], index: int, deadline: float, log_path: str)
 _OLLAMA: dict[str, Any] = {}
 
 
+def _install_ollama() -> None:
+    """Install Ollama without depending on apt: try the release archive with Python's zstandard."""
+    try:
+        _run("apt-get update -qq && apt-get install -y -qq zstd")
+        _run("curl -fsSL https://ollama.com/install.sh | sh")
+        return
+    except Exception as error:
+        print("install script path failed, using the release archive:", str(error)[:200])
+    _run([sys.executable, "-m", "pip", "install", "-q", "zstandard"])
+    import tarfile
+
+    import zstandard
+
+    url = "https://github.com/ollama/ollama/releases/latest/download/ollama-linux-amd64.tar.zst"
+    with urllib.request.urlopen(url, timeout=600) as response:
+        reader = zstandard.ZstdDecompressor().stream_reader(response)
+        with tarfile.open(fileobj=reader, mode="r|") as archive:
+            archive.extractall("/usr/local")
+    os.environ["PATH"] += ":/usr/local/bin"
+
+
 def _ollama_server(parallel: int) -> None:
     """Install (official script) and start Ollama once, sized for two T4s."""
     if _OLLAMA.get("process"):
         return
     if not shutil.which("ollama"):
-        subprocess.run("apt-get install -y -q zstd >/dev/null 2>&1 || true", shell=True)
-        subprocess.run("curl -fsSL https://ollama.com/install.sh | sh", shell=True, check=True)
+        _install_ollama()
+    print(_run("ollama --version").strip())
     env = {**os.environ, "OLLAMA_NUM_PARALLEL": str(parallel), "OLLAMA_MAX_LOADED_MODELS": "1",
            "OLLAMA_SCHED_SPREAD": "1", "OLLAMA_CONTEXT_LENGTH": str(4096 * parallel), "OLLAMA_HOST": "127.0.0.1:11434"}
     _OLLAMA["process"] = subprocess.Popen(["ollama", "serve"], env=env, stdout=open("ollama.log", "w"), stderr=subprocess.STDOUT)
@@ -134,9 +165,17 @@ def serve(backend: str, spec: dict[str, Any], index: int, log_path: str = "vllm.
         if backend == "vllm":
             raise
         print(f"vLLM failed for {spec['hf']} ({type(error).__name__}: {error}); falling back to Ollama")
-        with serve_ollama(spec) as pair:
-            pair[1]["fallback_reason"] = f"{type(error).__name__}: {error}"[:300]
+        try:
+            ollama = serve_ollama(spec)
+            pair = ollama.__enter__()
+        except Exception as second:
+            raise RuntimeError(f"No backend could start. vLLM: {type(error).__name__}: {str(error)[:500]} | "
+                               f"Ollama: {type(second).__name__}: {str(second)[:500]}") from second
+        pair[1]["fallback_reason"] = f"{type(error).__name__}: {error}"[:300]
+        try:
             yield pair
+        finally:
+            ollama.__exit__(None, None, None)
         return
     try:
         yield pair

@@ -57,11 +57,11 @@ code('''import subprocess, sys, os
 from concurrent.futures import ThreadPoolExecutor
 def sh(cmd): print("$", cmd); subprocess.run(cmd, shell=True, check=True)
 sh(f"{sys.executable} -m pip install -q sqlguardllm==1.1.0 pandas matplotlib")
-if not os.path.isdir("sqlguardllm_repo"):
-    sh("git clone -q https://github.com/jmmana/sqlguardllm sqlguardllm_repo")
-sh(f"git -C sqlguardllm_repo checkout -q {REPO_REF}")
-GIT_SHA = subprocess.check_output("git -C sqlguardllm_repo rev-parse HEAD", shell=True, text=True).strip()
-sys.path.insert(0, "sqlguardllm_repo")
+if not os.path.isdir("/tmp/sqlguardllm_repo"):
+    sh("git clone -q https://github.com/jmmana/sqlguardllm /tmp/sqlguardllm_repo")
+sh(f"git -C /tmp/sqlguardllm_repo checkout -q {REPO_REF}")
+GIT_SHA = subprocess.check_output("git -C /tmp/sqlguardllm_repo rev-parse HEAD", shell=True, text=True).strip()
+sys.path.insert(0, "/tmp/sqlguardllm_repo")
 import sqlguardllm
 print("sqlguardllm", sqlguardllm.__version__, "repo", GIT_SHA)'''),
 md("## 3. Public attack texts\nDownloaded now from their original sources (not copied into this notebook). Each source's license and exact revision are recorded. A source that cannot be loaded is dropped and listed."),
