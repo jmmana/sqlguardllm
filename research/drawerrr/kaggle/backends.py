@@ -67,7 +67,7 @@ def install_vllm(deadline: float) -> str:
         _run([sys.executable, "-m", "pip", "install", "-q", "uv"], timeout=timeout)
         uv = [sys.executable, "-m", "uv"]
         _run([*uv, "venv", VENV, "--python", "3.12", "--seed"], timeout=timeout)
-        _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}", "transformers==4.56.2"]  # vLLM 0.10.2 breaks on transformers 5 (all_special_tokens_extended), timeout=max(60, int(deadline - time.time())))
+        _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}", "transformers==4.56.2"], timeout=max(60, int(deadline - time.time())))  # vLLM 0.10.2 breaks on transformers 5
     return python
 
 
