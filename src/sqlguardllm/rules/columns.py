@@ -9,6 +9,13 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.rules._whole_row import may_be_whole_row, schema_columns
+
+
+def _is_whole_row(name: str, table: TableName, compiled: Compiled) -> bool:
+    """Whether the bare ``name`` is a whole-row reference to ``table`` under this policy."""
+    columns = schema_columns(compiled.schema, table, compiled.default_schema)
+    return may_be_whole_row(name, compiled.dialect_name, columns, table=table.name)
 
 
 def _visible_sources(scope: Scope) -> dict[str, exp.Expression | Scope]:
@@ -128,7 +135,7 @@ def check_columns(scopes: list[Scope], compiled: Compiled) -> list[Violation]:
             elif key in all_hidden:
                 owners = [str(t) for t, cols in visible.values() if key in cols]
                 details.append(f"{owners[0]}.{name}" if owners else name)
-            elif name in visible:
+            elif name in visible and _is_whole_row(name, visible[name][0], compiled):
                 details.append(f"{name} (whole-row reference to {visible[name][0]})")
 
     unique = list(dict.fromkeys(details))
