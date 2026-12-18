@@ -32,7 +32,7 @@ not_sensitive:
 There is no second code path. When the policy loads, the classes compile into the same `hidden_columns` and `masked_columns` the guard has always enforced, so everything it already does to those columns applies unchanged: aliases, functions, casts, `CONCAT`, `COALESCE`, `CASE`, window functions, subqueries, CTEs, `UNION`, and attempts to leak through `WHERE`, `GROUP BY`, `ORDER BY` or `JOIN`. A test runs 23 such queries in five dialects and checks that a class-based policy decides exactly like its explicit equivalent.
 
 - **`hide`** makes the column unusable anywhere in a query (`hidden_column`).
-- **`mask`** lets it be selected but returns it masked, with a `strategy` (`null`, `redact`, `hash`, `partial`). Without one it is `redact`.
+- **`mask`** lets it be selected but returns it masked, with a `strategy` (`null`, `redact`, `hash`, `partial`, experimental `redact_spans`). Without one it is `redact`.
 - **An explicit entry wins.** A column written in `hidden_columns` or `masked_columns` keeps that treatment even when its class says something else.
 - **`not_sensitive`** records, with a reason, that a column whose name looks sensitive is not. [`sqlguardllm lint`](DESIGN.md) stops warning about it. A column can't be both classified and `not_sensitive`.
 
