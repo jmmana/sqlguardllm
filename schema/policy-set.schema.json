@@ -161,7 +161,8 @@
               "null",
               "redact",
               "hash",
-              "partial"
+              "partial",
+              "redact_spans"
             ]
           },
           "description": "table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering."
@@ -412,7 +413,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               }
             }
@@ -524,7 +526,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               },
               "description": "Added to the inherited masked_columns."
@@ -709,7 +712,8 @@
                       "null",
                       "redact",
                       "hash",
-                      "partial"
+                      "partial",
+                      "redact_spans"
                     ]
                   }
                 }
@@ -862,7 +866,8 @@
               "null",
               "redact",
               "hash",
-              "partial"
+              "partial",
+              "redact_spans"
             ]
           },
           "description": "table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering."
@@ -1113,7 +1118,8 @@
                   "null",
                   "redact",
                   "hash",
-                  "partial"
+                  "partial",
+                  "redact_spans"
                 ]
               }
             }

@@ -136,7 +136,8 @@
           "null",
           "redact",
           "hash",
-          "partial"
+          "partial",
+          "redact_spans"
         ]
       },
       "description": "table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering."
@@ -387,7 +388,8 @@
               "null",
               "redact",
               "hash",
-              "partial"
+              "partial",
+              "redact_spans"
             ]
           }
         }

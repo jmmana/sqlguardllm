@@ -13,11 +13,11 @@ from sqlguardllm.auth import validate_context_from_claims
 from sqlguardllm.result import PolicyError
 
 FunctionPolicy = Literal["denylist", "allowlist"]
-MaskStrategy = Literal["null", "redact", "hash", "partial"]
+MaskStrategy = Literal["null", "redact", "hash", "partial", "redact_spans"]
 TaintAction = Literal["deny", "approve"]
 # SQLAlchemy dialect name -> sqlglot dialect name, where they differ.
 _DIALECTS = {"mssql": "tsql", "postgresql": "postgres"}
-MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial")
+MASK_STRATEGIES: tuple[str, ...] = ("null", "redact", "hash", "partial", "redact_spans")
 
 
 def _frozen(value: Collection[str] | None, name: str) -> frozenset[str] | None:
@@ -133,9 +133,9 @@ class Policy:
             one of them in its own ``WHERE`` or ``JOIN … ON``, such as a date range on a large
             fact table.
         output_dialect: Generate the rewritten SQL in this dialect instead of ``dialect``.
-        masked_columns: ``"table.column"`` → ``null``, ``redact``, ``hash`` or ``partial``. The
-            column may be selected but comes back masked; using it to filter, join, group or
-            sort is ``hidden_column``.
+        masked_columns: ``"table.column"`` → ``null``, ``redact``, ``hash``, ``partial`` or the
+            experimental ``redact_spans`` (``redact`` in SQL). The column may be selected but
+            comes back masked; using it to filter, join, group or sort is ``hidden_column``.
         aggregate_only: Table → minimum group size ``k``. The table can only be read through
             aggregates, and groups smaller than ``k`` never come back.
         schema: Table → its columns. Lets ``*`` over a table with masked columns be expanded
