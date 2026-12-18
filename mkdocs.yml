@@ -43,6 +43,7 @@ nav:
       - English: THREAT_MODEL.md
       - Español: es/THREAT_MODEL.md
   - Agent safety validation: AGENT_SAFETY_VALIDATION.md
+  - Drawerrr challenge report: DRAWERRR_CHALLENGE.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
   - Compatibility: COMPATIBILITY.md
