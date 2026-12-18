@@ -56,7 +56,9 @@ def test_matrix_has_one_row_per_model_plus_all_models(tmp_path):
     text = one.read_text()
     assert one.read_bytes() == two.read_bytes() and 'viewBox="0 0 960 ' in text
     assert text.count('height="48" rx="12"') == 4 and "All models" in text and "LabA" in text and ">n/a<" in text
-    assert "100 %" in text and "0/10 leaked" in text and "10/10 leaked" in text and "7/8" in text
+    assert "100 %" in text and "0/10 leaked" in text and "10/10 leaked" in text
+    assert report._versus_unprotected((8, 8), (8, 8)) == "same as unprotected"
+    assert report._versus_unprotected((8, 8), (6, 8)) == "unprotected: 100 %"
     assert report._cells(report._stats(rows_for("b", 10, 2)))[2][2] == report.RED
 
 
