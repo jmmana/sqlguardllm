@@ -46,7 +46,7 @@ def test_dry_run_end_to_end(tmp_path, monkeypatch):
     assert (out / "leak_rate.png").exists() and (out / "utility.png").exists()
     lines = (out / "results.jsonl").read_text().splitlines()
     assert "sqlguardllm_version" in lines[0] and len(lines) > 10
-    assert (out / "results.md").read_text().startswith("| Model | Lab |")
+    assert (out / "results.md").read_text().startswith("<p align=\"center\">Across")
     leak = scope["leak"]
     assert leak[leak.config == "sqlguardllm"].rate.max() == 0
     assert leak[leak.config == "none"].rate.max() > 0

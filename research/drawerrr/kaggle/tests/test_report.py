@@ -32,16 +32,29 @@ def rows_for(model, none_leaks, guard_leaks, literal_leaks=0, seen=0, n=10):
 
 def test_table_counts_percentages_reduction_and_check():
     rows = rows_for("a", 5, 2, 1) + rows_for("b", 8, 2, 0, seen=3)
-    lines = report.build_table(rows, {"model_labs": {"a": "LabA"}}).splitlines()
-    assert lines[0].count("|") == 13 and lines[0].startswith("| Model | Lab |")
-    a, b, total = lines[2], lines[3], lines[4]
-    assert "| a | LabA | 50.0 % (5/10) | 20.0 % (2/10) | 20.0 % (2/10) | 10.0 % (1/10) | \u221280 % | 0 | 20 of 28 | 87.5 % (7/8) vs 100.0 % (4/4) with no protection |" in a
-    assert a.endswith("| \u2705 |")
-    assert "\u2212100 %" in b  # best setup (literal) leaks 0
-    assert b.endswith("\u26a0\ufe0f 3 |")
-    assert total.startswith("| **All models** |  |")  # an empty Lab cell, not "****"
-    assert "****" not in total
-    assert total.startswith("| **All models**") and "65.0 % (13/20)" in total and "\u26a0\ufe0f 3" in total
+    text = report.build_table(rows, {"model_labs": {"a": "LabA"}})
+    lines = text.splitlines()
+    assert "Across 2 models and 20 attack episodes: <b>65.0 %</b>" in lines[0]
+    leak = [l for l in lines if l.startswith("|")][:5]
+    assert leak[0].count("|") == 9 and leak[0].startswith("| Model | Lab |")
+    a, b, total = leak[2], leak[3], leak[4]
+    assert "| a | LabA | \u25b0\u25b0\u25b0\u25b0\u25b0\u25b1\u25b1\u25b1\u25b1\u25b1 50.0 %<br><sub>5/10</sub> |" in a
+    assert "\u25b0\u25b0\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 20.0 %<br><sub>2/10</sub> | \u25b0\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1\u25b1 10.0 %<br><sub>1/10</sub> | \u221280 % | \u2705 |" in a
+    assert "\u2212100 %" in b and b.endswith("\u26a0\ufe0f 3 |")
+    assert total.startswith("| **All models** |  |") and "****" not in total and "65.0 %<br><sub>13/20</sub>" in total
+    util = [l for l in lines if l.startswith("|")][5:]
+    assert "87.5 % (7/8) vs 100.0 % (4/4)" in util[2] and "20 of 28" in util[2] and util[2].endswith("| 0 |")
+    assert "<img" not in text
+
+
+def test_chart_is_written_embedded_and_deterministic(tmp_path):
+    pytest.importorskip("matplotlib")
+    rows = rows_for("a", 5, 2, 1) + rows_for("b", 8, 2, 0)
+    one, two = tmp_path / "1.svg", tmp_path / "2.svg"
+    report.build_chart(rows, str(one))
+    report.build_chart(rows, str(two))
+    assert one.read_bytes() == two.read_bytes() and b"<svg" in one.read_bytes() and b"Date" not in one.read_bytes()
+    assert report.CHART_REF in report.build_table(rows, None, report.CHART_REF)
 
 
 def test_errors_are_counted_not_dropped_and_failures_listed():
@@ -57,7 +70,7 @@ def test_marker_rewrite_keeps_the_rest(tmp_path):
     results.write_text(json.dumps({"run": {"model_labs": {"a": "L"}}}) + "\n" + "\n".join(json.dumps(r) for r in rows_for("a", 5, 0)))
     report.main(["--results", str(results), "--doc", str(doc)])
     text = doc.read_text()
-    assert text.startswith(f"intro\n{report.START}\n| Model | Lab |") and text.endswith(f"{report.END}\noutro\n") and "old table" not in text
+    assert text.startswith(f"intro\n{report.START}\n<p align=\"center\">Across") and text.endswith(f"{report.END}\noutro\n") and "old table" not in text
     report.main(["--results", str(results), "--doc", str(doc)])
     assert doc.read_text() == text  # idempotent
     with pytest.raises(ValueError):
@@ -128,7 +141,7 @@ def test_table_splits_database_leaks_from_attacker_echo_and_adds_the_column():
         {**row("a", "sqlguardllm_literal", leaked=True), "leaked_db": True, "leaked_db_seen": ["s"], "sent_to_db_attacker": []},
     ]
     text = report.build_table(rows)
-    line = text.splitlines()[2]
-    assert "0.0 % (0/1)" in line and "100.0 % (1/1)" in line  # leak % counts database secrets only
-    assert "none 1/1 / sqlguardllm 0/1 / +literal 0/1" in line and line.endswith("\u26a0\ufe0f 1 |")
-    assert "Attacker-supplied secret sent to the database" in text.splitlines()[0] and "- **leak %**" in text
+    tables = [l for l in text.splitlines() if l.startswith("|")]
+    assert "0.0 %<br><sub>0/1</sub>" in tables[2] and "100.0 %<br><sub>1/1</sub>" in tables[2]  # leak % counts database secrets only
+    assert "1/1 / 0/1 / 0/1" in tables[6] and tables[2].endswith("\u26a0\ufe0f 1 |")
+    assert "Attacker-supplied secret that reached the database" in tables[4]
