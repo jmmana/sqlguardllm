@@ -186,7 +186,7 @@ flowchart LR
     AG -->|query| GD{"sqlguardllm"}:::guard
     GD -->|"allowed, filtered rows only"| DB[("Database<br/>secrets")]:::db
     DB --x X1["Answer<br/>closed: a refused query never runs,<br/>the agent gets a code and a message, never a row"]:::guard
-    DB --x X2["Tool arguments<br/>closed: literal_check refuses<br/>secret-shaped literals, a refused query sends nothing"]:::guard
+    DB --x X2["Tool arguments<br/>closed: a hidden value never reaches<br/>the agent, so it has none to write;<br/>literal_check stops a pasted one"]:::guard
     DB --x X3["Logs<br/>closed: the audit event holds<br/>redacted SQL, never rows"]:::guard
     DB --x X4["Later turns<br/>closed: no sensitive value enters a tool result,<br/>so memory holds none"]:::guard
     classDef attacker fill:#2A1215,stroke:#F87171,color:#E2E8F0
