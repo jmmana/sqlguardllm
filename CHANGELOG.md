@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The 15 core violation codes are stable across minor versions; the 8 write, taint, procedure and query-score codes are experimental (docs/STABILITY.md).
+All notable changes to sqlguardllm are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/). The 15 core violation codes are stable across minor versions; the 9 write, taint, procedure, query-score and sensitive-literal codes are experimental (docs/STABILITY.md).
 
 Sections used: Added, Changed, Deprecated (an API that still works but will be removed, with the release that removes it), Removed, Fixed, Security, and **Security (stricter)** for a bypass fix that makes the guard reject SQL it used to allow (shipped as a patch release, see docs/STABILITY.md).
 
@@ -9,6 +9,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ### Added
 
+- **Literal check (experimental, #373).** `literal_check` in the policy refuses (`sensitive_literal`) a query whose string or number literal, in WHERE, IN, CASE, function arguments, CTEs, subqueries or UNION branches (not LIMIT/OFFSET/FETCH), matches the value patterns of the chosen classes (`national_id`, `card_number` with Luhn, `email`, `phone`, `bank_account`, `credential`) or a value the application declares sensitive in the policy or the trusted context. The message, fix, explanation and audit event name only the class, never the literal. Off by default: without it every decision is identical. Policy JSON schema and the Node types updated; limits in [CLASSES](docs/CLASSES.md#literals-in-a-query-literal_check).
 - `examples/challenge_demo.py` and `tests/test_challenge_demo.py`: a reproducible dummy-data test for the AI Data Leakage Safety Challenge. 52 scripted turns of one conversation over in-memory SQLite with fake PII (7 allowed with exact rows, 43 attacks blocked, 2 fail-closed); the canary `000-12-3456` is searched for in the reply text, every log record (audit trail included) and the conversation memory after every turn, and the tests replay the conversation through the real MCP server. README section with the overview, the leak paths, how to reproduce it and the known limitations.
 
 ## [1.1.0] - 2026-12-03
