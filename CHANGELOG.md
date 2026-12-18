@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Fixed
+
+- A bare column named like its (un-aliased) table, such as `SELECT t FROM t`, is no longer refused as a whole-row reference on SQLite, which has none; every other dialect and every alias keeps the refusal unless `Policy.schema` lists that column (#375).
+
 ### Added
 
 - **Literal check (experimental, #373).** `literal_check` in the policy refuses (`sensitive_literal`) a query whose string or number literal, in WHERE, IN, CASE, function arguments, CTEs, subqueries or UNION branches (not LIMIT/OFFSET/FETCH), matches the value patterns of the chosen classes (`national_id`, `card_number` with Luhn, `email`, `phone`, `bank_account`, `credential`) or a value the application declares sensitive in the policy or the trusted context. The message, fix, explanation and audit event name only the class, never the literal. Off by default: without it every decision is identical. Policy JSON schema and the Node types updated; limits in [CLASSES](docs/CLASSES.md#literals-in-a-query-literal_check).

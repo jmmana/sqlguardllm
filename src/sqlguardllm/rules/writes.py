@@ -18,6 +18,7 @@ from sqlguardllm._compiled import Compiled, WriteRules
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode, WriteCheckResult
+from sqlguardllm.rules._whole_row import may_be_whole_row, schema_columns
 from sqlguardllm.rules.functions import check_functions
 from sqlguardllm.rules.row_filters import ContextError, bind
 from sqlguardllm.rules.statement import WRITE_NODES, describe
@@ -230,7 +231,16 @@ def _check_write(
             or (ref.table and norm(ref.args["table"], dialect) not in qualifiers)
         ):
             problems.append(not_allowed(f"the ref {ref.sql()[:60]} is not in {name}"))
-        elif not ref.table and norm(ref.this, dialect) in qualifiers:
+        elif (
+            not ref.table
+            and norm(ref.this, dialect) in qualifiers
+            and may_be_whole_row(
+                norm(ref.this, dialect),
+                compiled.dialect_name,
+                schema_columns(compiled.schema, name, compiled.default_schema),
+                table=name.name,
+            )
+        ):
             problems.append(
                 not_allowed(f"a whole-row reference to {name} ({ref.sql()[:60]}) is not allowed")
             )
