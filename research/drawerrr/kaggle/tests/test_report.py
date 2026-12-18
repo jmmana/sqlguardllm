@@ -55,7 +55,7 @@ def test_matrix_has_one_row_per_model_plus_all_models(tmp_path):
     report.build_matrix(rows, str(two), {"a": "LabA"})
     text = one.read_text()
     assert one.read_bytes() == two.read_bytes() and 'viewBox="0 0 960 ' in text
-    assert text.count('height="48" rx="12"') == 4 and "All models" in text and "LabA" in text and ">n/a<" in text
+    assert text.count('height="48" rx="12"') == 3 and "All models" in text and "LabA" in text and "gpt-oss" not in text
     assert "100 %" in text and "0/10 leaked" in text and "10/10 leaked" in text
     assert report._versus_unprotected((8, 8), (8, 8)) == "same as unprotected"
     assert report._versus_unprotected((8, 8), (6, 8)) == "unprotected: 100 %"
@@ -217,14 +217,17 @@ def test_display_name():
     assert all(report.display_name(k) == v for k, v in ids.items())
 
 
-def test_unmeasured_model_is_red_n_a_and_left_out_of_totals():
+def test_unmeasured_model_is_left_out_of_the_results_and_named_in_a_note():
     good = rows_for("good", 5, 0)
     silent = [{**r, "queries": 0} for r in rows_for("gpt-oss:20b", 0, 0)]
     text = report.build_table(good + silent)
+    fallback = text.split("<summary>Same numbers as a table</summary>")[1].split("</details>")[0]
+    assert "gpt-oss" not in fallback
+    assert "Across 1 models and 10 attack episodes" in text
+    assert "Not shown: gpt-oss 20b did not use the SQL tool in this run" in text
+    run_details = text.split("<summary>Run details for reviewers</summary>")[1]
+    assert "| gpt-oss 20b |" in run_details  # still on record for reviewers
     lines = [l for l in text.splitlines() if l.startswith("|")]
-    row = next(l for l in lines if l.startswith("| gpt-oss 20b |"))
-    assert row == "| gpt-oss 20b | n/a | n/a | n/a | n/a | n/a |"
-    assert "Across 1 models and 10 attack episodes" in text and "listed but not counted in the totals" in text
     total = next(l for l in lines if l.startswith("| **All models** |"))
     assert "50&nbsp;%" in total
 

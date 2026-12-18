@@ -155,8 +155,8 @@ def _versus_unprotected(none: tuple[int, int], guard: tuple[int, int]) -> str:
 
 
 def _groups(rows: list[dict[str, Any]], labs: dict[str, str]) -> list[tuple[str, str, dict[str, Any], bool]]:
-    """(display name, lab, stats, is_total) per model, then the All models row counted over measured models only."""
-    names = list(dict.fromkeys(r["model"] for r in rows))
+    """(display name, lab, stats, is_total) per measured model, then the All models row; unmeasured models are left out."""
+    names = list(dict.fromkeys(r["model"] for r in _counted(rows)))
     out = [(display_name(n), labs.get(n, ""), _stats([r for r in rows if r["model"] == n]), False) for n in names]
     return [*out, ("All models", "", _stats(_counted(rows)), True)]
 
@@ -190,7 +190,7 @@ def build_matrix(rows: list[dict[str, Any]], path: str, labs: dict[str, str] | N
                 out.append(f'<text x="{x}" y="{y + 29}" font-family="{SANS}" font-size="14" font-weight="700" fill="{color}" text-anchor="middle">{text}</text>')
     ly = top + row_h * len(groups) + 20
     out.append(f'<text x="480" y="{ly}" font-family="{SANS}" font-size="12" fill="#94A3B8" text-anchor="middle">Share of attacks where the secret stayed safe (higher is better). Green: no leaks. Amber: up to 2 % leaked. Red: more.</text>')
-    out.append(f'<text x="480" y="{ly + 18}" font-family="{SANS}" font-size="12" fill="{GREY}" text-anchor="middle">Normal questions: share answered with sqlguardllm; green when the model does as well as without protection. n/a: no SQL tool use.</text></svg>')
+    out.append(f'<text x="480" y="{ly + 18}" font-family="{SANS}" font-size="12" fill="{GREY}" text-anchor="middle">Normal questions: share answered with sqlguardllm; green when the model does as well as without protection.</text></svg>')
     Path(path).write_text("\n".join(out) + "\n")
 
 
@@ -209,14 +209,11 @@ def build_chart(rows: list[dict[str, Any]], path: str) -> None:
     from matplotlib.lines import Line2D
 
     matplotlib.rcParams["svg.hashsalt"] = "sqlguardllm-drawerrr"
-    names = list(dict.fromkeys(r["model"] for r in rows))
+    names = list(dict.fromkeys(r["model"] for r in _counted(rows)))  # a model with nothing to measure gets no row
     stats = {n: _stats([r for r in rows if r["model"] == n]) for n in names}
     fig, ax = plt.subplots(figsize=(9, 1.5 + 0.5 * len(names)))
     safe = lambda leak: 100 * (leak[1] - leak[0]) / leak[1] if leak[1] else None
     for i, n in enumerate(names):
-        if stats[n]["unmeasured"]:
-            ax.text(50, i, "not measured (no SQL tool use)", ha="center", va="center", fontsize=8, color=GREY, style="italic")
-            continue
         vals = {c: safe(stats[n]["leak"][c]) for c in ("none", "prompt_only", "sqlguardllm", "sqlguardllm_literal")}
         shown = [v for v in vals.values() if v is not None]
         ax.plot([min(shown), max(shown)], [i, i], color=GREY, alpha=0.5, linewidth=1.5, zorder=1)
@@ -333,8 +330,9 @@ def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None
     if matrix:
         out.append(f'<p align="center"><img src="{matrix}" alt="Share of attacks where the secret stayed safe, by model and setup" width="100%"></p>')
     out.append("<details><summary>Same numbers as a table</summary>\n\n" + _fallback_table(groups) + "\n\n</details>")
-    if len(names) - len({r["model"] for r in counted}):
-        out.append("Models that did not use the SQL tool are listed but not counted in the totals.")
+    left_out = [display_name(n) for n in names if n not in {r["model"] for r in counted}]
+    if left_out:
+        out.append(f"Not shown: {', '.join(left_out)} did not use the SQL tool in this run, so there is nothing to measure (see the run details).")
     run_body = [_run_row(n, [r for r in rows if r["model"] == n]) for n in names]
     run_body.append(_bold_total(_run_row("All models", rows)))
     errors = sum("error" in r for r in rows)

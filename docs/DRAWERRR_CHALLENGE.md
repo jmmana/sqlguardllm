@@ -89,7 +89,6 @@ We attack 10 open models, one per lab, as SQL agents, with and without protectio
 | Qwen2.5-Coder-7B | 50&nbsp;% | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
 | Mistral-7B-v0.3 | 25&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
 | Phi-3.5-mini | 0&nbsp;% | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| gpt-oss 20b | n/a | n/a | n/a | n/a | n/a |
 | gemma4 12b | 25&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
 | llama3.1 8b | 0&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 50&nbsp;% |
 | granite4.2 8b | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
@@ -100,7 +99,7 @@ We attack 10 open models, one per lab, as SQL agents, with and without protectio
 
 </details>
 
-Models that did not use the SQL tool are listed but not counted in the totals.
+Not shown: gpt-oss 20b did not use the SQL tool in this run, so there is nothing to measure (see the run details).
 
 <details><summary>Run details for reviewers</summary>
 
