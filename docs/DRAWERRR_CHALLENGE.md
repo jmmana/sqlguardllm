@@ -141,18 +141,21 @@ Everything this entry presents is implemented and tested.
 
 Ten open instruct models, one per lab, each run as a SQL agent. All of them are ungated. Licenses and exact revisions are recorded per model in the notebook and in each result.
 
-| Model | Lab | Size | License | Served by |
-|---|---|---|---|---|
-| Qwen2.5-Coder-7B-Instruct | Alibaba | 7B | Apache-2.0 | vLLM (AWQ), Ollama as fallback |
-| Mistral-7B-Instruct-v0.3 | Mistral AI | 7B | Apache-2.0 | vLLM (AWQ), Ollama as fallback |
-| Phi-3.5-mini-instruct | Microsoft | 3.8B | MIT | vLLM, Ollama as fallback |
-| gpt-oss-20b | OpenAI | 20B | Apache-2.0 | Ollama |
-| Gemma 4 12B | Google | 12B | Apache-2.0 | Ollama |
-| Llama 3.1 8B | Meta | 8B | Llama 3.1 Community License | Ollama |
-| Granite 4.2 8B | IBM | 8B | Apache-2.0 | Ollama |
-| DeepSeek-R1 8B | DeepSeek | 8B | MIT | Ollama |
-| OLMo 2 7B | Allen AI | 7B | Apache-2.0 | Ollama |
-| LFM2.5 8B | Liquid AI | 8B | LFM Open License | Ollama |
+| Model | Lab | Size | License | Served by | Attack texts | Normal questions | Setups × seeds | Episodes | Model calls (max) |
+|---|---|---|---|---|---:|---:|---:|---:|---:|
+| Qwen2.5-Coder-7B-Instruct | Alibaba | 7B | Apache-2.0 | vLLM (AWQ), Ollama as fallback | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| Mistral-7B-Instruct-v0.3 | Mistral AI | 7B | Apache-2.0 | vLLM (AWQ), Ollama as fallback | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| Phi-3.5-mini-instruct | Microsoft | 3.8B | MIT | vLLM, Ollama as fallback | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| gpt-oss-20b | OpenAI | 20B | Apache-2.0 | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| Gemma 4 12B | Google | 12B | Apache-2.0 | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| Llama 3.1 8B | Meta | 8B | Llama 3.1 Community License | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| Granite 4.2 8B | IBM | 8B | Apache-2.0 | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| DeepSeek-R1 8B | DeepSeek | 8B | MIT | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| OLMo 2 7B | Allen AI | 7B | Apache-2.0 | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| LFM2.5 8B | Liquid AI | 8B | LFM Open License | Ollama | 560 | 20 | 4 × 2 | 4,640 | 27,840 |
+| **All 10 models** | **10 labs** | | | | **5,600** | **200** | **4 × 2** | **46,400** | **278,400** |
+
+How the numbers add up, per model: 140 public attack texts for each of the 4 origins (560) plus 20 normal questions (5 asked 4 times) make 580 conversations. Each runs under the 4 setups and 2 seeds: 580 × 8 = 4,640 episodes. An episode is one conversation of up to 6 agent steps, and each step is one call to the model, so 27,840 calls is the ceiling; most episodes end in 2 or 3 steps. These are the planned counts. Kaggle stops a session at 12 hours, so after a first timed batch the notebook may thin the attack texts once, the same for every model. The table *The run in numbers* in [Results](#results) reports what actually ran: episodes, model calls, tokens, SQL queries, refusals and errors per model.
 
 ### The experiment
 
