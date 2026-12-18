@@ -59,6 +59,10 @@ _TEMPLATES: dict[ViolationCode, dict[str, str]] = {
         "en": "The query is too wasteful for the policy ({detail})",
         "es": "La consulta es demasiado costosa para la política ({detail})",
     },
+    ViolationCode.SENSITIVE_LITERAL: {
+        "en": "The query contains a literal that looks like sensitive data ({detail})",
+        "es": "La consulta contiene un literal que parece un dato sensible ({detail})",
+    },
     ViolationCode.TOO_COMPLEX: {
         "en": "The query is too complex for the policy: {detail}",
         "es": "La consulta es demasiado compleja para la política: {detail}",
@@ -161,6 +165,10 @@ _FIXES: dict[ViolationCode, tuple[str, str]] = {
     ViolationCode.LOW_QUERY_SCORE: (
         "Name the columns you need, filter the rows and add a row limit, then retry.",
         "Nombra las columnas que necesitas, filtra las filas y agrega un límite, y reintenta.",
+    ),
+    ViolationCode.SENSITIVE_LITERAL: (
+        "Do not put personal or secret values in the query; filter by a non-sensitive column.",
+        "No pongas datos personales ni secretos en la consulta; filtra por otra columna.",
     ),
     ViolationCode.TOO_COMPLEX: (
         "Simplify the read-only query while preserving the requested result.",

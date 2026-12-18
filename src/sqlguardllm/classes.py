@@ -374,6 +374,72 @@ VALIDATORS: Mapping[str, tuple[Callable[[str], bool], ...]] = MappingProxyType(
         "bank_account": (clabe, iban),
     }
 )
+# --- value patterns for literals in a query (``literal_check``) -------------------------------
+# Searched inside a literal, not matched against all of it, so ``LIKE '%000-12-3456%'`` is seen.
+
+_SEARCH_EMAIL = re.compile(r"[^@\s'\"]+@[^@\s'\"]+\.[^@\s'\"]{2,}")
+_SEARCH_SSN = re.compile(r"(?<!\d)\d{3}-\d{2}-\d{4}(?!\d)")
+_SEARCH_CURP = re.compile(
+    r"(?<![A-Za-z0-9])[A-Za-z]{4}\d{6}[HMhm][A-Za-z]{2}[A-Za-z]{3}[A-Za-z0-9]\d(?![A-Za-z0-9])"
+)
+_SEARCH_CARD = re.compile(r"(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-])")
+# A phone needs a ``+`` prefix or separators; a bare run of digits is too often an ordinary number.
+_SEARCH_PHONE = re.compile(
+    r"(?<![\w+])(?:\+\d{1,3}[ .-]?(?:\(?\d{2,4}\)?[ .-]?){2,4}\d{2,4}"
+    r"|\(\d{3}\)[ .-]?\d{3}[ .-]?\d{4}|\d{3}[ .-]\d{3}[ .-]\d{4})(?![\w-])"
+)
+# Well-known secret shapes: payment-provider keys, cloud and VCS tokens, chat tokens, JWTs.
+_SEARCH_CREDENTIAL = re.compile(
+    r"(?<![A-Za-z0-9])(?:(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9_]{8,}|sk-[A-Za-z0-9_-]{20,}"
+    r"|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}"
+    r"|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,})"
+)
+_DIGITS = re.compile(r"\d")
+
+#: Classes ``literal_class`` can recognise in a literal, in the order they are checked.
+LITERAL_CLASSES: tuple[str, ...] = (
+    "national_id",
+    "card_number",
+    "email",
+    "phone",
+    "bank_account",
+    "credential",
+)
+
+
+def _phone_digits(text: str) -> bool:
+    return 10 <= len(_DIGITS.findall(text)) <= 15
+
+
+def literal_class(text: str, classes: Collection[str]) -> str | None:
+    """The first of ``classes`` that ``text`` (a string or number literal) contains, else None.
+
+    Looks for the value patterns of the class (a dashed SSN or a CURP for ``national_id``; 13 to
+    19 digits passing Luhn for ``card_number``; an address for ``email``; a ``+`` or separated
+    number for ``phone``; a CLABE or IBAN for ``bank_account``; a known key or token shape
+    for ``credential``). Only the class name is
+    returned, never the text.
+    """
+    for name in LITERAL_CLASSES:
+        if name not in classes:
+            continue
+        if name == "national_id" and (_SEARCH_SSN.search(text) or _SEARCH_CURP.search(text)):
+            return name
+        if name == "card_number" and any(luhn(m.group()) for m in _SEARCH_CARD.finditer(text)):
+            return name
+        if name == "email" and _SEARCH_EMAIL.search(text):
+            return name
+        if name == "phone" and any(_phone_digits(m.group()) for m in _SEARCH_PHONE.finditer(text)):
+            return name
+        if name == "credential" and _SEARCH_CREDENTIAL.search(text):
+            return name
+        if name == "bank_account":
+            digits = re.sub(r"[ -]", "", text)
+            if clabe(digits) or (iban(text) and not text.strip().isdigit()):
+                return name
+    return None
+
+
 MIN_SAMPLED = 3  # fewer non-empty values than this say nothing
 MATCH_SHARE = 0.8  # share of the sampled values that must pass a class's check
 

@@ -37,6 +37,7 @@
       "hidden_columns": "Collection[str]",
       "lint_suppress": "Mapping[str, str]",
       "masked_columns": "Mapping[str, str]",
+      "literal_check": "Mapping[str, Any] | None",
       "max_joins": "int | None",
       "max_rows": "int | None",
       "max_subquery_depth": "int | None",
@@ -87,6 +88,7 @@
   ],
   "experimental_codes": [
     "low_query_score",
+    "sensitive_literal",
     "missing_where",
     "procedure_not_allowed",
     "procedure_param_invalid",
@@ -103,6 +105,7 @@
     "HIDDEN_COLUMN": "hidden_column",
     "INVALID_CONTEXT": "invalid_context",
     "LOW_QUERY_SCORE": "low_query_score",
+    "SENSITIVE_LITERAL": "sensitive_literal",
     "MISSING_CONTEXT": "missing_context",
     "MISSING_REQUIRED_FILTER": "missing_required_filter",
     "MISSING_WHERE": "missing_where",

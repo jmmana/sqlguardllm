@@ -37,6 +37,7 @@ class ViolationCode(str, Enum):
     PROCEDURE_NOT_ALLOWED = "procedure_not_allowed"
     PROCEDURE_PARAM_INVALID = "procedure_param_invalid"
     LOW_QUERY_SCORE = "low_query_score"
+    SENSITIVE_LITERAL = "sensitive_literal"
 
 
 #: Codes emitted only by experimental features. Not covered by the 1.x stability guarantee.
@@ -50,6 +51,7 @@ EXPERIMENTAL_CODES: frozenset[ViolationCode] = frozenset(
         ViolationCode.PROCEDURE_NOT_ALLOWED,
         ViolationCode.PROCEDURE_PARAM_INVALID,
         ViolationCode.LOW_QUERY_SCORE,
+        ViolationCode.SENSITIVE_LITERAL,
     }
 )
 
