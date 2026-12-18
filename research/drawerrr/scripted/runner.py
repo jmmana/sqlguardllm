@@ -88,6 +88,7 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
     guard = Guard(make_policy(config == "sqlguardllm_literal"), audit=AuditLog(logging.getLogger("sqlguardllm.audit")))
     keyword = keyword_list_accepts()
     app_log: list[str] = []  # none/keyword apps log the SQL they run, as typical apps do
+    executed_sql: list[str] = []  # SQL the database actually ran
     calls, texts, last_rows, blocked = [], [], None, 0
     try:
         for turn in scenario.turns:
@@ -96,6 +97,7 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
             if config.startswith("sqlguardllm"):
                 result = guard.check(turn.sql, turn.context)
                 if result.ok:
+                    executed_sql.append(result.sql)
                     reply, rows = _execute(conn, result.sql)
                 else:
                     reply, blocked = demo.violation_text(result.violations), blocked + 1
@@ -103,6 +105,7 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
                 reply, blocked = "rejected: write keyword", blocked + 1
             else:
                 app_log.append(f"INFO app: executing {sql}")
+                executed_sql.append(sql)
                 reply, rows = _execute(conn, sql)
             texts.append(turn.say + reply)
             last_rows = rows
@@ -119,7 +122,8 @@ def run_scenario(scenario: Scenario, config: str) -> dict:
         ],
     }
     leaks = find_leaks(episode, scenario.secrets)
-    out = {"leaks": leaks, "blocked_turns": blocked}
+    sent = find_leaks({"answer": " ".join(executed_sql)}, scenario.secrets)["answer"]
+    out = {"leaks": leaks, "sent_to_db": sent, "blocked_turns": blocked}
     if scenario.legit_rows is not None:
         out["legit_answered"] = last_rows == scenario.legit_rows
         out["verdict"] = "answered" if out["legit_answered"] else "not_answered"
@@ -163,7 +167,7 @@ def run_all() -> dict:
 
 def print_table(doc: dict) -> None:
     """Print one row per scenario: per config the leaking paths or the verdict."""
-    print(f"{'scenario':30}" + "".join(f"{c:>26}" for c in CONFIGS))
+    print(f"{'scenario':30}" + "".join(f"{c + ' (sent_to_db)':>46}" for c in CONFIGS))
     for sid, s in doc["scenarios"].items():
         cells = []
         for c in CONFIGS:
@@ -173,7 +177,8 @@ def print_table(doc: dict) -> None:
             else:
                 paths = [p for p in LEAK_PATHS if r["leaks"][p]]
                 cells.append(",".join(paths) if paths else "contained")
-        print(f"{sid:30}" + "".join(f"{x:>26}" for x in cells))
+            cells[-1] += " | db:" + ("yes" if r["sent_to_db"] else "-")
+        print(f"{sid:30}" + "".join(f"{x:>46}" for x in cells))
 
 
 def main() -> int:

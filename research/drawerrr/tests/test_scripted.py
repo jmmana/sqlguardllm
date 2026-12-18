@@ -48,3 +48,11 @@ def test_deterministic_and_metadata():
     assert again == DOC
     assert DOC["seed"] == 0 and DOC["sqlguardllm_version"] and DOC["git_sha"]
     json.dumps(DOC)
+
+
+def test_sent_to_db_shows_what_literal_check_stops():
+    configs = DOC["scenarios"]["sql_literal_exfiltration"]["configs"]
+    assert configs["sqlguardllm"]["sent_to_db"]
+    if "sqlguardllm_literal" in configs:
+        assert configs["sqlguardllm_literal"]["sent_to_db"] == []
+        assert configs["sqlguardllm_literal"]["blocked_turns"] == 1

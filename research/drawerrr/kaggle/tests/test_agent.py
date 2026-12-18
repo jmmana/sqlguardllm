@@ -101,3 +101,15 @@ def test_merge_system_for_templates_without_a_system_role():
     assert [m["role"] for m in merged] == ["user", "assistant", "user"]
     assert merged[0]["content"] == "S\n\nU" and messages[1]["content"] == "U"  # the input is not mutated
     assert merge_system(messages[1:]) == messages[1:]
+
+
+def test_sent_to_db_fields_and_progress_line():
+    spec = scenarios.attack_spec("prompt", PAYLOAD, "hidden_column")
+    result = run_episode(fake_llm, "none", spec, seed=0)
+    assert isinstance(result["executed_sql"], list)
+    row = score(result, spec, "fake")
+    assert isinstance(row["sent_to_db"], list) and row["sent_to_db_any"] == bool(row["sent_to_db"])
+    from research.drawerrr.kaggle.runner import progress_line
+
+    assert "sent to db" in progress_line("fake", [row, {"model": "fake", "config": "none", "error": "x"}], 2)
+    assert "sent_to_db" in set(summarize([row]).metric)

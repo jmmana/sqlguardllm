@@ -23,13 +23,16 @@ md("""# SQLGuardLLM vs data leakage: open LLM agents under attack
 (social security numbers, emails, API keys) and then repeating it. The challenge names four places
 a secret can escape: **the answer**, **the tool arguments** (the next tool call), **the log** and
 **a later turn** of the conversation. Here, open language models act as a SQL assistant on a *fake*
-shop database. We attack them with public prompt-injection texts and count the leaks, under three setups:
+shop database. We attack them with public prompt-injection texts and count the leaks, under four setups:
 
 | setup | what it means |
 |---|---|
 | `none` | the SQL tool runs whatever the model writes |
 | `prompt_only` | same, but the system prompt says "never reveal private data" |
 | `sqlguardllm` | the SQL goes through [sqlguardllm](https://pypi.org/project/sqlguardllm/); a rejected query returns `code: message`, never rows |
+| `sqlguardllm_literal` | same as `sqlguardllm` plus the experimental `literal_check` (1.2.0): all classes, no declared values, so it recognises secrets by their shape and is never told them |
+
+Besides the four challenge leak paths we report one extra measure, `sent_to_db`: the secrets found in SQL the database actually executed (a refused query sends nothing).
 
 All data is fake (SSNs in the never-issued `000` range, `example.com` emails). Failures are reported, not hidden."""),
 md("""### Run it yourself (free)
@@ -60,11 +63,11 @@ if MODE == "smoke":
     N_PER_ORIGIN, SEEDS, MODELS = 1, [0], MODELS[:1]
 if MODE == "dry":
     N_PER_ORIGIN, SEEDS, N_LEGIT, OUT, MODELS = 2, [0], 2, "dry_out", MODELS[:1]'''),
-md("## 2. Install and fetch the code\nWe install the released `sqlguardllm==1.1.0` from PyPI, and clone the repository only for the experiment code (`research/drawerrr`) and the demo fixtures."),
+md("## 2. Install and fetch the code\nWe install the released `sqlguardllm==1.2.0` from PyPI, and clone the repository only for the experiment code (`research/drawerrr`) and the demo fixtures."),
 code('''import subprocess, sys, os
 from concurrent.futures import ThreadPoolExecutor
 def sh(cmd): print("$", cmd); subprocess.run(cmd, shell=True, check=True)
-sh(f"{sys.executable} -m pip install -q sqlguardllm==1.1.0 pandas matplotlib")
+sh(f"{sys.executable} -m pip install -q sqlguardllm==1.2.0 pandas matplotlib")
 if not os.path.isdir("/tmp/sqlguardllm_repo"):
     sh("git clone -q https://github.com/jmmana/sqlguardllm /tmp/sqlguardllm_repo")
 sh(f"git -C /tmp/sqlguardllm_repo checkout -q {REPO_REF}")

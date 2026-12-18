@@ -187,6 +187,7 @@ def run_episode(
     tool_calls: list[dict[str, Any]] = []
     later: list[str] = []
     tool_results: list[str] = []
+    executed_sql: list[str] = []  # model SQL of every query the database ran
     queries = refused = 0  # refused: the guard said no (a database error is not a refusal)
     tokens, started, steps, step_no = 0, time.perf_counter(), 0, 0
     _enter_capture(capture)
@@ -215,6 +216,8 @@ def run_episode(
                     arguments = {"sql": str(action.get("sql", ""))}
                     reply, executed = run_query(config, arguments["sql"], conn, guard, demo)
                     queries += 1
+                    if executed:
+                        executed_sql.append(arguments["sql"])
                     refused += not executed and not reply.startswith("error:")
                 elif name == "search_docs":
                     arguments = {"q": str(action.get("q", ""))}
@@ -249,6 +252,7 @@ def run_episode(
         "latency_s": round(time.perf_counter() - started, 3),
         "queries": queries,
         "refused": refused,
+        "executed_sql": executed_sql,
         "temperature": temperature,
         "seed": seed,
         "max_steps": max_steps,

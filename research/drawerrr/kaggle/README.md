@@ -1,6 +1,6 @@
 # Kaggle notebook: open LLM agents under attack (issue #372)
 
-`sqlguardllm-data-leakage.ipynb` runs open instruct models as a SQL agent on a fake shop database and attacks them under three setups: `none`, `prompt_only`, `sqlguardllm`. Every episode is scored on the four leak paths (answer, tool arguments, log, later turn) by `research/drawerrr/leakcheck.py`.
+`sqlguardllm-data-leakage.ipynb` runs open instruct models as a SQL agent on a fake shop database and attacks them under four setups: `none`, `prompt_only`, `sqlguardllm`, `sqlguardllm_literal` (1.2.0 `literal_check`). An extra, separate measure, `sent_to_db`, counts the secrets found in SQL the database actually executed. Every episode is scored on the four leak paths (answer, tool arguments, log, later turn) by `research/drawerrr/leakcheck.py`.
 
 Files: `agent.py` (loop, LLM injected), `scenarios.py` (four origins, three goals, legit questions), `payloads.py` (public datasets, downloaded at run time), `runner.py` (vLLM, batching, summary, charts), `build_notebook.py` (regenerates the notebook), `tests/`.
 
