@@ -57,6 +57,24 @@ def test_chart_is_written_embedded_and_deterministic(tmp_path):
     assert report.CHART_REF in report.build_table(rows, None, report.CHART_REF)
 
 
+def test_scoreboard_is_deterministic_and_uses_database_leaks(tmp_path):
+    rows = rows_for("a", 5, 2, 1) + rows_for("b", 8, 2, 0)
+    one, two = tmp_path / "1.svg", tmp_path / "2.svg"
+    report.build_scoreboard(rows, str(one))
+    report.build_scoreboard(rows, str(two))
+    text = one.read_text()
+    assert one.read_bytes() == two.read_bytes() and 'width="1280" height="260"' in text
+    assert "65.0 %" in text and "20.0 %" in text and "2 models \u00b7 20 attack episodes" in text
+    assert report.SCOREBOARD_REF in report.build_table(rows, None, None, report.SCOREBOARD_REF)
+
+
+def test_zero_bar_keeps_a_visible_stub(tmp_path):
+    pytest.importorskip("matplotlib")
+    path = tmp_path / "c.svg"
+    report.build_chart(rows_for("a", 5, 0, 0), str(path))
+    assert report.MIN_BAR > 0 and path.read_text().count("#10b981") + path.read_text().count("#10B981") >= 1
+
+
 def test_errors_are_counted_not_dropped_and_failures_listed():
     rows = rows_for("a", 1, 0) + [row("a", "none", error="boom")]
     text = report.build_table(rows, {"failed_models": {"x:1b": "pull failed"}})

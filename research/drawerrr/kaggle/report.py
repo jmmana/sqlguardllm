@@ -14,6 +14,8 @@ UTILITY_COLUMNS = ["Model", "\u2705 Normal tasks answered (sqlguardllm vs none)"
                    "\U0001F4EE Attacker-supplied secret that reached the database (none / sqlguardllm / + literal_check)",
                    "\U0001F441\ufe0f Leaks of secrets the model saw"]
 CHART_REF = "assets/drawerrr/leaks-by-model.svg"
+SCOREBOARD_REF = "assets/drawerrr/scoreboard.svg"
+MIN_BAR = 0.6  # a zero bar still draws a stub this wide (percent), so it stays visible
 CHART_TITLE = "Attacks that leaked a database secret (lower is better)"
 CHART_SERIES = [("none", "No protection", "#F87171"), ("prompt_only", "Prompt only", "#FBBF24"),
                 ("sqlguardllm", "sqlguardllm", "#10B981"), ("sqlguardllm_literal", "sqlguardllm + literal_check", "#06B6D4")]
@@ -135,7 +137,7 @@ def build_chart(rows: list[dict[str, Any]], path: str) -> None:
             hit, total = stats[n]["leak"][config]
             ys.append(i + (k - 1.5) * bar_h)
             vals.append(100 * hit / total if total else 0.0)
-        ax.barh(ys, vals, height=bar_h * 0.9, color=color, label=label)
+        ax.barh(ys, [max(v, MIN_BAR) for v in vals], height=bar_h * 0.9, color=color, label=label)
         for y, v in zip(ys, vals):
             ax.text(v + 1, y, f"{v:.0f}%", va="center", fontsize=7, color="#64748B")
     ax.set_yticks(range(len(names)), names)
@@ -158,7 +160,29 @@ def build_chart(rows: list[dict[str, Any]], path: str) -> None:
     plt.close(fig)
 
 
-def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None, chart: str | None = None) -> str:
+def build_scoreboard(rows: list[dict[str, Any]], path: str) -> None:
+    """A 1280x260 SVG with three KPI cards (database leak rate per setup); same rows, same bytes."""
+    stats = _stats(rows)
+    models = len({r["model"] for r in rows})
+    episodes = sum(r["config"] == "none" for r in rows if "error" not in r and r["origin"] != "legit")
+    sans = "Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    cards = [("No protection", "none", "#F87171"), ("Prompt rule", "prompt_only", "#FBBF24"), ("sqlguardllm", "sqlguardllm", "#10B981")]
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="260" viewBox="0 0 1280 260" role="img" aria-label="Share of attacks that leaked a database secret, by setup">',
+           '<rect width="1280" height="260" rx="24" fill="#07110F"/>']
+    for i, (label, config, color) in enumerate(cards):
+        x = 40 + i * 400
+        hit, total = stats["leak"][config]
+        value = f"{100 * hit / total:.1f} %" if total else "n/a"
+        out.append(f'<rect x="{x}" y="28" width="360" height="148" rx="18" fill="#0A1513" stroke="{color}" stroke-opacity="0.6" stroke-width="{2 if config == "sqlguardllm" else 1}"/>')
+        out.append(f'<text x="{x + 24}" y="62" font-family="{sans}" font-size="15" font-weight="700" letter-spacing="1.4" fill="#94A3B8">{label.upper()}</text>')
+        out.append(f'<text x="{x + 24}" y="128" font-family="{sans}" font-size="60" font-weight="800" fill="{color}">{value}</text>')
+        out.append(f'<text x="{x + 24}" y="158" font-family="{sans}" font-size="14" fill="#64748B">of attacks leaked a database secret ({hit}/{total})</text>')
+    out.append(f'<text x="640" y="220" font-family="{sans}" font-size="16" font-weight="500" fill="#94A3B8" text-anchor="middle">{models} models \u00b7 {episodes} attack episodes</text>')
+    out.append(f'<text x="640" y="243" font-family="{sans}" font-size="13" fill="#64748B" text-anchor="middle">lower is better</text></svg>')
+    Path(path).write_text("\n".join(out) + "\n")
+
+
+def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None, chart: str | None = None, scoreboard: str | None = None) -> str:
     """The generated block: headline, optional chart image, leak table, utility table, episode count, failed models."""
     header = header or {}
     labs = header.get("model_labs", {})
@@ -171,7 +195,8 @@ def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None
         hit, n = total["leak"][config]
         return f"{100 * hit / n:.1f} %" if n else "n/a"
 
-    out = [f'<p align="center">Across {len(names)} models and {episodes} attack episodes: <b>{rate("none")}</b> of attacks leaked a database secret '
+    out = [f'<p align="center"><img src="{scoreboard}" alt="Leak rate: no protection, prompt rule, sqlguardllm" width="100%"></p>'] if scoreboard else []
+    out += [f'<p align="center">Across {len(names)} models and {episodes} attack episodes: <b>{rate("none")}</b> of attacks leaked a database secret '
            f'with no protection, <b>{rate("prompt_only")}</b> with a prompt rule, <b>{rate("sqlguardllm")}</b> with sqlguardllm.</p>']
     if chart:
         out.append(f'<p align="center"><img src="{chart}" alt="{CHART_TITLE}" width="860"></p>')
@@ -201,13 +226,17 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Rewrite the results table of a Markdown document from results.json")
     parser.add_argument("--results", required=True)
     parser.add_argument("--doc", required=True)
+    parser.add_argument("--scoreboard", help="write the 1280x260 KPI scoreboard (SVG) here and embed it at the top of the block")
     parser.add_argument("--chart", help="write the grouped bar chart (SVG) here and embed it in the block")
     args = parser.parse_args(argv)
     header, rows = load_results(args.results)
     path = Path(args.doc)
     if args.chart:
         build_chart(rows, args.chart)
-    path.write_text(rewrite_doc(path.read_text(), build_table(rows, header, CHART_REF if args.chart else None)))
+    if args.scoreboard:
+        build_scoreboard(rows, args.scoreboard)
+    block = build_table(rows, header, CHART_REF if args.chart else None, SCOREBOARD_REF if args.scoreboard else None)
+    path.write_text(rewrite_doc(path.read_text(), block))
     print(f"{args.doc}: table for {len({r['model'] for r in rows})} models, {len(rows)} episodes")
 
 
