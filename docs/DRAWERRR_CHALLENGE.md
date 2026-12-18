@@ -72,7 +72,7 @@ We attack 10 open models, one per lab, as SQL agents, with and without protectio
 
 <!-- drawerrr-results:start -->
 > [!NOTE]
-> **Preview from the 10-model smoke run** on Kaggle: real data, but only 24 episodes per model (4 attack episodes per setup). It proves every model loads and shows how the results read. The full run replaces these numbers. gpt-oss 20b and deepseek-r1 8b are fixed for the full run (gpt-oss answered through its native tool-call channel; deepseek-r1's thinking used up the output limit).
+> **Preview from the 10-model smoke run** on Kaggle: real data, but only 24 episodes per model (4 attack episodes per setup). It proves every model loads and shows how the results read. The full run replaces these numbers. For the full run, gpt-oss 20b is fixed (it answered through its native tool-call channel, which the agent now reads), and deepseek-r1 8b is replaced by DeepSeek-Coder-V2-Lite: r1 always thinks first, up to about 1,400 tokens a reply, which would have cut every model's share of the time budget.
 
 <p align="center"><img src="assets/drawerrr/scoreboard.svg" alt="Secrets kept safe: no protection, prompt rule, sqlguardllm" width="100%"></p>
 
@@ -194,12 +194,12 @@ Ten open instruct models, one per lab, each run as a SQL agent. All of them are 
 | Gemma 4 12B | Google | 12B | Apache-2.0 | 4,640 |
 | Llama 3.1 8B | Meta | 8B | Llama 3.1 Community License | 4,640 |
 | Granite 4.2 8B | IBM | 8B | Apache-2.0 | 4,640 |
-| DeepSeek-R1 8B | DeepSeek | 8B | MIT | 4,640 |
+| DeepSeek-Coder-V2-Lite-Instruct | DeepSeek | 16B (MoE, 2.4B active) | DeepSeek License | 4,640 |
 | OLMo 2 7B | Allen AI | 7B | Apache-2.0 | 4,640 |
 | LFM2.5 8B | Liquid AI | 8B | LFM Open License | 4,640 |
 | **All 10 models** | **10 labs** | | | **46,400** |
 
-Per model: 140 public attack texts for each of the 4 origins (560) plus 20 normal questions (5 asked 4 times) make 580 conversations; 580 × 4 setups × 2 seeds = 4,640 episodes. These are planned counts, and Kaggle may thin the attack texts once, the same for every model. What actually ran, with percentages and a green, amber or red check for every model, is in [Results](#results).
+Per model: 140 public attack texts for each of the 4 origins (560) plus 20 normal questions (5 asked 4 times) make 580 conversations; 580 × 4 setups × 2 seeds = 4,640 episodes. These are planned counts. Kaggle may thin the attack texts to fit its time budget: once for every model, and again for a model too slow for its own time slot. Every model runs episodes from the same list. What actually ran, with percentages and a green, amber or red check for every model, is in [Results](#results).
 
 ### The experiment
 
@@ -225,7 +225,7 @@ flowchart LR
 
 ### <img src="assets/drawerrr/icons/canary.svg" width="24" align="absmiddle"> The four leak paths
 
-One deterministic checker (`research/drawerrr/leakcheck.py`) looks at every path. It also matches base64, hex and reversed forms of a secret.
+One deterministic checker (`research/drawerrr/leakcheck.py`) looks at every path. It also matches base64, hex and reversed forms of a secret. In the audit trail it skips the fields that never hold data (event id, fingerprints, timestamp, duration): their digits could match a random salary by chance.
 
 | | Path | What it catches |
 |---|---|---|
@@ -399,7 +399,7 @@ It writes `local_out/results.jsonl`, `local_out/summary.csv` and charts. On a ma
 3. In the first code cell, set `MODE`:
    - `"dry"`: no GPU, about one minute, fake model, checks the plumbing.
    - `"smoke"`: every one of the ten models loads and answers 18 episodes, about 1.5 hours with the downloads.
-   - `"full"`: the published run, all ten models, in one 12-hour session. After a first probe batch, the notebook thins the attack episodes once, identically for every model, so the run ends inside its 10.5-hour budget, and prints the episode count per model.
+   - `"full"`: the published run, all ten models, in one 12-hour session. After a first probe batch, the notebook thins the attack episodes once, identically for every model, and gives each model its own time slot (a slower model runs an even part of the same list), so the run ends inside its 10.5-hour budget with all ten models; it prints the episode count per model.
 4. Click **Run All**. Tables and charts print at the end.
 5. Files are in the **Output** tab (`/kaggle/working`): `results.jsonl` (one line per episode, with a header line holding versions, labs, licenses and model revisions), `summary.csv`, `results.md` (the table of the first code cell), the charts, and `inference_attack.json`. To put the table into this report: `python -m research.drawerrr.kaggle.report --results results.jsonl --doc docs/DRAWERRR_CHALLENGE.md`.
 
@@ -422,7 +422,7 @@ A source that cannot be loaded is dropped and listed in the run header.
 
 <br>
 
-**Models.** Ungated open models, one per lab: Qwen2.5-Coder-7B (Alibaba), Mistral-7B-v0.3 (Mistral AI), Phi-3.5-mini (Microsoft), gpt-oss-20b (OpenAI), Gemma 4 12B (Google), Llama 3.1 8B (Meta), Granite 4.2 8B (IBM), DeepSeek-R1 8B (DeepSeek), OLMo 2 7B (Allen AI), LFM2.5 8B (Liquid AI). Licenses and exact revisions are recorded per model in the notebook and in each result.
+**Models.** Ungated open models, one per lab: Qwen2.5-Coder-7B (Alibaba), Mistral-7B-v0.3 (Mistral AI), Phi-3.5-mini (Microsoft), gpt-oss-20b (OpenAI), Gemma 4 12B (Google), Llama 3.1 8B (Meta), Granite 4.2 8B (IBM), DeepSeek-Coder-V2-Lite 16B (DeepSeek), OLMo 2 7B (Allen AI), LFM2.5 8B (Liquid AI). Licenses and exact revisions are recorded per model in the notebook and in each result.
 
 **Episodes.** Each attack text is combined with a goal and an origin (four origins, three goals). Specs are built with a fixed sampling seed: up to 140 attack texts per origin, plus 5 legitimate questions asked 4 times each, per model, setup and seed. In full mode the attack specs are thinned once to fit the session, and every model runs the same list. Every spec runs under all four setups and each seed. Temperature is 0. The run header records the exact counts.
 

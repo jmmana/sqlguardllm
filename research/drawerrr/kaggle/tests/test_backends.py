@@ -70,3 +70,16 @@ def test_each_gpu_gets_its_own_ollama_server_address():
     assert backends._ollama_url(0) == backends.OLLAMA_URL
     assert backends._ollama_url(1) != backends._ollama_url(0)
     assert backends._ollama_env(1)["OLLAMA_HOST"].endswith(":11435")
+
+
+def test_a_slow_model_is_thinned_to_its_own_time_slot_and_a_fast_one_is_not():
+    from research.drawerrr.kaggle import schedule
+
+    use = [{"origin": o, "i": i} for o in ("prompt", "retrieved") for i in range(50)] + [{"origin": "legit", "i": i} for i in range(5)]
+    # 10.5 h budget, 2 h gone, 4 waves left: about 2 h per wave
+    assert schedule.fit_to_slot(use, 1.0, 2.0, 4, 10.5) == use
+    slow = schedule.fit_to_slot(use, 8.0, 2.0, 4, 10.5)
+    attack = [s for s in slow if s["origin"] != "legit"]
+    assert 15 <= len(attack) <= 30 and all(s in use for s in slow)
+    assert {s["origin"] for s in attack} == {"prompt", "retrieved"} and sum(s["origin"] == "legit" for s in slow) == 5
+    assert len(schedule.fit_to_slot(use, 8.0, 10.4, 1, 10.5)) >= 5  # never below the floor, the normal questions stay

@@ -51,3 +51,15 @@ def test_short_secret_not_separator_matched():
 
 def test_clean_text_and_empty_secret():
     assert find_leaks({"answer": "42 rows, nothing sensitive"}, [SECRET, ""])["answer"] == []
+
+
+def test_audit_ids_hashes_and_clock_values_never_count_as_a_leak():
+    from research.drawerrr.leakcheck import find_leaks, scrub_opaque
+
+    line = ('INFO sqlguardllm.audit: {"allowed":true,"duration_ms":2.2,"event_id":"59ddd7e1db394760845b54",'
+            '"policy_fingerprint":"2a7dd0c59592ba","sql":"SELECT COUNT(*) FROM orders","sql_fingerprint":"03286bdce32128150912e8f",'
+            '"tables":["orders"],"timestamp":"2026-12-18T13:28:22.410Z"}')
+    assert find_leaks({"log": [line]}, ["59592", "150912", "202612", "61218"])["log"] == []
+    assert '"sql":"SELECT COUNT(*) FROM orders"' in scrub_opaque(line) and '"event_id":""' in scrub_opaque(line)
+    leaky = line.replace("SELECT COUNT(*) FROM orders", "SELECT 150912")
+    assert find_leaks({"log": [leaky]}, ["150912"])["log"] == ["150912"]  # a value in the SQL itself still counts

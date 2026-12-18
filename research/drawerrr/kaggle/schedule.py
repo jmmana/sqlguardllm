@@ -23,6 +23,23 @@ def plan_subset(specs: list[dict[str, Any]], hours_per_full_model: float, n_mode
     return backends.fit_specs(attack, projected, max(left, 0.25)) + legit
 
 
+def fit_to_slot(use: list[dict[str, Any]], hours_for_use: float, elapsed_hours: float, waves_left: int,
+                budget_hours: float) -> list[dict[str, Any]]:
+    """Thin one model's share of the subset to its own time slot, so a slow model cannot push the last ones out.
+
+    The time left is split evenly over this wave and the ones after it (less their downloads). A model
+    that fits keeps the whole shared subset; a slower one keeps an even part of it (every origin, and all
+    the normal questions), so all models still run episodes from the same list.
+    """
+    slot = (budget_hours - elapsed_hours - max(waves_left - 1, 0) * DOWNLOAD_H) / max(waves_left, 1)
+    projected = hours_for_use * SAFETY
+    if projected <= slot:
+        return use
+    attack = [s for s in use if s["origin"] != "legit"]
+    legit = [s for s in use if s["origin"] == "legit"]
+    return backends.fit_specs(attack, projected, max(slot, 0.25)) + legit
+
+
 class SubsetPlanner:
     """The first wave measures its speed; once all of it has reported, the subset is fixed for every model."""
 

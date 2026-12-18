@@ -57,7 +57,7 @@ MODELS = [                # ten open, ungated models, one per lab; licenses belo
     {"lab": "Google", "license": "Apache-2.0", "ollama": "gemma4:12b", "think": False},
     {"lab": "Meta", "license": "Llama 3.1 Community License", "ollama": "llama3.1:8b"},
     {"lab": "IBM", "license": "Apache-2.0", "ollama": "granite4.2:8b"},
-    {"lab": "DeepSeek", "license": "MIT", "ollama": "deepseek-r1:8b", "think": False, "extra_tokens": 1024},  # thinks anyway (about 400 tokens): room for it
+    {"lab": "DeepSeek", "license": "DeepSeek License", "ollama": "deepseek-coder-v2:16b", "parallel": 4},  # MoE, 2.4B active: fast; 8.2 GB + 1.1 GB per slot. deepseek-r1 always thinks (up to ~1,400 tokens a reply) and would cut every model's sample
     {"lab": "Allen AI", "license": "Apache-2.0", "ollama": "olmo2:7b"},
     {"lab": "Liquid AI", "license": "LFM Open License", "ollama": "lfm2.5:8b"},
 ]  # reserves if one cannot load: qwen3.5:9b, falcon3:7b, command-r7b:7b, phi4:14b, mistral-nemo:12b
@@ -127,8 +127,13 @@ def run_model(index, spec):
             print(info["model_id"], info["backend"], f"projected {hours:.1f} h for the full list of {len(specs) * len(CONFIGS) * len(SEEDS)} episodes")
             if MODE == "full":
                 use = planner.decide(hours, elapsed_h()); decided.append(1)
+                shared = len(use)
+                waves_left = -(-len(MODELS) // parallel) - index // parallel   # this model's wave and the ones after it
+                use = schedule.fit_to_slot(use, hours * len(use) / len(specs), elapsed_h(), waves_left, TIME_BUDGET_H)
+                if len(use) < shared:
+                    print(info["model_id"], f"slower than the first wave: {len(use)} of the {shared} shared specs fit its time slot")
             info = {**info, **meta, "specs_run": len(use), "episodes": len(use) * len(CONFIGS) * len(SEEDS)}
-            print(info["model_id"], "episodes:", info["episodes"], f"({len(use)} specs of {len(specs)}, the same for every model)")
+            print(info["model_id"], "episodes:", info["episodes"], f"({len(use)} specs of {len(specs)}, all from the same list)")
             out = runner.run_batch(llm, info["model_id"], use, SEEDS, workers, TEMPERATURE)
             return [{**r, "backend": info["backend"]} for r in out], info
     except Exception as error:   # one model that cannot load must not stop the others

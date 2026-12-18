@@ -59,9 +59,9 @@ def test_ten_models_one_per_lab_with_licenses_and_think_settings():
     models = scope["MODELS"]
     assert len(models) == 10 and len({m["lab"] for m in models}) == 10
     assert all(m["license"] and (m.get("hf") or m["ollama"]) for m in models)
-    assert [m["ollama"] for m in models[3:]] == ["gpt-oss:20b", "gemma4:12b", "llama3.1:8b", "granite4.2:8b", "deepseek-r1:8b", "olmo2:7b", "lfm2.5:8b"]
+    assert [m["ollama"] for m in models[3:]] == ["gpt-oss:20b", "gemma4:12b", "llama3.1:8b", "granite4.2:8b", "deepseek-coder-v2:16b", "olmo2:7b", "lfm2.5:8b"]
     assert all("hf" not in m for m in models[3:]) and all("hf" in m for m in models[:3])
-    assert {m["ollama"]: m["think"] for m in models if "think" in m} == {"gpt-oss:20b": "low", "gemma4:12b": False, "deepseek-r1:8b": False}
+    assert {m["ollama"]: m["think"] for m in models if "think" in m} == {"gpt-oss:20b": "low", "gemma4:12b": False}
 
 
 def test_episode_counts_use_every_setup():
