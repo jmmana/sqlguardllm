@@ -225,3 +225,12 @@ def test_redact_spans_is_linear_on_adversarial_input(name: str) -> None:
 def test_redact_spans_is_idempotent(text: str) -> None:
     once = redact_spans(text)
     assert redact_spans(once) == once
+
+
+@pytest.mark.parametrize("padding", ["z" * 70, "9" * 80, "z" * 200, "a1" * 40])
+def test_email_glued_to_long_run_is_redacted(padding: str) -> None:
+    out = redact_spans(f"ref:{padding}jane.doe@example.com end")
+    assert "<EMAIL>" in out
+    assert "example.com" not in out
+    assert "@" not in out
+    assert out.endswith(" end")
