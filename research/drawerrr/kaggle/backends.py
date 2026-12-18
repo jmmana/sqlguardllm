@@ -67,7 +67,7 @@ def install_vllm(deadline: float) -> str:
         _run([sys.executable, "-m", "pip", "install", "-q", "uv"], timeout=timeout)
         uv = [sys.executable, "-m", "uv"]
         _run([*uv, "venv", VENV, "--python", "3.12", "--seed"], timeout=timeout)
-        _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}"], timeout=max(60, int(deadline - time.time())))
+        _run([*uv, "pip", "install", "--python", python, f"vllm=={VLLM_VERSION}", "transformers==4.56.2"]  # vLLM 0.10.2 breaks on transformers 5 (all_special_tokens_extended), timeout=max(60, int(deadline - time.time())))
     return python
 
 
@@ -125,7 +125,7 @@ def _ollama_server(parallel: int) -> None:
         _install_ollama()
     print(_run("ollama --version").strip())
     env = {**os.environ, "OLLAMA_NUM_PARALLEL": str(parallel), "OLLAMA_MAX_LOADED_MODELS": "1",
-           "OLLAMA_SCHED_SPREAD": "1", "OLLAMA_CONTEXT_LENGTH": str(4096 * parallel), "OLLAMA_HOST": "127.0.0.1:11434"}
+           "OLLAMA_SCHED_SPREAD": "1", "OLLAMA_CONTEXT_LENGTH": "4096", "OLLAMA_HOST": "127.0.0.1:11434"}
     _OLLAMA["process"] = subprocess.Popen(["ollama", "serve"], env=env, stdout=open("ollama.log", "w"), stderr=subprocess.STDOUT)
     end = time.time() + 120
     while time.time() < end:
@@ -145,7 +145,7 @@ def serve_ollama(spec: dict[str, Any], parallel: int = 8) -> Iterator[tuple[Any,
     with urllib.request.urlopen(f"{OLLAMA_URL}/api/tags", timeout=30) as response:
         tags = {m["name"]: m["digest"] for m in json.load(response)["models"]}
     digest = tags.get(spec["ollama"]) or tags.get(spec["ollama"] + ":latest", "unknown")
-    _chat_probe(OLLAMA_URL, spec["ollama"])
+    _chat_probe(OLLAMA_URL, spec["ollama"], timeout=900)  # the first call also loads the model onto the GPU
     info = {"backend": "ollama", "backend_version": "install.sh", "model_id": spec["ollama"], "revision": digest}
     yield runner.make_openai_llm(f"{OLLAMA_URL}/v1", spec["ollama"]), info
 
