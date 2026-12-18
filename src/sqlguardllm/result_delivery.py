@@ -13,6 +13,7 @@ import sqlglot
 from sqlglot import exp
 
 from sqlguardllm.policy import MASK_STRATEGIES
+from sqlguardllm.span_redaction import Detector, redact_spans
 
 _NAME = re.compile(r"[a-z_][a-z0-9_]*\Z")
 
@@ -32,9 +33,9 @@ class Field:
 
 
 class ResultPolicy:
-    """An explicit mapping of source fields to plain, null, redact, partial or hash."""
+    """A mapping of source fields to plain, null, redact, redact_spans, partial or hash."""
 
-    def __init__(self, fields: Mapping[str, str]) -> None:
+    def __init__(self, fields: Mapping[str, str], detectors: Sequence[Detector] = ()) -> None:
         if not fields or any(
             len(k.split(".")) != 2
             or not all(_NAME.fullmatch(n) for n in k.split("."))
@@ -43,6 +44,7 @@ class ResultPolicy:
         ):
             raise ValueError("expected lowercase table.column keys and known result strategies")
         self.fields = MappingProxyType(dict(fields))
+        self.detectors = tuple(detectors)
 
     def project(self, sql: str, dialect: str, applied: Mapping[str, str]) -> list[Field]:
         """Resolve simple SELECT columns against one unqualified backend-approved relation."""
@@ -99,6 +101,8 @@ class ResultPolicy:
                 field.applied_mask,
                 "null",
                 "redact",
+                # whole-value prior masks leave nothing to redact; hash and partial are refused
+                *(("redact_spans",) if field.applied_mask in ("null", "redact") else ()),
             ):
                 raise DeliveryDenied()
             strategies.append("plain" if strategy == field.applied_mask else strategy)
@@ -106,17 +110,28 @@ class ResultPolicy:
         for row in rows:
             if len(row) != len(fields):
                 raise DeliveryDenied()
-            output.append([_protect(x, s) for x, s in zip(row, strategies, strict=True)])
+            output.append(
+                [_protect(x, s, self.detectors) for x, s in zip(row, strategies, strict=True)]
+            )
         return output
 
 
-def _protect(value: Any, strategy: str) -> Any:
+def _protect(value: Any, strategy: str, detectors: Sequence[Detector] = ()) -> Any:
     if strategy == "null":
         return None
     if strategy == "redact":
         return "***"
     if value is None or strategy == "plain":
         return value
+    if strategy == "redact_spans":
+        if isinstance(value, str):
+            try:
+                return redact_spans(value, detectors)
+            except Exception:  # a faulty detector must never let the raw value through
+                raise DeliveryDenied() from None
+        if isinstance(value, (int, float)):
+            return value
+        raise DeliveryDenied()
     if not isinstance(value, (str, int, float)):
         raise DeliveryDenied()
     if strategy == "partial":

@@ -87,7 +87,7 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
     },
     "masked_columns": {
         "type": "object",
-        "additionalProperties": {"enum": ["null", "redact", "hash", "partial"]},
+        "additionalProperties": {"enum": list(MASK_STRATEGIES)},
         "description": "table.column → mask. Selectable but masked; never usable in filters, "
         "joins, grouping or ordering.",
     },

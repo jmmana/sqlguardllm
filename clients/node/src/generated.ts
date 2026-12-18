@@ -34,7 +34,7 @@ export type Policy = {
   /** Generate the rewritten SQL in this dialect instead of dialect. */
   output_dialect?: (string | null);
   /** table.column → mask. Selectable but masked; never usable in filters, joins, grouping or ordering. */
-  masked_columns?: Record<string, "null" | "redact" | "hash" | "partial">;
+  masked_columns?: Record<string, "null" | "redact" | "hash" | "partial" | "redact_spans">;
   /** Table → minimum group size k: only aggregates, groups of at least k rows. */
   aggregate_only?: Record<string, number>;
   /** Table → columns. Lets * over a table with masked columns be expanded. */
@@ -81,7 +81,7 @@ export type Policy = {
   /** Experimental. Kinds of sensitive data and what happens to them. They compile into hidden_columns and masked_columns; an explicit entry there wins. */
   data_classes?: (null | Record<string, {
     action: "hide" | "mask";
-    strategy?: "null" | "redact" | "hash" | "partial";
+    strategy?: "null" | "redact" | "hash" | "partial" | "redact_spans";
   }>);
   /** Experimental. table.column -> a class defined in data_classes. */
   column_classes?: (null | Record<string, string>);

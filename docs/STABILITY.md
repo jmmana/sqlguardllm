@@ -32,6 +32,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 
 - `Policy.from_database` and the `sqlguardllm[db]` extra.
 - Proxy mode (`sqlguardllm proxy`).
+- The `redact_spans` mask strategy, `sqlguardllm.span_redaction` and `ResultPolicy(detectors=...)` ([RESULT_DELIVERY.md](RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)). Everywhere except `ResultPolicy` it behaves as `redact`.
 - `sqlguardllm doctor` and the `sqlguardllm.doctor` module.
 - Controlled writes: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult`, and the codes `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
