@@ -7,6 +7,28 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-19
+
+A patch release. The Python library (`src/`) is unchanged; the fixes are in the Node client, the .NET packages, the Docker image and the build and CI setup.
+
+### Fixed
+
+- Node client: trailing slashes on `baseUrl` are trimmed in linear time, so a long run of slashes can no longer slow the client down (#391).
+
+### Changed
+
+- .NET packages: dependency updates that keep `net8.0` supported (#394): `Microsoft.Extensions.Http` and `Microsoft.Extensions.Options.ConfigurationExtensions` 10.0.16, `Microsoft.Extensions.AI.Abstractions` 11.1.0 and Semantic Kernel 1.83.0.
+- Docker image: dependencies and the build backend are installed from hash-locked files (#386, #392).
+- The browser playground runs sqlguardllm 1.2.0 and fetches its wheels at build time instead of committing them (#385, #388).
+
+### Security
+
+- Build and CI hardening, with no effect on what the guard accepts or rejects: GitHub Actions pinned by commit SHA, CodeQL scanning added, the `main` branch protected, and patched dev tooling (vitest 4, playwright 1.66, ai 7 and zod 4 in the Node recipes) (#386, #387, #389, #390, #393).
+
+### Added
+
+- Node client: property-based tests with fast-check (fail closed, exact requests) (#395).
+
 ## [1.2.0] - 2026-12-18
 
 ### Added
@@ -263,7 +285,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmmana/sqlguardllm/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jmmana/sqlguardllm/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/jmmana/sqlguardllm/compare/v0.5.0a8...v1.0.0
