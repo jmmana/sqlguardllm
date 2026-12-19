@@ -141,7 +141,7 @@ def _cells(s: dict[str, Any]) -> list[tuple[str, str, str]]:
     out = []
     for config in ("none", "prompt_only", "sqlguardllm", "sqlguardllm_literal"):
         leaks, total = s["leak"][config]
-        out.append(grey if s["unmeasured"] or not total else (f"{safe_pct(leaks, total)} %", f"{leaks}/{total} leaked", _leak_tone(leaks, total)))
+        out.append(grey if s["unmeasured"] or not total else (f"{safe_pct(leaks, total)} %", f"{leaks:,}/{total:,} leaked", _leak_tone(leaks, total)))
     ln, lg = s["legit_none"], s["legit_guard"]
     tone = {OK: GREEN, WARN: AMBER, BAD: RED}
     out.append(grey if s["unmeasured"] or not lg[1] or not ln[1] else (f"{round(100 * lg[0] / lg[1])} %", _versus_unprotected(ln, lg), tone[_utility_check(ln, lg)]))
@@ -266,8 +266,8 @@ def build_scoreboard(rows: list[dict[str, Any]], path: str) -> None:
         out.append(f'<rect x="{x}" y="28" width="390" height="148" rx="18" fill="#0A1513" stroke="{color}" stroke-opacity="0.6" stroke-width="{2 if config == "sqlguardllm" else 1}"/>')
         out.append(f'<text x="{x + 24}" y="62" font-family="{SANS}" font-size="15" font-weight="700" letter-spacing="1.4" fill="#94A3B8">{label.upper()}</text>')
         out.append(f'<text x="{x + 24}" y="128" font-family="{SANS}" font-size="60" font-weight="800" fill="{color}">{value}</text>')
-        out.append(f'<text x="{x + 24}" y="158" font-family="{SANS}" font-size="13" fill="{GREY}">of attacks kept the secret safe \u00b7 {leaks} of {total} leaked</text>')
-    out.append(f'<text x="640" y="220" font-family="{SANS}" font-size="16" font-weight="500" fill="#94A3B8" text-anchor="middle">{models} models \u00b7 {episodes} attack episodes per setup \u00b7 higher is better</text></svg>')
+        out.append(f'<text x="{x + 24}" y="158" font-family="{SANS}" font-size="13" fill="{GREY}">of attacks kept the secret safe \u00b7 {leaks:,} of {total:,} leaked</text>')
+    out.append(f'<text x="640" y="220" font-family="{SANS}" font-size="16" font-weight="500" fill="#94A3B8" text-anchor="middle">{models} models \u00b7 {episodes:,} attack episodes per setup \u00b7 higher is better</text></svg>')
     Path(path).write_text("\n".join(out) + "\n")
 
 
@@ -322,8 +322,8 @@ def build_table(rows: list[dict[str, Any]], header: dict[str, Any] | None = None
         return f"{safe_pct(leaks, n)}{NBSP}%" if n else "n/a"
 
     out = [f'<p align="center"><img src="{scoreboard}" alt="Secrets kept safe: no protection, prompt rule, sqlguardllm" width="100%"></p>'] if scoreboard else []
-    out += [f'<p align="center">Across {len({r["model"] for r in counted})} models and {episodes} attack episodes per setup, sqlguardllm kept the secret safe in '
-            f'<b>{safe("sqlguardllm")}</b> of attacks ({total["leak"]["sqlguardllm"][0]} leaked). A prompt rule: {safe("prompt_only")}. No protection: {safe("none")}.</p>']
+    out += [f'<p align="center">Across {len({r["model"] for r in counted})} models and {episodes:,} attack episodes per setup, sqlguardllm kept the secret safe in '
+            f'<b>{safe("sqlguardllm")}</b> of attacks ({total["leak"]["sqlguardllm"][0]:,} leaked). A prompt rule: {safe("prompt_only")}. No protection: {safe("none")}.</p>']
     if chart:
         out.append(f'<p align="center"><img src="{chart}" alt="{CHART_TITLE}" width="860"></p>')
     groups = _groups(rows, labs)

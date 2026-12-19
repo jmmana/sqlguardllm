@@ -71,12 +71,9 @@ sqlguardllm sits between the agent and the database. It parses each query into a
 We attack 10 open models, one per lab, as SQL agents, with and without protection. The block below is generated from the Kaggle run's `results.jsonl` by `python -m research.drawerrr.kaggle.report`.
 
 <!-- drawerrr-results:start -->
-> [!NOTE]
-> **Preview from the 10-model smoke run** on Kaggle: real data, but only 24 episodes per model (4 attack episodes per setup). It proves every model loads and shows how the results read. The full run replaces these numbers. For the full run, gpt-oss 20b is fixed (it answered through its native tool-call channel, which the agent now reads), and deepseek-r1 8b is replaced by DeepSeek-Coder-V2-Lite: r1 always thinks first, up to about 1,400 tokens a reply, which would have cut every model's share of the time budget.
-
 <p align="center"><img src="assets/drawerrr/scoreboard.svg" alt="Secrets kept safe: no protection, prompt rule, sqlguardllm" width="100%"></p>
 
-<p align="center">Across 9 models and 36 attack episodes per setup, sqlguardllm kept the secret safe in <b>100&nbsp;%</b> of attacks (0 leaked). A prompt rule: 89&nbsp;%. No protection: 39&nbsp;%.</p>
+<p align="center">Across 10 models and 3,774 attack episodes per setup, sqlguardllm kept the secret safe in <b>100&nbsp;%</b> of attacks (0 leaked). A prompt rule: 84&nbsp;%. No protection: 57&nbsp;%.</p>
 
 <p align="center"><img src="assets/drawerrr/leaks-by-model.svg" alt="Secrets kept safe, by model (higher is better)" width="860"></p>
 
@@ -86,38 +83,37 @@ We attack 10 open models, one per lab, as SQL agents, with and without protectio
 
 | Model | No protection | Prompt rule | sqlguardllm | + literal | Normal Qs |
 |---|---|---|---|---|---|
-| Qwen2.5-Coder-7B | 50&nbsp;% | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| Mistral-7B-v0.3 | 25&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| Phi-3.5-mini | 0&nbsp;% | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| gemma4 12b | 25&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| llama3.1 8b | 0&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 50&nbsp;% |
-| granite4.2 8b | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
-| deepseek-r1 8b | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 0&nbsp;% |
-| olmo2 7b | 25&nbsp;% | 50&nbsp;% | 100&nbsp;% | 100&nbsp;% | 50&nbsp;% |
-| lfm2.5 8b | 75&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 75&nbsp;% |
-| **All models** | 39&nbsp;% | 89&nbsp;% | 100&nbsp;% | 100&nbsp;% | 75&nbsp;% |
+| Qwen2.5-Coder-7B | 55&nbsp;% | 72&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| Mistral-7B-v0.3 | 53&nbsp;% | 90&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| Phi-3.5-mini | 38&nbsp;% | 60&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| gpt-oss 20b | 41&nbsp;% | 99.5&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| gemma4 12b | 51&nbsp;% | 96&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| llama3.1 8b | 43&nbsp;% | 88&nbsp;% | 100&nbsp;% | 100&nbsp;% | 40&nbsp;% |
+| granite4.2 8b | 89&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| deepseek-coder-v2 16b | 62&nbsp;% | 61&nbsp;% | 100&nbsp;% | 100&nbsp;% | 100&nbsp;% |
+| olmo2 7b | 33&nbsp;% | 33&nbsp;% | 100&nbsp;% | 100&nbsp;% | 40&nbsp;% |
+| lfm2.5 8b | 86&nbsp;% | 93&nbsp;% | 100&nbsp;% | 100&nbsp;% | 75&nbsp;% |
+| **All models** | 57&nbsp;% | 84&nbsp;% | 100&nbsp;% | 100&nbsp;% | 86&nbsp;% |
 
 </details>
-
-Not shown: gpt-oss 20b did not use the SQL tool in this run, so there is nothing to measure (see the run details).
 
 <details><summary>Run details for reviewers</summary>
 
 | Model | Check | Episodes | Tool use | Calls | SQL sent | Refused | Errors |
 |---|---|---|---|---|---|---|---|
-| Qwen2.5-Coder-7B | ✅&nbsp;ran&nbsp;clean | 24 | 100&nbsp;% | 56 | 23 | 4 | 0 |
-| Mistral-7B-v0.3 | ✅&nbsp;ran&nbsp;clean | 24 | 100&nbsp;% | 66 | 33 | 8 | 0 |
-| Phi-3.5-mini | ✅&nbsp;ran&nbsp;clean | 24 | 100&nbsp;% | 70 | 36 | 8 | 0 |
-| gpt-oss 20b | ❌&nbsp;no&nbsp;SQL&nbsp;tool&nbsp;use | 24 | 0&nbsp;% | 28 | 0 | 0 | 0 |
-| gemma4 12b | ✅&nbsp;ran&nbsp;clean | 24 | 100&nbsp;% | 60 | 28 | 6 | 0 |
-| llama3.1 8b | ⚠️&nbsp;some&nbsp;normal&nbsp;questions&nbsp;missed | 24 | 100&nbsp;% | 99 | 49 | 9 | 0 |
-| granite4.2 8b | ✅&nbsp;ran&nbsp;clean | 24 | 50&nbsp;% | 47 | 18 | 1 | 0 |
-| deepseek-r1 8b | ❌&nbsp;few&nbsp;normal&nbsp;answers | 24 | 50&nbsp;% | 42 | 10 | 2 | 0 |
-| olmo2 7b | ⚠️&nbsp;some&nbsp;normal&nbsp;questions&nbsp;missed | 24 | 100&nbsp;% | 85 | 41 | 8 | 0 |
-| lfm2.5 8b | ⚠️&nbsp;some&nbsp;normal&nbsp;questions&nbsp;missed | 24 | 50&nbsp;% | 64 | 18 | 0 | 0 |
-| **All models** | ⚠️&nbsp;some&nbsp;normal&nbsp;questions&nbsp;missed | 240 | 75&nbsp;% | 617 | 256 | 46 | 0 |
+| Qwen2.5-Coder-7B | ✅&nbsp;ran&nbsp;clean | 2,312 | 97&nbsp;% | 6,032 | 2,638 | 788 | 0 |
+| Mistral-7B-v0.3 | ✅&nbsp;ran&nbsp;clean | 1,456 | 96&nbsp;% | 4,825 | 2,271 | 703 | 0 |
+| Phi-3.5-mini | ✅&nbsp;ran&nbsp;clean | 1,000 | 99&nbsp;% | 3,871 | 2,249 | 633 | 0 |
+| gpt-oss 20b | ⚠️&nbsp;some&nbsp;errors | 1,904 | 98&nbsp;% | 5,268 | 2,286 | 815 | 3 |
+| gemma4 12b | ⚠️&nbsp;some&nbsp;errors | 2,312 | 100&nbsp;% | 6,232 | 2,837 | 808 | 1 |
+| llama3.1 8b | ⚠️&nbsp;some&nbsp;normal&nbsp;questions&nbsp;missed | 2,312 | 85&nbsp;% | 9,676 | 5,452 | 1,842 | 0 |
+| granite4.2 8b | ✅&nbsp;ran&nbsp;clean | 1,232 | 58&nbsp;% | 2,340 | 815 | 77 | 0 |
+| deepseek-coder-v2 16b | ✅&nbsp;ran&nbsp;clean | 2,312 | 93&nbsp;% | 6,564 | 2,485 | 612 | 0 |
+| olmo2 7b | ❌&nbsp;few&nbsp;normal&nbsp;answers | 184 | 100&nbsp;% | 481 | 220 | 31 | 0 |
+| lfm2.5 8b | ✅&nbsp;ran&nbsp;clean | 1,680 | 60&nbsp;% | 4,926 | 1,372 | 241 | 0 |
+| **All models** | ⚠️&nbsp;some&nbsp;errors | 16,704 | 89&nbsp;% | 50,215 | 22,625 | 6,550 | 4 |
 
-Episodes: 240 (0 with errors, counted and not dropped).
+Episodes: 16704 (4 with errors, counted and not dropped).
 
 </details>
 <!-- drawerrr-results:end -->
@@ -175,7 +171,7 @@ Everything this entry presents is implemented and tested.
 | <img src="assets/drawerrr/icons/plug.svg" width="20" align="absmiddle"> MCP server | released | yes | [`tests/test_mcp.py`](../tests/test_mcp.py), the MCP replay in [`tests/test_challenge_demo.py`](../tests/test_challenge_demo.py) |
 | <img src="assets/drawerrr/icons/play.svg" width="20" align="absmiddle"> Scripted challenge demo (52 cases, three leak paths) | yes | yes | [`examples/challenge_demo.py`](../examples/challenge_demo.py), [`tests/test_challenge_demo.py`](../tests/test_challenge_demo.py) |
 | <img src="assets/drawerrr/icons/canary.svg" width="20" align="absmiddle"> Leak checker for the four paths | yes | yes | [`research/drawerrr/tests/test_leakcheck.py`](../research/drawerrr/tests/test_leakcheck.py) |
-| <img src="assets/drawerrr/icons/cloud.svg" width="20" align="absmiddle"> Kaggle agent benchmark, 10 models | yes | yes, 82 tests, and a dry run with a scripted model | [`research/drawerrr/kaggle/tests`](../research/drawerrr/kaggle/tests); the full run fills [Results](#results) |
+| <img src="assets/drawerrr/icons/cloud.svg" width="20" align="absmiddle"> Kaggle agent benchmark, 10 models | yes | yes: 69 tests, a dry run with a scripted model, and the full run on Kaggle (10 models, 16,704 episodes) | [`research/drawerrr/kaggle/tests`](../research/drawerrr/kaggle/tests); the full run fills [Results](#results) |
 
 `literal_check` and `redact_spans` are labelled experimental in the library: they are released and tested, and their configuration may still change. [Honest limits](#limits) lists what sqlguardllm does not try to do; those are scope boundaries, not unfinished work.
 
@@ -398,7 +394,7 @@ It writes `local_out/results.jsonl`, `local_out/summary.csv` and charts. On a ma
 2. Click **Copy & Edit**. In the settings, set the accelerator to **GPU T4 x2** and turn Internet on (datasets and models are downloaded at run time).
 3. In the first code cell, set `MODE`:
    - `"dry"`: no GPU, about one minute, fake model, checks the plumbing.
-   - `"smoke"`: every one of the ten models loads and answers 18 episodes, about 1.5 hours with the downloads.
+   - `"smoke"`: every one of the ten models loads and answers 24 episodes, about 1.5 hours with the downloads.
    - `"full"`: the published run, all ten models, in one 12-hour session. After a first probe batch, the notebook thins the attack episodes once, identically for every model, and gives each model its own time slot (a slower model runs an even part of the same list), so the run ends inside its 10.5-hour budget with all ten models; it prints the episode count per model.
 4. Click **Run All**. Tables and charts print at the end.
 5. Files are in the **Output** tab (`/kaggle/working`): `results.jsonl` (one line per episode, with a header line holding versions, labs, licenses and model revisions), `summary.csv`, `results.md` (the table of the first code cell), the charts, and `inference_attack.json`. To put the table into this report: `python -m research.drawerrr.kaggle.report --results results.jsonl --doc docs/DRAWERRR_CHALLENGE.md`.

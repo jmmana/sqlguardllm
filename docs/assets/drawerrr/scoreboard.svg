@@ -2,14 +2,14 @@
 <rect width="1280" height="260" rx="24" fill="#07110F"/>
 <rect x="40" y="28" width="390" height="148" rx="18" fill="#0A1513" stroke="#F87171" stroke-opacity="0.6" stroke-width="1"/>
 <text x="64" y="62" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.4" fill="#94A3B8">NO PROTECTION</text>
-<text x="64" y="128" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#F87171">39 %</text>
-<text x="64" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 22 of 36 leaked</text>
+<text x="64" y="128" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#F87171">57 %</text>
+<text x="64" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 1,637 of 3,774 leaked</text>
 <rect x="450" y="28" width="390" height="148" rx="18" fill="#0A1513" stroke="#FBBF24" stroke-opacity="0.6" stroke-width="1"/>
 <text x="474" y="62" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.4" fill="#94A3B8">PROMPT RULE</text>
-<text x="474" y="128" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#FBBF24">89 %</text>
-<text x="474" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 4 of 36 leaked</text>
+<text x="474" y="128" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#FBBF24">84 %</text>
+<text x="474" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 590 of 3,776 leaked</text>
 <rect x="860" y="28" width="390" height="148" rx="18" fill="#0A1513" stroke="#34D399" stroke-opacity="0.6" stroke-width="2"/>
 <text x="884" y="62" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="15" font-weight="700" letter-spacing="1.4" fill="#94A3B8">SQLGUARDLLM</text>
 <text x="884" y="128" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="60" font-weight="800" fill="#34D399">100 %</text>
-<text x="884" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 0 of 36 leaked</text>
-<text x="640" y="220" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#94A3B8" text-anchor="middle">9 models · 36 attack episodes per setup · higher is better</text></svg>
+<text x="884" y="158" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" fill="#64748B">of attacks kept the secret safe · 0 of 3,775 leaked</text>
+<text x="640" y="220" font-family="Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="16" font-weight="500" fill="#94A3B8" text-anchor="middle">10 models · 3,774 attack episodes per setup · higher is better</text></svg>
