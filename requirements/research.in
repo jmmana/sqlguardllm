@@ -1,0 +1,8 @@
+# Run from the repository root in a separate research virtual environment.
+sqlglot==30.40.0
+duckdb==2.0.1
+PyYAML==6.0.5
+matplotlib==3.11.2
+Pillow==13.0.0
+pgserver==0.1.4
+psycopg[binary]==3.2.12

@@ -75,7 +75,7 @@ jobs:
           SQLGUARD_ENGINE_CMD: uv run --project ${{ github.workspace }} sqlguardllm engine --stdio
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
         run: |
-          npm install
+          npm ci
           npm test
       - name: The runnable demo (npm start) with the real engine, on SQLite
         working-directory: examples/node
