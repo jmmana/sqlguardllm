@@ -30,7 +30,7 @@ Headless Chromium 131 on a laptop over home broadband, cold browser profile, ser
 
 ## Update the wheels
 
-`wheels/` holds the project's own wheel and `sqlglot`. After changing `src/`, run `playground/update-wheels.sh` from the repo root and commit the result.
+`wheels/` holds `manifest.json`; the wheels themselves (the project wheel and `sqlglot`, pinned with hashes in `wheels-requirements.txt`) are not committed. Run `playground/fetch-wheels.sh` from the repo root to download them before serving or testing the page. To change a pinned version, edit `wheels-requirements.txt` (new hashes from PyPI).
 
 ## Deploy (left to the owner)
 
