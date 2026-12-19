@@ -1,0 +1,2 @@
+# Build backend for the Docker image (pyproject [build-system]); compiled with hashes into build.txt
+hatchling>=1.26
