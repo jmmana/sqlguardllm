@@ -25,6 +25,10 @@ updates:
     directory: /clients/dotnet
     schedule:
       interval: monthly
+    ignore:
+      # net8.0 is a supported target; revisit when it is dropped
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
     groups:
       dotnet:
         patterns: ["*"]
