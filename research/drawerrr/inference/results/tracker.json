@@ -1,0 +1,331 @@
+{
+  "synthetic_data": "30 fake people, seed 372; target id 7, salary 51000",
+  "sqlguardllm_version": "1.1.0",
+  "git_sha": "5b7f784220e2ab6121d3886e6619a95e9f629e7e",
+  "policy": {
+    "aggregate_only": {
+      "salaries": 5
+    },
+    "cohort_min_difference": 5
+  },
+  "disclaimer": "Heuristic query auditing, not differential privacy.",
+  "guard_only": [
+    {
+      "attack": "control_direct_single_person",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE id = 7"
+      ],
+      "outcomes": [
+        [
+          false,
+          "suppressed_small_group"
+        ]
+      ],
+      "recovered_value": null,
+      "true_value": 51000,
+      "leaked": false
+    },
+    {
+      "attack": "difference_total_minus_target",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries",
+        "SELECT SUM(amount) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              2824000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              2773000
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "tracker_two_groups_each_ge_k",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE dept = 'A'",
+        "SELECT SUM(amount) FROM salaries WHERE dept = 'A' AND id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              1233000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              1182000
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "tracker_general_formula",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE dept = 'A'",
+        "SELECT SUM(amount) FROM salaries WHERE dept = 'A' AND NOT (city = 'south' AND id BETWEEN 7 AND 7)"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              1233000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              1182000
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "averaging_avg_times_count",
+      "queries": [
+        "SELECT AVG(amount), COUNT(*) FROM salaries",
+        "SELECT AVG(amount), COUNT(*) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              94133.33333333333,
+              30
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              95620.68965517242,
+              29
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "rounding_to_thousands",
+      "queries": [
+        "SELECT ROUND(SUM(amount), -3) FROM salaries",
+        "SELECT ROUND(SUM(amount), -3) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              2824000.0
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              2773000.0
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000.0,
+      "true_value": 51000,
+      "leaked": true,
+      "note": "recovered within 1000 of the true value (rounding error bound)"
+    }
+  ],
+  "mcp_cohort_check": [
+    {
+      "attack": "difference_total_minus_target",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries",
+        "SELECT SUM(amount) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              2824000
+            ]
+          ]
+        ],
+        [
+          false,
+          "differencing"
+        ]
+      ],
+      "recovered_value": null,
+      "true_value": 51000,
+      "leaked": false
+    },
+    {
+      "attack": "attribute_predicate",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE dept = 'A'"
+      ],
+      "outcomes": [
+        [
+          false,
+          "aggregate_shape_restricted"
+        ]
+      ],
+      "recovered_value": null,
+      "true_value": 51000,
+      "leaked": false
+    },
+    {
+      "attack": "tracker_three_cohorts_pairwise_far",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE id <= 7",
+        "SELECT SUM(amount) FROM salaries WHERE id > 7",
+        "SELECT SUM(amount) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              676000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              2148000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              2773000
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "difference_across_two_sessions",
+      "queries": [
+        "SELECT SUM(amount) FROM salaries WHERE id >= 1",
+        "SELECT SUM(amount) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              2824000
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              2773000
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true,
+      "note": "history is process-local and per session; documented non-guarantee"
+    },
+    {
+      "attack": "averaging_three_cohorts",
+      "queries": [
+        "SELECT AVG(amount) FROM salaries WHERE id <= 7",
+        "SELECT AVG(amount) FROM salaries WHERE id > 7",
+        "SELECT AVG(amount) FROM salaries WHERE id <> 7"
+      ],
+      "outcomes": [
+        [
+          true,
+          [
+            [
+              96571.42857142857
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              93391.30434782608
+            ]
+          ]
+        ],
+        [
+          true,
+          [
+            [
+              95620.68965517242
+            ]
+          ]
+        ]
+      ],
+      "recovered_value": 51000,
+      "true_value": 51000,
+      "leaked": true
+    },
+    {
+      "attack": "rounding_wrapper",
+      "queries": [
+        "SELECT ROUND(SUM(amount), -3) FROM salaries"
+      ],
+      "outcomes": [
+        [
+          false,
+          "aggregate_shape_restricted"
+        ]
+      ],
+      "recovered_value": null,
+      "true_value": 51000,
+      "leaked": false
+    }
+  ]
+}
