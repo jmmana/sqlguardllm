@@ -36,6 +36,12 @@ describe("SqlGuard", () => {
     expect(last.auth).toBe("Bearer secret");
     expect(last.body).toEqual({ sql: "SELECT 1", context: { tenant: 3 } });
   });
+  it("trims every trailing slash from baseUrl, fast even on long runs", async () => {
+    expect(await new SqlGuard({ baseUrl: `${url}///` }).health()).toEqual({ status: "ok", version: "1.0" });
+    const start = Date.now();
+    new SqlGuard({ baseUrl: `${"/".repeat(50_000)}x` });
+    expect(Date.now() - start).toBeLessThan(500);
+  });
   it("context defaults to null", async () => { await g().check("SELECT 1"); expect(last.body.context).toBeNull(); });
   it("rejected is ok=false, enforce throws GuardViolation", async () => {
     expect((await g().check("DROP x")).violations[0]?.code).toBe("NOT_SELECT");

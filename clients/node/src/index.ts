@@ -91,6 +91,13 @@ function parseCheck(d: unknown): CheckResult {
 const asyncDispose: typeof Symbol.asyncDispose = (Symbol as { asyncDispose?: symbol }).asyncDispose as typeof Symbol.asyncDispose
   ?? (Symbol.for("Symbol.asyncDispose") as typeof Symbol.asyncDispose);
 
+/** Remove every trailing "/" in linear time (a /\/+$/ regex is quadratic on long runs of slashes). */
+function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url.charCodeAt(end - 1) === 47) end--;
+  return url.slice(0, end);
+}
+
 export class SqlGuard {
   private readonly baseUrl: string = "";
   private readonly token: string | undefined;
@@ -115,7 +122,7 @@ export class SqlGuard {
       return;
     }
     if (!opts || typeof opts.baseUrl !== "string" || !opts.baseUrl) throw new TypeError("baseUrl is required");
-    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.baseUrl = trimTrailingSlashes(opts.baseUrl);
     this.token = opts.token;
     this.timeoutMs = opts.timeoutMs ?? 5000;
     const f = opts.fetch ?? (globalThis.fetch as Fetch | undefined);
