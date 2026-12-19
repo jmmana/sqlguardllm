@@ -51,11 +51,14 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "tsup": "^8.3.0",
+    "tsup": "^8.5.1",
     "typescript": "^5.6.0",
-    "vitest": "^2.1.0"
+    "vitest": "^4.1.12"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "overrides": {
+    "esbuild": "^0.28.1"
   }
 }
