@@ -1,0 +1,3 @@
+# Exact wheels the playground installs in the browser (fetched at build time, never committed).
+sqlguardllm==0.5.0a1 --hash=sha256:8ac81801558374963cc655ce82e6b57c111176578870c99746c28b4323321230
+sqlglot==30.35.0 --hash=sha256:136757a9845f4225f25613b26fc4e778e679c7a40b15bcc9b84e61bfc50c6dd8

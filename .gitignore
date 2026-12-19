@@ -27,3 +27,6 @@ research/paper/*.fls
 research/paper/*.fdb_latexmk
 docs/assets/demo-contact.*.png
 .hypothesis/
+
+# Built at fetch time by playground/fetch-wheels.sh
+playground/wheels/*.whl
