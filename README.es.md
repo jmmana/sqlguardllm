@@ -495,4 +495,6 @@ Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue pú
 <a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email-es.svg" height="36"></a>
 <a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website-es.svg" height="36"></a>
 
+<a href="https://www.buymeacoffee.com/jmmana"><img alt="Invítame un café" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50"></a>
+
 </div>
