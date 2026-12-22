@@ -495,6 +495,6 @@ A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue
 <a href="mailto:jmmana@gmail.com"><img alt="jmmana@gmail.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/email.svg" height="36"></a>
 <a href="https://warlockcode.com"><img alt="warlockcode.com" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/website.svg" height="36"></a>
 
-<a href="https://www.buymeacoffee.com/jmmana"><img alt="Buy me a coffee" src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="50"></a>
+<a href="https://github.com/sponsors/jmmana"><img alt="Sponsor jmmana on GitHub" src="https://img.shields.io/badge/Sponsor-%E2%9D%A4-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" height="36"></a>
 
 </div>
