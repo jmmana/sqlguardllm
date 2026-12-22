@@ -6,7 +6,7 @@ readme = "docs/pypi.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-authors = [{ name = "Juan Castillo" }]
+authors = [{ name = "Juan Manuel Castillo Pinto" }]
 keywords = ["sql", "llm", "security", "text-to-sql", "nl2sql", "sqlglot", "guardrails", "row-level-security", "ai-safety", "prompt-injection"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

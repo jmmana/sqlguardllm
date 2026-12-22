@@ -7,8 +7,8 @@ abstract: >-
   with derived tables, and bounded in rows, across the SQL dialects supported by sqlglot.
 type: software
 authors:
-  - family-names: Castillo
-    given-names: Juan
+  - family-names: Castillo Pinto
+    given-names: Juan Manuel
 repository-code: "https://github.com/jmmana/sqlguardllm"
 license: Apache-2.0
 keywords:

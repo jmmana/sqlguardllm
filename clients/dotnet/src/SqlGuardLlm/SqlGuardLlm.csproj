@@ -10,7 +10,7 @@
     <IsTrimmable>true</IsTrimmable>
     <IsAotCompatible>true</IsAotCompatible>
     <PackageId>SqlGuardLlm</PackageId>
-    <Authors>jmmana</Authors>
+    <Authors>Juan Manuel Castillo Pinto</Authors>
     <Description>Official .NET client for sqlguardllm, a SQL firewall for LLM apps. Runs the embedded engine in-process (no Python, no server) or talks to `sqlguardllm serve` over HTTP, and fails closed.</Description>
     <PackageTags>sql;llm;security;firewall;text-to-sql;sqlguardllm</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
