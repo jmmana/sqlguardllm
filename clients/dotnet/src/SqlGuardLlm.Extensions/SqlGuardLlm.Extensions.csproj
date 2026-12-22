@@ -8,7 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>SqlGuardLlm.Extensions</PackageId>
-    <Authors>jmmana</Authors>
+    <Authors>Juan Manuel Castillo Pinto</Authors>
     <Description>sqlguardllm for the .NET stack: AddSqlGuard for dependency injection, ADO.NET and Dapper helpers, and a Microsoft.Extensions.AI function that checks SQL before running it.</Description>
     <PackageTags>sql;llm;security;firewall;text-to-sql;sqlguardllm;dapper;ado.net;extensions-ai</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

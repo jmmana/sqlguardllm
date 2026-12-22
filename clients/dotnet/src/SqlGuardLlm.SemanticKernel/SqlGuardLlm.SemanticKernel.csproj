@@ -8,7 +8,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>SqlGuardLlm.SemanticKernel</PackageId>
-    <Authors>jmmana</Authors>
+    <Authors>Juan Manuel Castillo Pinto</Authors>
     <Description>Semantic Kernel function invocation filter that checks the SQL a model sends to a function with sqlguardllm before the function runs.</Description>
     <PackageTags>sql;llm;security;firewall;sqlguardllm;semantic-kernel</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
