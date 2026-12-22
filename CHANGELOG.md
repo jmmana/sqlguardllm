@@ -7,6 +7,14 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-22
+
+A patch release with package metadata only. The library, the clients and what the guard accepts or rejects are unchanged.
+
+### Changed
+
+- The author's full name, Juan Manuel Castillo Pinto, in the PyPI and NuGet package metadata and in `CITATION.cff` (#400).
+
 ## [1.2.1] - 2026-12-19
 
 A patch release. The Python library (`src/`) is unchanged; the fixes are in the Node client, the .NET packages, the Docker image and the build and CI setup.
@@ -285,7 +293,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/jmmana/sqlguardllm/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmmana/sqlguardllm/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/jmmana/sqlguardllm/compare/v1.0.0...v1.1.0
