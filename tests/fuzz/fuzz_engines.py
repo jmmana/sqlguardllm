@@ -192,6 +192,11 @@ class RemoteBackend(Backend):
                 conn,
                 f"IF DB_ID('{name}') IS NULL CREATE DATABASE {name}",
                 f"USE {name}",
+                # The optimizer picks a plan (a sort or a hash, say) from column statistics, which
+                # differ between the worlds, and a cut without a total order then keeps other rows:
+                # without statistics, plans are independent of data. Set before the data is loaded.
+                f"ALTER DATABASE {name} SET AUTO_CREATE_STATISTICS OFF",
+                f"ALTER DATABASE {name} SET AUTO_UPDATE_STATISTICS OFF",
                 *drops,
                 *_script(world),
             )
