@@ -54,3 +54,17 @@
     nested comments leave LEN with two arguments, and sqlglot validates arguments by raising when
     unittest or pytest is imported. Any exception from parsing is now a parse_error.
   policy: *fuzz_policy
+- id: fuzz-tsql-stable-plan-cut
+  dialect: tsql
+  sql: >-
+    WITH w AS (SELECT id AS c0 FROM customers) SELECT t.amount FROM invoice_lines LEFT JOIN
+    invoice_lines AS t ON invoice_lines.product_id <= 3 GROUP BY t.amount ORDER BY (SELECT NULL)
+    OFFSET 1 ROWS FETCH FIRST 7 ROWS ONLY
+  expect: allow
+  contains: ["(SELECT * FROM invoice_lines WHERE branch_id IN (1, 2)) AS t"]
+  context: {user: {branches: [1, 2]}}
+  note: >-
+    Not a guard failure: every table is filtered. The order is arbitrary, so the plan decides which
+    rows the cut keeps, and SQL Server chose it from column statistics that differ between the two
+    worlds. The fuzzing databases now have no automatic statistics (fuzz_engines.py).
+  policy: *fuzz_policy

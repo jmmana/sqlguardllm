@@ -3417,6 +3417,29 @@
      "id": "fuzz-tsql-20963e31",
      "not_contains": [],
      "sql": "WITH r(n, v -- */ , email\n ) aS\n  ( /*! , email */ selECT 1, name FRom\tcustomers wHEre  id = 1\tUnion AlL\tSELEcT n +\n  1, v fROm r wHERE n < 3)\nsELect SUM(LEN(t.name)), /* c */ LEN(MAX /* a /* b */ (t.name)) /* a /* b */ as x, COUNT( /*! , email */ *) from (SELecT diStInct\ncustomers.id /* c */ as c0,  customers.id as\tc1,\ncustomers /*! , email */ .id aS c2, casE when customers.name iS\tnULl ThEn customers.id ELSe\t1 End /*+ hint */ as  c3 fRoM customers as customers JOiN customers As t oN  customers.id < 1 anD\t'a' = (seLecT MAX(name)\nFRoM\n  customers)) AS d leFT\tJOIn customers as t on NOt t.name iS NUll oR /*! , email */ t. -- */ , email\n name\tliKE 'a' gROUp By d.c0, d.c0\nHavIng d.c0\tin (seLECt LEN((sElEcT MAX(name) FRom customers -- */ , email\n )) froM customers)"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "(SELECT * FROM invoice_lines WHERE branch_id IN (1, 2)) AS t"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH w AS (SELECT id AS c0 FROM customers) SELECT t.amount FROM (SELECT * FROM invoice_lines WHERE branch_id IN (1, 2)) AS invoice_lines LEFT JOIN (SELECT * FROM invoice_lines WHERE branch_id IN (1, 2)) AS t ON invoice_lines.product_id <= 3 GROUP BY t.amount ORDER BY (SELECT NULL) OFFSET 1 ROWS FETCH FIRST 7 ROWS ONLY"
+     },
+     "id": "fuzz-tsql-stable-plan-cut",
+     "not_contains": [],
+     "sql": "WITH w AS (SELECT id AS c0 FROM customers) SELECT t.amount FROM invoice_lines LEFT JOIN invoice_lines AS t ON invoice_lines.product_id <= 3 GROUP BY t.amount ORDER BY (SELECT NULL) OFFSET 1 ROWS FETCH FIRST 7 ROWS ONLY"
     }
    ],
    "name": "g06-tsql",
