@@ -473,7 +473,7 @@ Saltarse sqlguardllm es una vulnerabilidad de seguridad. **No abras un issue pú
 
 ## Licencia
 
-[Apache-2.0](LICENSE) © 2026 Juan Castillo. sqlguardllm nació dentro de [ChatIApp](https://github.com/jmmana/ChatIApp), un chat open source que convierte preguntas de negocio en SQL seguro.
+[Apache-2.0](LICENSE) © 2026 Juan Manuel Castillo Pinto. sqlguardllm nació dentro de [ChatIApp](https://github.com/jmmana/ChatIApp), un chat open source que convierte preguntas de negocio en SQL seguro.
 
 ## Descargas
 
