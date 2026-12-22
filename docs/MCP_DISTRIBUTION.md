@@ -26,7 +26,7 @@ The [distribution epic](https://github.com/jmmana/sqlguardllm/issues/132) tracks
 
 | Channel | Issue | Status | Evidence |
 | --- | --- | --- | --- |
-| Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `1.2.1` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.1) |
+| Official MCP Registry | [#135](https://github.com/jmmana/sqlguardllm/issues/135) | Published and active, `1.2.2` | [Public registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.2) |
 | Awesome MCP Servers | [#137](https://github.com/jmmana/sqlguardllm/issues/137) | Submitted November 30, 2026 UTC. Still awaiting upstream review on December 4 | [PR #21180](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) |
 | Glama | [#138](https://github.com/jmmana/sqlguardllm/issues/138) | Public listing verified December 4, 2026. The tracking issue records the original four-tool runtime inspection | [Listing](https://glama.ai/mcp/servers/jmmana/sqlguardllm) and [schema](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | MCP.so | [#139](https://github.com/jmmana/sqlguardllm/issues/139) | Local tracking closed December 1, 2026. The form required payment at that check | [Submission form](https://mcp.so/submit) |

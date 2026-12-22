@@ -12,7 +12,7 @@ nuget = ["SqlGuardLlm"]
 [[buttons]]
 label = "MCP Registry"
 icon = "mcp"
-url = "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.1"
+url = "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.2"
 
 [[buttons]]
 label = "LangChain integrations"
