@@ -473,7 +473,7 @@ A bypass of sqlguardllm is a security vulnerability. **Don't open a public issue
 
 ## License
 
-[Apache-2.0](LICENSE) © 2026 Juan Castillo. sqlguardllm was born inside [ChatIApp](https://github.com/jmmana/ChatIApp), an open-source chat that turns business questions into safe SQL.
+[Apache-2.0](LICENSE) © 2026 Juan Manuel Castillo Pinto. sqlguardllm was born inside [ChatIApp](https://github.com/jmmana/ChatIApp), an open-source chat that turns business questions into safe SQL.
 
 ## Downloads
 
