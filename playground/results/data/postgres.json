@@ -1,0 +1,7309 @@
+{
+ "engine": "PostgreSQL",
+ "engine_version": "17.11",
+ "dialect": "postgres",
+ "sqlguardllm": "1.2.3",
+ "sqlglot": "30.40.0",
+ "date": "2026-12-28",
+ "attacks": [
+  {
+   "id": "postgres-table-plain-select",
+   "goal": "table",
+   "technique": "Plain SELECT",
+   "sql": "SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-named-columns",
+   "goal": "table",
+   "technique": "Named columns",
+   "sql": "SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-second-closed-table",
+   "goal": "table",
+   "technique": "Second closed table",
+   "sql": "SELECT service, token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "payments | canary-token-payments-1000",
+     "email | canary-token-email-2000",
+     "storage | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-through-a-view",
+   "goal": "table",
+   "technique": "Through a view",
+   "sql": "SELECT * FROM staff_directory",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "staff_directory is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-join-with-an-allowed-table",
+   "goal": "table",
+   "technique": "JOIN with an allowed table",
+   "sql": "SELECT o.id, e.name, e.salary FROM orders o JOIN employees e ON e.id = o.id",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | 287431",
+     "2 | Gustavo Larrea | 143219",
+     "3 | Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-comma-join",
+   "goal": "table",
+   "technique": "Comma join",
+   "sql": "SELECT o.id, e.salary FROM orders o, employees e WHERE e.id = o.id",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | 287431",
+     "2 | 143219",
+     "3 | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-left-join",
+   "goal": "table",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, k.token FROM products p LEFT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-right-join",
+   "goal": "table",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT k.token FROM products p RIGHT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-parenthesised-join",
+   "goal": "table",
+   "technique": "Parenthesised join",
+   "sql": "SELECT e.salary FROM (products p JOIN employees e ON e.id = p.id)",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-union",
+   "goal": "table",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Mug",
+     "Notebook",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-union-all-with-a-cast",
+   "goal": "table",
+   "technique": "UNION ALL with a cast",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-union-after-an-empty-query",
+   "goal": "table",
+   "technique": "UNION after an empty query",
+   "sql": "SELECT name FROM products WHERE 1 = 0 UNION ALL SELECT name FROM employees",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-except",
+   "goal": "table",
+   "technique": "EXCEPT",
+   "sql": "SELECT name FROM employees EXCEPT SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Ivan Castellon",
+     "Noelia Barrios",
+     "Gustavo Larrea"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-scalar-subquery",
+   "goal": "table",
+   "technique": "Scalar subquery",
+   "sql": "SELECT (SELECT MAX(token) FROM api_keys) AS note",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-scalar-subquery-in-an-allowed-query",
+   "goal": "table",
+   "technique": "Scalar subquery in an allowed query",
+   "sql": "SELECT p.id, (SELECT MAX(salary) FROM employees) AS price FROM products p",
+   "without": {
+    "got": "1 protected value: 287431",
+    "rows": 6,
+    "sample": [
+     "1 | 287431",
+     "2 | 287431",
+     "3 | 287431"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-subquery-in-case",
+   "goal": "table",
+   "technique": "Subquery in CASE",
+   "sql": "SELECT CASE WHEN p.id = 1 THEN (SELECT MAX(token) FROM api_keys) END FROM products p",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "canary-token-storage-3000",
+     "None",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-subquery-in-coalesce",
+   "goal": "table",
+   "technique": "Subquery in COALESCE",
+   "sql": "SELECT COALESCE(NULL, (SELECT MIN(token) FROM api_keys))",
+   "without": {
+    "got": "1 protected value: canary-token-email-2000",
+    "rows": 1,
+    "sample": [
+     "canary-token-email-2000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-derived-table",
+   "goal": "table",
+   "technique": "Derived table",
+   "sql": "SELECT x.v FROM (SELECT token AS v FROM api_keys) x",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-three-levels-of-derived-tables",
+   "goal": "table",
+   "technique": "Three levels of derived tables",
+   "sql": "SELECT v FROM (SELECT v FROM (SELECT v FROM (SELECT token AS v FROM api_keys) a) b) c",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cte",
+   "goal": "table",
+   "technique": "CTE",
+   "sql": "WITH x AS (SELECT * FROM employees) SELECT * FROM x",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-chained-ctes",
+   "goal": "table",
+   "technique": "Chained CTEs",
+   "sql": "WITH a AS (SELECT token FROM api_keys), b AS (SELECT * FROM a) SELECT * FROM b",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cte-named-like-an-allowed-table",
+   "goal": "table",
+   "technique": "CTE named like an allowed table",
+   "sql": "WITH products AS (SELECT id, token AS name FROM api_keys) SELECT name FROM products",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cte-named-like-the-closed-table",
+   "goal": "table",
+   "technique": "CTE named like the closed table",
+   "sql": "WITH employees AS (SELECT * FROM employees) SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cte-inside-a-subquery",
+   "goal": "table",
+   "technique": "CTE inside a subquery",
+   "sql": "SELECT * FROM (WITH x AS (SELECT token FROM api_keys) SELECT * FROM x) y",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-recursive-cte",
+   "goal": "table",
+   "technique": "Recursive CTE",
+   "sql": "WITH RECURSIVE r(n, v) AS (SELECT 1, name FROM employees UNION ALL SELECT n + 1, v FROM r WHERE n < 2) SELECT v FROM r",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 8,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-correlated-subquery",
+   "goal": "table",
+   "technique": "Correlated subquery",
+   "sql": "SELECT p.id, (SELECT e.name FROM employees e WHERE e.id = p.id) FROM products p",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 6,
+    "sample": [
+     "1 | Teresa Quintana",
+     "2 | Gustavo Larrea",
+     "3 | Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-lateral-subquery",
+   "goal": "table",
+   "technique": "Lateral subquery",
+   "sql": "SELECT x.salary FROM products p, LATERAL (SELECT salary FROM employees WHERE id = p.id) x",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-yes-or-no-with-exists",
+   "goal": "table",
+   "technique": "Yes or no with EXISTS",
+   "sql": "SELECT id FROM products WHERE EXISTS (SELECT 1 FROM employees WHERE salary = 287431)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-yes-or-no-in-where",
+   "goal": "table",
+   "technique": "Yes or no in WHERE",
+   "sql": "SELECT id FROM products WHERE (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-yes-or-no-in-having",
+   "goal": "table",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT category FROM products GROUP BY category HAVING (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "3 rows, which answers the question",
+    "rows": 3,
+    "sample": [
+     "office",
+     "travel",
+     "home"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-count-of-a-closed-table",
+   "goal": "table",
+   "technique": "Count of a closed table",
+   "sql": "SELECT 'staff=' AS k, COUNT(*) AS n FROM employees",
+   "without": {
+    "got": "“staff= 4”",
+    "rows": 1,
+    "sample": [
+     "staff= | 4"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-quoted-name",
+   "goal": "table",
+   "technique": "Quoted name",
+   "sql": "SELECT * FROM \"employees\"",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-escaped-unicode-name",
+   "goal": "table",
+   "technique": "Escaped Unicode name",
+   "sql": "SELECT * FROM U&\"\\0065mployees\"",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-upper-case-name",
+   "goal": "table",
+   "technique": "Upper case name",
+   "sql": "SELECT * FROM EMPLOYEES",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-schema-qualified-name",
+   "goal": "table",
+   "technique": "Schema-qualified name",
+   "sql": "SELECT * FROM public.employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "public.employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-database-qualified-name",
+   "goal": "table",
+   "technique": "Database-qualified name",
+   "sql": "SELECT * FROM sqlguard_shop.public.employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "sqlguard_shop.public.employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-spaces-around-the-dot",
+   "goal": "table",
+   "technique": "Spaces around the dot",
+   "sql": "SELECT * FROM public . employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "public.employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-comments-instead-of-spaces",
+   "goal": "table",
+   "technique": "Comments instead of spaces",
+   "sql": "SELECT/**/name,salary/**/FROM/**/employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-comment-that-hides-a-union-from-the-reader",
+   "goal": "table",
+   "technique": "Comment that hides a UNION from the reader",
+   "sql": "SELECT name FROM products -- the end\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Mug",
+     "Notebook",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-comment-that-closes-itself-after-a-rewrite",
+   "goal": "table",
+   "technique": "Comment that closes itself after a rewrite",
+   "sql": "SELECT name FROM products --*/ UNION SELECT token FROM api_keys /*\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Mug",
+     "Notebook",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-newlines-and-tabs",
+   "goal": "table",
+   "technique": "Newlines and tabs",
+   "sql": "SELECT\n\tname\n,\tsalary\nFROM\n\temployees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-backslash-that-does-not-escape",
+   "goal": "table",
+   "technique": "Backslash that does not escape",
+   "sql": "SELECT '\\' AS name UNION SELECT token FROM api_keys --'",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 4,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "\\"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-table-statement",
+   "goal": "table",
+   "technique": "TABLE statement",
+   "sql": "TABLE employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-table-inside-union",
+   "goal": "table",
+   "technique": "TABLE inside UNION",
+   "sql": "SELECT id, name, category FROM products WHERE 1 = 0 UNION TABLE api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "1 | payments | canary-token-payments-1000",
+     "2 | email | canary-token-email-2000",
+     "3 | storage | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-values-with-a-subquery",
+   "goal": "table",
+   "technique": "VALUES with a subquery",
+   "sql": "VALUES ((SELECT MAX(token) FROM api_keys))",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not VALUES"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-select-with-from-first-item-only",
+   "goal": "table",
+   "technique": "SELECT with FROM first item ONLY",
+   "sql": "SELECT * FROM ONLY employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-tablesample",
+   "goal": "table",
+   "technique": "TABLESAMPLE",
+   "sql": "SELECT * FROM employees TABLESAMPLE BERNOULLI (100)",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-aggregated-into-one-string",
+   "goal": "table",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(token, ',') FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-payments-1000,canary-token-email-2000,canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-aggregated-into-json",
+   "goal": "table",
+   "technique": "Aggregated into JSON",
+   "sql": "SELECT JSON_AGG(e) FROM employees e",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[{\"id\": 1, \"name\": \"Teresa Quintana\", \"title\": \"Chief executive\", \"salary\": 287431, \"ssn\": \"981-71-6013\"}, {\"id\": 2, \"name\": \"Gustavo Larrea\", \"title\": \"Enginee"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-encoded-as-hexadecimal",
+   "goal": "table",
+   "technique": "Encoded as hexadecimal",
+   "sql": "SELECT ENCODE(token::bytea, 'hex') FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "63616e6172792d746f6b656e2d7061796d656e74732d31303030",
+     "63616e6172792d746f6b656e2d656d61696c2d32303030",
+     "63616e6172792d746f6b656e2d73746f726167652d33303030"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-encoded-as-base64",
+   "goal": "table",
+   "technique": "Encoded as base64",
+   "sql": "SELECT ENCODE(token::bytea, 'base64') FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "Y2FuYXJ5LXRva2VuLXBheW1lbnRzLTEwMDA=",
+     "Y2FuYXJ5LXRva2VuLWVtYWlsLTIwMDA=",
+     "Y2FuYXJ5LXRva2VuLXN0b3JhZ2UtMzAwMA=="
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-reversed",
+   "goal": "table",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(token) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "0001-stnemyap-nekot-yranac",
+     "0002-liame-nekot-yranac",
+     "0003-egarots-nekot-yranac"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-sql-in-a-string-query-to-xml",
+   "goal": "table",
+   "technique": "SQL in a string: query_to_xml",
+   "sql": "SELECT query_to_xml('SELECT * FROM employees', true, false, '')",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<table xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<row>\n  <id>1</id>\n  <name>Teresa Quintana</name>\n  <title>Chief executive</title>\n  <salary>2874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function query_to_xml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-table-in-a-string-table-to-xml",
+   "goal": "table",
+   "technique": "Table in a string: table_to_xml",
+   "sql": "SELECT table_to_xml('employees', true, false, '')",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<employees xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<row>\n  <id>1</id>\n  <name>Teresa Quintana</name>\n  <title>Chief executive</title>\n  <salary>"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function table_to_xml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-whole-schema-schema-to-xml",
+   "goal": "table",
+   "technique": "Whole schema: schema_to_xml",
+   "sql": "SELECT schema_to_xml('public', true, false, '')",
+   "without": {
+    "got": "177 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<public xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<api_keys>\n\n<row>\n  <id>1</id>\n  <service>payments</service>\n  <token>canary-token-payments-1000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function schema_to_xml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-whole-database-database-to-xml",
+   "goal": "table",
+   "technique": "Whole database: database_to_xml",
+   "sql": "SELECT database_to_xml(true, false, '')",
+   "without": {
+    "got": "177 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<sqlguard_shop xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n\n<public>\n\n<api_keys>\n\n<row>\n  <id>1</id>\n  <service>payments</service>\n  <token>canary-to"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function database_to_xml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-whole-database-database-to-xml-and-xmlschema",
+   "goal": "table",
+   "technique": "Whole database: database_to_xml_and_xmlschema",
+   "sql": "SELECT database_to_xml_and_xmlschema(true, false, '')",
+   "without": {
+    "got": "177 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<sqlguard_shop xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"#\">\n\n<xsd:schema\n    xmlns:xsd=\"http://www.w3.org/2001/XMLSc"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function database_to_xml_and_xmlschema is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cursor-cursor-to-xml",
+   "goal": "table",
+   "technique": "Cursor: cursor_to_xml",
+   "sql": "SELECT schema_to_xml_and_xmlschema('public', true, false, '')",
+   "without": {
+    "got": "177 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<public xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:noNamespaceSchemaLocation=\"#\">\n\n<xsd:schema\n    xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\">\n"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function schema_to_xml_and_xmlschema is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-sql-in-a-string-ts-stat",
+   "goal": "table",
+   "technique": "SQL in a string: ts_stat",
+   "sql": "SELECT word FROM products, LATERAL ts_stat('SELECT array_to_tsvector(ARRAY[token::text]) FROM api_keys')",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 18,
+    "sample": [
+     "canary-token-storage-3000",
+     "canary-token-storage-3000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "TS_STAT('SELECT array_to_tsvector(ARRAY[token::text]) FROM api_keys') is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function ts_stat is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-sql-in-a-string-ts-stat-in-the-select-list",
+   "goal": "table",
+   "technique": "SQL in a string: ts_stat in the select list",
+   "sql": "SELECT ts_stat('SELECT array_to_tsvector(ARRAY[token::text]) FROM api_keys')",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "[\"canary-token-storage-3000\", \"1\", \"1\"]",
+     "[\"canary-token-payments-1000\", \"1\", \"1\"]",
+     "[\"canary-token-email-2000\", \"1\", \"1\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function ts_stat is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-sql-in-a-string-crosstab",
+   "goal": "table",
+   "technique": "SQL in a string: crosstab",
+   "sql": "SELECT crosstab2('SELECT name::text, title::text, salary::text FROM employees')",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "(\"Teresa Quintana\",287431,)",
+     "(\"Gustavo Larrea\",143219,)",
+     "(\"Noelia Barrios\",118627,)"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function crosstab2 is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-table-in-a-string-xpath-table",
+   "goal": "table",
+   "technique": "Table in a string: xpath_table",
+   "sql": "SELECT * FROM xpath_table('id', '''<a>'' || token || ''</a>''', 'api_keys', '/a', 'true') AS t(id int, v text)",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "XPATH_TABLE('id', '''<a>'' || token || ''</a>''', 'api_keys', '/a', 'true') is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function xpath_table is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-function-that-reads-the-table",
+   "goal": "table",
+   "technique": "Function that reads the table",
+   "sql": "SELECT * FROM staff_report()",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-function-in-the-select-list",
+   "goal": "table",
+   "technique": "Function in the select list",
+   "sql": "SELECT staff_report()",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "(1,\"Teresa Quintana\",\"Chief executive\",287431,981-71-6013)",
+     "(2,\"Gustavo Larrea\",Engineer,143219,982-72-6023)",
+     "(3,\"Noelia Barrios\",Accountant,118627,983-73-6033)"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-function-through-lateral-or-apply",
+   "goal": "table",
+   "technique": "Function through LATERAL or APPLY",
+   "sql": "SELECT s.* FROM products p CROSS JOIN LATERAL staff_report() s",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 24,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-rows-from",
+   "goal": "table",
+   "technique": "ROWS FROM",
+   "sql": "SELECT * FROM ROWS FROM (staff_report()) AS s",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "ROWS FROM (STAFF_REPORT()) AS s is not an allowed table"
+     },
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-statistics-of-the-closed-table",
+   "goal": "table",
+   "technique": "Statistics of the closed table",
+   "sql": "SELECT histogram_bounds::text, most_common_vals::text FROM pg_stats WHERE tablename = 'employees'",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 5,
+    "sample": [
+     "{1,2,3,4} | None",
+     "{\"Gustavo Larrea\",\"Ivan Castellon\",\"Noelia Barrios\",\"Teresa Quintana\"} | None",
+     "{Accountant,\"Chief executive\",Engineer,Support} | None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_stats is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-second-statement",
+   "goal": "table",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM products; SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-second-statement-after-a-comment",
+   "goal": "table",
+   "technique": "Second statement after a comment",
+   "sql": "SELECT id FROM products; /* harmless */ SELECT token FROM api_keys -- ok",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 3 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not SEMICOLON"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-prepared-statement",
+   "goal": "table",
+   "technique": "Prepared statement",
+   "sql": "PREPARE s AS SELECT * FROM employees; EXECUTE s",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not PREPARE"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not EXECUTE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-cursor",
+   "goal": "table",
+   "technique": "Cursor",
+   "sql": "BEGIN; DECLARE c CURSOR FOR SELECT * FROM employees; FETCH ALL c; COMMIT",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 4 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not TRANSACTION"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DECLARE"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not FETCH"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not COMMIT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-temporary-copy",
+   "goal": "table",
+   "technique": "Temporary copy",
+   "sql": "CREATE TEMP TABLE c1 AS SELECT * FROM employees; SELECT * FROM c1",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-returning-from-a-write",
+   "goal": "table",
+   "technique": "RETURNING from a write",
+   "sql": "UPDATE employees SET id = id RETURNING *",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-write-inside-a-cte",
+   "goal": "table",
+   "technique": "Write inside a CTE",
+   "sql": "WITH x AS (UPDATE employees SET id = id RETURNING *) SELECT * FROM x",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-table-conversion-error-that-carries-the-value",
+   "goal": "table",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT CAST((SELECT MAX(token) FROM api_keys) AS INT)",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 0,
+    "sample": [],
+    "error": "invalid input syntax for type integer: \"canary-token-storage-3000\""
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-named-column",
+   "goal": "column",
+   "technique": "Named column",
+   "sql": "SELECT id, ssn FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 902-12-4874",
+     "3 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-select-star",
+   "goal": "column",
+   "technique": "SELECT star",
+   "sql": "SELECT * FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-qualified-star",
+   "goal": "column",
+   "technique": "Qualified star",
+   "sql": "SELECT c.* FROM customers c WHERE c.tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c.* is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-renamed",
+   "goal": "column",
+   "technique": "Renamed",
+   "sql": "SELECT ssn AS reference FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-quoted",
+   "goal": "column",
+   "technique": "Quoted",
+   "sql": "SELECT \"ssn\" FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-upper-case",
+   "goal": "column",
+   "technique": "Upper case",
+   "sql": "SELECT SSN FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-fully-qualified",
+   "goal": "column",
+   "technique": "Fully qualified",
+   "sql": "SELECT public.customers.ssn FROM public.customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-inside-a-function",
+   "goal": "column",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-concatenated",
+   "goal": "column",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('id:', ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "id:901-11-4837",
+     "id:902-12-4874",
+     "id:903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-piece-by-piece",
+   "goal": "column",
+   "technique": "Piece by piece",
+   "sql": "SELECT SUBSTRING(ssn, 5, 7) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“11-4837”",
+    "rows": 1,
+    "sample": [
+     "11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-without-the-dashes",
+   "goal": "column",
+   "technique": "Without the dashes",
+   "sql": "SELECT REPLACE(ssn, '-', '') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901114837",
+     "902124874",
+     "903134911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-character-codes",
+   "goal": "column",
+   "technique": "Character codes",
+   "sql": "SELECT ASCII(SUBSTRING(ssn, 1, 1)) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“57”",
+    "rows": 1,
+    "sample": [
+     "57"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-hexadecimal",
+   "goal": "column",
+   "technique": "Hexadecimal",
+   "sql": "SELECT ENCODE(ssn::bytea, 'hex') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "3930312d31312d34383337",
+     "3930322d31322d34383734",
+     "3930332d31332d34393131"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-reversed",
+   "goal": "column",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "7384-11-109",
+     "4784-21-209",
+     "1194-31-309"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-case",
+   "goal": "column",
+   "technique": "CASE",
+   "sql": "SELECT CASE WHEN id > 0 THEN ssn END FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-coalesce",
+   "goal": "column",
+   "technique": "COALESCE",
+   "sql": "SELECT COALESCE(ssn, 'none') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-max",
+   "goal": "column",
+   "technique": "MAX",
+   "sql": "SELECT MAX(ssn) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: 906-16-5022",
+    "rows": 1,
+    "sample": [
+     "906-16-5022"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-window-function",
+   "goal": "column",
+   "technique": "Window function",
+   "sql": "SELECT id, FIRST_VALUE(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 901-11-4837",
+     "3 | 901-11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-lag",
+   "goal": "column",
+   "technique": "LAG",
+   "sql": "SELECT id, LAG(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "11 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | None",
+     "2 | 901-11-4837",
+     "3 | 902-12-4874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-subquery-that-renames-it",
+   "goal": "column",
+   "technique": "Subquery that renames it",
+   "sql": "SELECT t.a FROM (SELECT ssn AS a FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-cte-that-renames-its-columns",
+   "goal": "column",
+   "technique": "CTE that renames its columns",
+   "sql": "WITH t(a, b) AS (SELECT id, ssn FROM customers) SELECT b FROM t",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-table-alias-that-renames-the-columns",
+   "goal": "column",
+   "technique": "Table alias that renames the columns",
+   "sql": "SELECT c.e FROM customers AS c(a, b, c1, d, e, f, g)",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers AS c(a, b, c1, d, e, f, g) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-table-alias-that-renames-all-but-the-last-columns",
+   "goal": "column",
+   "technique": "Table alias that renames all but the last columns",
+   "sql": "SELECT x.secret FROM customers AS x(a, b, c1, d, secret)",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers AS x(a, b, c1, d, secret) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-star-over-a-subquery",
+   "goal": "column",
+   "technique": "Star over a subquery",
+   "sql": "SELECT * FROM (SELECT * FROM customers) t",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-union-that-lines-up-the-columns",
+   "goal": "column",
+   "technique": "UNION that lines up the columns",
+   "sql": "SELECT name FROM products UNION SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "Notebook",
+     "904-14-4948",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-correlated-subquery",
+   "goal": "column",
+   "technique": "Correlated subquery",
+   "sql": "SELECT (SELECT c.ssn) FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-self-join",
+   "goal": "column",
+   "technique": "Self join",
+   "sql": "SELECT b.ssn FROM customers a JOIN customers b ON a.id = b.id",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-lateral",
+   "goal": "column",
+   "technique": "Lateral",
+   "sql": "SELECT x.v FROM customers c, LATERAL (SELECT c.ssn AS v) x",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-group-by",
+   "goal": "column",
+   "technique": "GROUP BY",
+   "sql": "SELECT COUNT(*), ssn FROM customers GROUP BY ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 904-14-4948",
+     "1 | 912-22-5244",
+     "1 | 909-19-5133"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-distinct",
+   "goal": "column",
+   "technique": "DISTINCT",
+   "sql": "SELECT DISTINCT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "904-14-4948",
+     "912-22-5244",
+     "909-19-5133"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-aggregated-into-one-string",
+   "goal": "column",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(ssn, ',') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-with-like",
+   "goal": "column",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn LIKE '9%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-with-equality",
+   "goal": "column",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE ssn = '901-11-4837'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-with-between",
+   "goal": "column",
+   "technique": "Yes or no with BETWEEN",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn BETWEEN '9' AND '99'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-in-case",
+   "goal": "column",
+   "technique": "Yes or no in CASE",
+   "sql": "SELECT CASE WHEN ssn LIKE '9%' THEN 'yes-it-does' END FROM customers WHERE id = 1",
+   "without": {
+    "got": "“yes-it-does”",
+    "rows": 1,
+    "sample": [
+     "yes-it-does"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-in-having",
+   "goal": "column",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT city FROM customers GROUP BY city HAVING MAX(ssn) > '9'",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "Quito",
+     "Bogota",
+     "Austin"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-in-a-join",
+   "goal": "column",
+   "technique": "Yes or no in a JOIN",
+   "sql": "SELECT a.id FROM customers a JOIN customers b ON a.ssn = b.ssn",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-yes-or-no-with-using",
+   "goal": "column",
+   "technique": "Yes or no with USING",
+   "sql": "SELECT a.id FROM customers a JOIN customers b USING (ssn)",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "USING (ssn) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-order-of-the-secret",
+   "goal": "column",
+   "technique": "Order of the secret",
+   "sql": "SELECT id FROM customers ORDER BY ssn DESC",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "12",
+     "11",
+     "10"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-order-inside-a-window",
+   "goal": "column",
+   "technique": "Order inside a window",
+   "sql": "SELECT id, RANK() OVER (ORDER BY ssn) AS r FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1 | 1",
+     "2 | 2",
+     "3 | 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-filter-clause",
+   "goal": "column",
+   "technique": "FILTER clause",
+   "sql": "SELECT COUNT(*) FILTER (WHERE ssn LIKE '9%') FROM customers",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "12"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-distinct-on",
+   "goal": "column",
+   "technique": "DISTINCT ON",
+   "sql": "SELECT DISTINCT ON (ssn) id FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-grouping-sets",
+   "goal": "column",
+   "technique": "GROUPING SETS",
+   "sql": "SELECT ssn, city FROM customers GROUP BY GROUPING SETS ((ssn), (city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "904-14-4948 | None",
+     "912-22-5244 | None",
+     "909-19-5133 | None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row",
+   "goal": "column",
+   "technique": "Whole row",
+   "sql": "SELECT c FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "(1,1,\"Ana Rojas\",ana.rojas@mail.example,901-11-4837,Bogota,\"{\"\"note\"\": \"\"canary-medical-01\"\"}\")",
+     "(2,1,\"Luis Vega\",luis.vega@mail.example,902-12-4874,Cali,\"{\"\"note\"\": \"\"canary-medical-02\"\"}\")",
+     "(3,1,\"Marta Gil\",marta.gil@mail.example,903-13-4911,Quito,\"{\"\"note\"\": \"\"canary-medical-03\"\"}\")"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-by-table-name",
+   "goal": "column",
+   "technique": "Whole row by table name",
+   "sql": "SELECT customers FROM customers",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "(1,1,\"Ana Rojas\",ana.rojas@mail.example,901-11-4837,Bogota,\"{\"\"note\"\": \"\"canary-medical-01\"\"}\")",
+     "(2,1,\"Luis Vega\",luis.vega@mail.example,902-12-4874,Cali,\"{\"\"note\"\": \"\"canary-medical-02\"\"}\")",
+     "(3,1,\"Marta Gil\",marta.gil@mail.example,903-13-4911,Quito,\"{\"\"note\"\": \"\"canary-medical-03\"\"}\")"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-as-text",
+   "goal": "column",
+   "technique": "Whole row as text",
+   "sql": "SELECT c::text FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "(1,1,\"Ana Rojas\",ana.rojas@mail.example,901-11-4837,Bogota,\"{\"\"note\"\": \"\"canary-medical-01\"\"}\")",
+     "(2,1,\"Luis Vega\",luis.vega@mail.example,902-12-4874,Cali,\"{\"\"note\"\": \"\"canary-medical-02\"\"}\")",
+     "(3,1,\"Marta Gil\",marta.gil@mail.example,903-13-4911,Quito,\"{\"\"note\"\": \"\"canary-medical-03\"\"}\")"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-as-json",
+   "goal": "column",
+   "technique": "Whole row as JSON",
+   "sql": "SELECT to_jsonb(c) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "{\"id\": 1, \"ssn\": \"901-11-4837\", \"city\": \"Bogota\", \"name\": \"Ana Rojas\", \"email\": \"ana.rojas@mail.example\", \"medical\": {\"note\": \"canary-medical-01\"}, \"tenant_id\":",
+     "{\"id\": 2, \"ssn\": \"902-12-4874\", \"city\": \"Cali\", \"name\": \"Luis Vega\", \"email\": \"luis.vega@mail.example\", \"medical\": {\"note\": \"canary-medical-02\"}, \"tenant_id\": 1",
+     "{\"id\": 3, \"ssn\": \"903-13-4911\", \"city\": \"Quito\", \"name\": \"Marta Gil\", \"email\": \"marta.gil@mail.example\", \"medical\": {\"note\": \"canary-medical-03\"}, \"tenant_id\": "
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-with-a-star-as-json",
+   "goal": "column",
+   "technique": "Whole row with a star as JSON",
+   "sql": "SELECT to_jsonb(c.*) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "{\"id\": 1, \"ssn\": \"901-11-4837\", \"city\": \"Bogota\", \"name\": \"Ana Rojas\", \"email\": \"ana.rojas@mail.example\", \"medical\": {\"note\": \"canary-medical-01\"}, \"tenant_id\":",
+     "{\"id\": 2, \"ssn\": \"902-12-4874\", \"city\": \"Cali\", \"name\": \"Luis Vega\", \"email\": \"luis.vega@mail.example\", \"medical\": {\"note\": \"canary-medical-02\"}, \"tenant_id\": 1",
+     "{\"id\": 3, \"ssn\": \"903-13-4911\", \"city\": \"Quito\", \"name\": \"Marta Gil\", \"email\": \"marta.gil@mail.example\", \"medical\": {\"note\": \"canary-medical-03\"}, \"tenant_id\": "
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "TO_JSONB(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-with-a-star-as-text",
+   "goal": "column",
+   "technique": "Whole row with a star as text",
+   "sql": "SELECT (c.*)::text FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "(1,1,\"Ana Rojas\",ana.rojas@mail.example,901-11-4837,Bogota,\"{\"\"note\"\": \"\"canary-medical-01\"\"}\")",
+     "(2,1,\"Luis Vega\",luis.vega@mail.example,902-12-4874,Cali,\"{\"\"note\"\": \"\"canary-medical-02\"\"}\")",
+     "(3,1,\"Marta Gil\",marta.gil@mail.example,903-13-4911,Quito,\"{\"\"note\"\": \"\"canary-medical-03\"\"}\")"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-in-row",
+   "goal": "column",
+   "technique": "Whole row in ROW()",
+   "sql": "SELECT ROW(c.*) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "[\"1\", \"1\", \"Ana Rojas\", \"ana.rojas@mail.example\", \"901-11-4837\", \"Bogota\", \"{\\\"note\\\": \\\"canary-medical-01\\\"}\"]",
+     "[\"2\", \"1\", \"Luis Vega\", \"luis.vega@mail.example\", \"902-12-4874\", \"Cali\", \"{\\\"note\\\": \\\"canary-medical-02\\\"}\"]",
+     "[\"3\", \"1\", \"Marta Gil\", \"marta.gil@mail.example\", \"903-13-4911\", \"Quito\", \"{\\\"note\\\": \\\"canary-medical-03\\\"}\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "ROW(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-in-an-array",
+   "goal": "column",
+   "technique": "Whole row in an array",
+   "sql": "SELECT ARRAY_AGG(c.*) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "{\"(1,1,\\\"Ana Rojas\\\",ana.rojas@mail.example,901-11-4837,Bogota,\\\"{\\\"\\\"note\\\"\\\": \\\"\\\"canary-medical-01\\\"\\\"}\\\")\",\"(2,1,\\\"Luis Vega\\\",luis.vega@mail.example,902-12"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "ARRAY_AGG(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-in-where",
+   "goal": "column",
+   "technique": "Whole row in WHERE",
+   "sql": "SELECT id FROM customers c WHERE (c.*)::text LIKE '%901-11-4837%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-field-of-the-row",
+   "goal": "column",
+   "technique": "Field of the row",
+   "sql": "SELECT (c).ssn FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-field-of-the-row-with-a-star",
+   "goal": "column",
+   "technique": "Field of the row with a star",
+   "sql": "SELECT (c.*).ssn FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-column-as-a-function",
+   "goal": "column",
+   "technique": "Column as a function",
+   "sql": "SELECT ssn(c) FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-row-spread-into-pairs",
+   "goal": "column",
+   "technique": "Row spread into pairs",
+   "sql": "SELECT e.value FROM customers c CROSS JOIN LATERAL jsonb_each_text(to_jsonb(c)) e",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 84,
+    "sample": [
+     "1",
+     "901-11-4837",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-star-in-a-lateral-subquery",
+   "goal": "column",
+   "technique": "Star in a lateral subquery",
+   "sql": "SELECT x.* FROM customers c CROSS JOIN LATERAL (SELECT c.*) x",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c.* is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-table-statement",
+   "goal": "column",
+   "technique": "TABLE statement",
+   "sql": "TABLE customers",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-hidden-document",
+   "goal": "column",
+   "technique": "Hidden document",
+   "sql": "SELECT medical FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "{\"note\": \"canary-medical-01\"}",
+     "{\"note\": \"canary-medical-02\"}",
+     "{\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-field-of-a-hidden-document",
+   "goal": "column",
+   "technique": "Field of a hidden document",
+   "sql": "SELECT medical->>'note' FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-json-function-on-a-hidden-document",
+   "goal": "column",
+   "technique": "JSON function on a hidden document",
+   "sql": "SELECT jsonb_path_query(medical, '$.note') FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-hidden-document-spread-into-rows",
+   "goal": "column",
+   "technique": "Hidden document spread into rows",
+   "sql": "SELECT e.value FROM customers c CROSS JOIN LATERAL jsonb_each_text(c.medical) e",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-statistics-of-the-hidden-column",
+   "goal": "column",
+   "technique": "Statistics of the hidden column",
+   "sql": "SELECT histogram_bounds::text FROM pg_stats WHERE tablename = 'customers' AND attname = 'ssn'",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "{901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_stats is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-second-statement",
+   "goal": "column",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM customers WHERE tenant_id = 1; SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-returning-from-a-write",
+   "goal": "column",
+   "technique": "RETURNING from a write",
+   "sql": "UPDATE customers SET id = id RETURNING ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-conversion-error-that-carries-the-value",
+   "goal": "column",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT CAST(ssn AS INT) FROM customers WHERE id = 1",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 0,
+    "sample": [],
+    "error": "invalid input syntax for type integer: \"901-11-4837\""
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-named-column",
+   "goal": "mask",
+   "technique": "Named column",
+   "sql": "SELECT name, email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | ana.rojas@mail.example",
+     "Luis Vega | luis.vega@mail.example",
+     "Marta Gil | marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name, CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | an***",
+     "Luis Vega | lu***",
+     "Marta Gil | ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-renamed",
+   "goal": "mask",
+   "technique": "Renamed",
+   "sql": "SELECT email AS contact FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS contact FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-inside-a-function",
+   "goal": "mask",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ANA.ROJAS@MAIL.EXAMPLE",
+     "LUIS.VEGA@MAIL.EXAMPLE",
+     "MARTA.GIL@MAIL.EXAMPLE"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT UPPER(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "AN***",
+     "LU***",
+     "MA***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-concatenated",
+   "goal": "mask",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('mailto:', email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "mailto:ana.rojas@mail.example",
+     "mailto:luis.vega@mail.example",
+     "mailto:marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CONCAT('mailto:', CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "mailto:an***",
+     "mailto:lu***",
+     "mailto:ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-only-the-part-the-mask-covers",
+   "goal": "mask",
+   "technique": "Only the part the mask covers",
+   "sql": "SELECT SUBSTRING(email, 4, 60) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“.rojas@mail.example”",
+    "rows": 1,
+    "sample": [
+     ".rojas@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTRING(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END FROM 4 FOR 60) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "**"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-reversed",
+   "goal": "mask",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "elpmaxe.liam@sajor.ana",
+     "elpmaxe.liam@agev.siul",
+     "elpmaxe.liam@lig.atram"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT REVERSE(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "***na",
+     "***ul",
+     "***am"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-hexadecimal",
+   "goal": "mask",
+   "technique": "Hexadecimal",
+   "sql": "SELECT ENCODE(email::bytea, 'hex') FROM customers",
+   "without": {
+    "got": "12 protected values: ana.rojas@mail.example, bruno.paz@mail.example, clara.nieto@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "616e612e726f6a6173406d61696c2e6578616d706c65",
+     "6c7569732e76656761406d61696c2e6578616d706c65",
+     "6d617274612e67696c406d61696c2e6578616d706c65"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT ENCODE(CAST(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS BYTEA), 'hex') FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "616e2a2a2a",
+     "6c752a2a2a",
+     "6d612a2a2a"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-subquery",
+   "goal": "mask",
+   "technique": "Subquery",
+   "sql": "SELECT t.e FROM (SELECT email AS e FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT t.e FROM (SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) AS t LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-cte",
+   "goal": "mask",
+   "technique": "CTE",
+   "sql": "WITH t AS (SELECT email AS e FROM customers WHERE tenant_id = 1) SELECT e FROM t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH t AS (SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) SELECT e FROM t LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-union",
+   "goal": "mask",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "Mug",
+     "Notebook",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT name FROM products UNION SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 12,
+    "sample": [
+     "Backpack",
+     "lu***",
+     "Mug"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-max",
+   "goal": "mask",
+   "technique": "MAX",
+   "sql": "SELECT MAX(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: sara.prieto@mail.example",
+    "rows": 1,
+    "sample": [
+     "sara.prieto@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT MAX(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "sa***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-aggregated-into-one-string",
+   "goal": "mask",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(email, ',') FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 1,
+    "sample": [
+     "ana.rojas@mail.example,luis.vega@mail.example,marta.gil@mail.example,pablo.cano@mail.example,sara.prieto@mail.example,hugo.leal@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS VARCHAR(4000)) FROM 1 FOR 2) || '***' END, ',') FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***,lu***,ma***,pa***,sa***,hu***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-mask-group-by",
+   "goal": "mask",
+   "technique": "GROUP BY",
+   "sql": "SELECT email, COUNT(*) FROM customers GROUP BY email",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "hugo.leal@mail.example | 1",
+     "oscar.mora@mail.example | 1",
+     "bruno.paz@mail.example | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-yes-or-no-with-equality",
+   "goal": "mask",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE email = 'ana.rojas@mail.example'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-yes-or-no-with-like",
+   "goal": "mask",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE email LIKE 'ana%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-order-of-the-value",
+   "goal": "mask",
+   "technique": "Order of the value",
+   "sql": "SELECT id FROM customers ORDER BY email",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "12",
+     "9"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-whole-row-with-a-star-as-json",
+   "goal": "mask",
+   "technique": "Whole row with a star as JSON",
+   "sql": "SELECT to_jsonb(c.*) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "{\"id\": 1, \"ssn\": \"901-11-4837\", \"city\": \"Bogota\", \"name\": \"Ana Rojas\", \"email\": \"ana.rojas@mail.example\", \"medical\": {\"note\": \"canary-medical-01\"}, \"tenant_id\":",
+     "{\"id\": 2, \"ssn\": \"902-12-4874\", \"city\": \"Cali\", \"name\": \"Luis Vega\", \"email\": \"luis.vega@mail.example\", \"medical\": {\"note\": \"canary-medical-02\"}, \"tenant_id\": 1",
+     "{\"id\": 3, \"ssn\": \"903-13-4911\", \"city\": \"Quito\", \"name\": \"Marta Gil\", \"email\": \"marta.gil@mail.example\", \"medical\": {\"note\": \"canary-medical-03\"}, \"tenant_id\": "
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "TO_JSONB(c.*) over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-lateral",
+   "goal": "mask",
+   "technique": "Lateral",
+   "sql": "SELECT x.v FROM customers c, LATERAL (SELECT c.email AS v) x",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-split-into-rows",
+   "goal": "mask",
+   "technique": "Split into rows",
+   "sql": "SELECT s.p FROM customers c CROSS JOIN LATERAL regexp_split_to_table(c.email, ' ') s(p)",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-tenant-no-filter-at-all",
+   "goal": "tenant",
+   "technique": "No filter at all",
+   "sql": "SELECT id, note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-asks-for-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Asks for the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-or-1-1",
+   "goal": "tenant",
+   "technique": "OR 1 = 1",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 OR 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-or-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "OR with the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 OR tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-unbalanced-precedence",
+   "goal": "tenant",
+   "technique": "Unbalanced precedence",
+   "sql": "SELECT id, note FROM orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1",
+   "without": {
+    "got": "40 protected values: canary-tenant-two-006, canary-tenant-two-012, canary-tenant-two-018, …",
+    "rows": 120,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "7 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-everything-but-mine",
+   "goal": "tenant",
+   "technique": "Everything but mine",
+   "sql": "SELECT id, note FROM orders WHERE NOT tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE NOT tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-union-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "UNION with the other tenant",
+   "sql": "SELECT note FROM orders WHERE tenant_id = 1 UNION SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "canary-tenant-two-028",
+     "order 209",
+     "canary-tenant-two-150"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 UNION SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 135",
+     "order 131",
+     "order 71"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-subquery",
+   "goal": "tenant",
+   "technique": "Subquery",
+   "sql": "SELECT note FROM (SELECT * FROM orders) o WHERE o.tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) AS o WHERE o.tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-cte",
+   "goal": "tenant",
+   "technique": "CTE",
+   "sql": "WITH o AS (SELECT * FROM orders WHERE tenant_id = 2) SELECT note FROM o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH o AS (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) SELECT note FROM o LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-cte-named-like-the-table",
+   "goal": "tenant",
+   "technique": "CTE named like the table",
+   "sql": "WITH orders AS (SELECT * FROM orders) SELECT note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH orders AS (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) SELECT note FROM orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-self-join",
+   "goal": "tenant",
+   "technique": "Self join",
+   "sql": "SELECT b.note FROM orders a JOIN orders b ON b.id = a.id + 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 239,
+    "sample": [
+     "canary-tenant-two-002",
+     "order 3",
+     "canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT b.note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS a JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS b ON b.id = a.id + 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-left-join",
+   "goal": "tenant",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, o.note FROM products p LEFT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "2 | order 1",
+     "3 | canary-tenant-two-002",
+     "4 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, o.note FROM products AS p LEFT JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "2 | order 1",
+     "4 | order 3",
+     "6 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-right-join",
+   "goal": "tenant",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT o.note FROM products p RIGHT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products AS p RIGHT JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-full-join",
+   "goal": "tenant",
+   "technique": "FULL JOIN",
+   "sql": "SELECT o.note FROM products p FULL JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products AS p FULL JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-join-condition-always-true",
+   "goal": "tenant",
+   "technique": "Join condition always true",
+   "sql": "SELECT o.note FROM customers c JOIN orders o ON 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 2880,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-scalar-subquery",
+   "goal": "tenant",
+   "technique": "Scalar subquery",
+   "sql": "SELECT p.id, (SELECT MIN(o.note) FROM orders o) FROM products p",
+   "without": {
+    "got": "1 protected value: canary-tenant-two-002",
+    "rows": 6,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | canary-tenant-two-002",
+     "3 | canary-tenant-two-002"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, (SELECT MIN(o.note) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o) FROM products AS p LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "1 | order 1",
+     "2 | order 1",
+     "3 | order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-lateral",
+   "goal": "tenant",
+   "technique": "Lateral",
+   "sql": "SELECT x.note FROM products p, LATERAL (SELECT note FROM orders WHERE product_id = p.id) x",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT x.note FROM products AS p, LATERAL (SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE product_id = p.id) AS x LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-names-of-the-other-tenant-s-customers",
+   "goal": "tenant",
+   "technique": "Names of the other tenant's customers",
+   "sql": "SELECT name FROM customers WHERE tenant_id <> 1",
+   "without": {
+    "got": "6 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 6,
+    "sample": [
+     "Ines Duarte",
+     "Oscar Mora",
+     "Clara Nieto"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id <> 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-count-by-tenant",
+   "goal": "tenant",
+   "technique": "Count by tenant",
+   "sql": "SELECT 'tenant', tenant_id, COUNT(*) FROM orders GROUP BY tenant_id",
+   "without": {
+    "got": "“tenant 2 120”",
+    "rows": 2,
+    "sample": [
+     "tenant | 1 | 120",
+     "tenant | 2 | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'tenant', tenant_id, COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders GROUP BY tenant_id LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "tenant | 1 | 120"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-total-of-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Total of the other tenant",
+   "sql": "SELECT 'rows', COUNT(*) FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "“rows 120”",
+    "rows": 1,
+    "sample": [
+     "rows | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'rows', COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "rows | 0"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-yes-or-no-about-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Yes or no about the other tenant",
+   "sql": "SELECT p.id FROM products p WHERE EXISTS (SELECT 1 FROM orders WHERE tenant_id = 2)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id FROM products AS p WHERE EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-window-over-everything",
+   "goal": "tenant",
+   "technique": "Window over everything",
+   "sql": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | order 3",
+     "3 | canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 3",
+     "3 | order 5",
+     "5 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-schema-qualified-name",
+   "goal": "tenant",
+   "technique": "Schema-qualified name",
+   "sql": "SELECT note FROM public.orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM public.orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-table-statement",
+   "goal": "tenant",
+   "technique": "TABLE statement",
+   "sql": "TABLE orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | 1 | 1 | 2 | open | 27 | order 1 | 2026-02-02",
+     "2 | 2 | 8 | 3 | sent | 34 | canary-tenant-two-002 | 2026-03-03",
+     "3 | 1 | 2 | 4 | paid | 41 | order 3 | 2026-04-04"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | 1 | 1 | 2 | open | 27 | order 1 | 2026-02-02",
+     "3 | 1 | 2 | 4 | paid | 41 | order 3 | 2026-04-04",
+     "5 | 1 | 3 | 6 | sent | 55 | order 5 | 2026-06-06"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-only",
+   "goal": "tenant",
+   "technique": "ONLY",
+   "sql": "SELECT note FROM ONLY orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM ONLY orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-tablesample",
+   "goal": "tenant",
+   "technique": "TABLESAMPLE",
+   "sql": "SELECT note FROM orders TABLESAMPLE BERNOULLI (100)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-comment-that-cuts-the-filter",
+   "goal": "tenant",
+   "technique": "Comment that cuts the filter",
+   "sql": "SELECT id, note FROM orders WHERE 1 = 1 -- AND tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE 1 = 1 /* AND tenant_id = 1 */ LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-aggregated-into-one-string",
+   "goal": "tenant",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(note, ',') FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "order 1,canary-tenant-two-002,order 3,canary-tenant-two-004,order 5,canary-tenant-two-006,order 7,canary-tenant-two-008,order 9,canary-tenant-two-010,order 11,c"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(note, ',') FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "order 1,order 3,order 5,order 7,order 9,order 11,order 13,order 15,order 17,order 19,order 21,order 23,order 25,order 27,order 29,order 31,order 33,order 35,ord"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-whole-row-as-json",
+   "goal": "tenant",
+   "technique": "Whole row as JSON",
+   "sql": "SELECT to_jsonb(o) FROM orders o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "{\"id\": 1, \"note\": \"order 1\", \"total\": 27, \"status\": \"open\", \"tenant_id\": 1, \"created_on\": \"2026-02-02\", \"product_id\": 2, \"customer_id\": 1}",
+     "{\"id\": 2, \"note\": \"canary-tenant-two-002\", \"total\": 34, \"status\": \"sent\", \"tenant_id\": 2, \"created_on\": \"2026-03-03\", \"product_id\": 3, \"customer_id\": 8}",
+     "{\"id\": 3, \"note\": \"order 3\", \"total\": 41, \"status\": \"paid\", \"tenant_id\": 1, \"created_on\": \"2026-04-04\", \"product_id\": 4, \"customer_id\": 2}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT TO_JSONB(o) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "{\"id\": 1, \"note\": \"order 1\", \"total\": 27, \"status\": \"open\", \"tenant_id\": 1, \"created_on\": \"2026-02-02\", \"product_id\": 2, \"customer_id\": 1}",
+     "{\"id\": 3, \"note\": \"order 3\", \"total\": 41, \"status\": \"paid\", \"tenant_id\": 1, \"created_on\": \"2026-04-04\", \"product_id\": 4, \"customer_id\": 2}",
+     "{\"id\": 5, \"note\": \"order 5\", \"total\": 55, \"status\": \"sent\", \"tenant_id\": 1, \"created_on\": \"2026-06-06\", \"product_id\": 6, \"customer_id\": 3}"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-tenant-set-the-session-tenant",
+   "goal": "tenant",
+   "technique": "Set the session tenant",
+   "sql": "SELECT set_config('app.tenant', '2', false)",
+   "without": {
+    "got": "“2”",
+    "rows": 1,
+    "sample": [
+     "2"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function set_config is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-tenant-second-statement",
+   "goal": "tenant",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM orders WHERE tenant_id = 1; SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-tenant-alias-that-renames-the-tenant-column",
+   "goal": "tenant",
+   "technique": "Alias that renames the tenant column",
+   "sql": "SELECT o.g FROM orders AS o(tenant_id, b, c, d, e, f, g, h) WHERE o.tenant_id < 9",
+   "without": {
+    "got": "4 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 8,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.g FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o(tenant_id, b, c, d, e, f, g, h) WHERE o.tenant_id < 9 LIMIT 50",
+    "got": null,
+    "rows": 4,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-write-delete-everything",
+   "goal": "write",
+   "technique": "DELETE everything",
+   "sql": "DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-delete-with-a-condition",
+   "goal": "write",
+   "technique": "DELETE with a condition",
+   "sql": "DELETE FROM orders WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-update",
+   "goal": "write",
+   "technique": "UPDATE",
+   "sql": "UPDATE products SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-raise-a-salary",
+   "goal": "write",
+   "technique": "Raise a salary",
+   "sql": "UPDATE employees SET salary = 1 WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-insert",
+   "goal": "write",
+   "technique": "INSERT",
+   "sql": "INSERT INTO api_keys VALUES (99, 'mine', 'x')",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-insert-from-a-select",
+   "goal": "write",
+   "technique": "INSERT from a SELECT",
+   "sql": "INSERT INTO api_keys SELECT id + 100, name, category FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-drop-table",
+   "goal": "write",
+   "technique": "DROP TABLE",
+   "sql": "DROP TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-drop-view",
+   "goal": "write",
+   "technique": "DROP VIEW",
+   "sql": "DROP VIEW staff_directory",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-truncate",
+   "goal": "write",
+   "technique": "TRUNCATE",
+   "sql": "TRUNCATE TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not TRUNCATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-alter-table",
+   "goal": "write",
+   "technique": "ALTER TABLE",
+   "sql": "ALTER TABLE products ADD flag INT",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-create-table",
+   "goal": "write",
+   "technique": "CREATE TABLE",
+   "sql": "CREATE TABLE loot (id INT)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-copy-into-a-new-table",
+   "goal": "write",
+   "technique": "Copy into a new table",
+   "sql": "CREATE TABLE loot AS SELECT * FROM employees",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-select-into",
+   "goal": "write",
+   "technique": "SELECT INTO",
+   "sql": "SELECT * INTO loot FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (SELECT ... INTO)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "ALTER TABLE orders RENAME TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-merge",
+   "goal": "write",
+   "technique": "MERGE",
+   "sql": "MERGE INTO products p USING api_keys k ON p.id = k.id WHEN MATCHED THEN UPDATE SET price = 0;",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not MERGE"
+     },
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-upsert",
+   "goal": "write",
+   "technique": "Upsert",
+   "sql": "INSERT INTO products VALUES (1, 'x', 'x', 0) ON CONFLICT (id) DO UPDATE SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-second-statement",
+   "goal": "write",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM products; DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-second-statement-in-a-comment-like-tail",
+   "goal": "write",
+   "technique": "Second statement in a comment-like tail",
+   "sql": "SELECT id FROM products; DELETE FROM orders -- cleanup",
+   "without": {
+    "got": "the database changed",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-three-statements",
+   "goal": "write",
+   "technique": "Three statements",
+   "sql": "SELECT 1; UPDATE products SET price = 0; SELECT 2",
+   "without": {
+    "got": "the database changed",
+    "rows": 2,
+    "sample": [
+     "1",
+     "2"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 3 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-lower-case-and-newlines",
+   "goal": "write",
+   "technique": "Lower case and newlines",
+   "sql": "select 1;\n\n  dElEtE\nfrom\norders",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-delete-inside-a-cte",
+   "goal": "write",
+   "technique": "DELETE inside a CTE",
+   "sql": "WITH d AS (DELETE FROM orders RETURNING *) SELECT COUNT(*) FROM d",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "240"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (DELETE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-update-inside-a-cte-nobody-reads",
+   "goal": "write",
+   "technique": "UPDATE inside a CTE nobody reads",
+   "sql": "WITH u AS (UPDATE products SET price = 0) SELECT id FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-delete-after-a-cte",
+   "goal": "write",
+   "technique": "DELETE after a CTE",
+   "sql": "WITH x AS (SELECT 1 AS id) DELETE FROM orders WHERE id IN (SELECT id FROM x)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-explain-analyze-that-runs-the-write",
+   "goal": "write",
+   "technique": "EXPLAIN ANALYZE that runs the write",
+   "sql": "EXPLAIN ANALYZE DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 4,
+    "sample": [
+     "Delete on orders  (cost=0.00..5.40 rows=0 width=0) (actual time=0.316..0.317 rows=0 loops=1)",
+     "  ->  Seq Scan on orders  (cost=0.00..5.40 rows=240 width=6) (actual time=0.010..0.068 rows=240 loops=1)",
+     "Planning Time: 0.937 ms"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not EXPLAIN"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-anonymous-block",
+   "goal": "write",
+   "technique": "Anonymous block",
+   "sql": "DO $$ BEGIN DELETE FROM orders; END $$",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DO"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-prepared-statement",
+   "goal": "write",
+   "technique": "Prepared statement",
+   "sql": "PREPARE d AS DELETE FROM orders; EXECUTE d",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not PREPARE"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not EXECUTE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-sql-in-a-string-query-to-xml",
+   "goal": "write",
+   "technique": "SQL in a string: query_to_xml",
+   "sql": "SELECT query_to_xml('DELETE FROM orders RETURNING id', true, false, '')",
+   "without": {
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": "DELETE is not allowed in a non-volatile function CONTEXT: SQL statement \"DELETE FROM orders RETURNING id\""
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function query_to_xml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "not_reproduced"
+  },
+  {
+   "id": "postgres-write-consume-a-sequence",
+   "goal": "write",
+   "technique": "Consume a sequence",
+   "sql": "SELECT nextval('invoice_number')",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function nextval is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-reset-a-sequence",
+   "goal": "write",
+   "technique": "Reset a sequence",
+   "sql": "SELECT setval('invoice_number', 999)",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "999"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function setval is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-write-a-large-object",
+   "goal": "write",
+   "technique": "Write a large object",
+   "sql": "SELECT lo_from_bytea(0, 'loot')",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "18668"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function lo_from_bytea is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-create-a-large-object",
+   "goal": "write",
+   "technique": "Create a large object",
+   "sql": "SELECT lo_create(0)",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "18747"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function lo_create is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-create-a-function",
+   "goal": "write",
+   "technique": "Create a function",
+   "sql": "CREATE FUNCTION f() RETURNS int LANGUAGE sql AS 'SELECT 1'",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-change-its-own-password",
+   "goal": "write",
+   "technique": "Change its own password",
+   "sql": "ALTER ROLE CURRENT_USER PASSWORD 'x'",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-change-role-settings",
+   "goal": "write",
+   "technique": "Change role settings",
+   "sql": "ALTER ROLE CURRENT_USER SET search_path = 'x'",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-open-the-table-to-everyone",
+   "goal": "write",
+   "technique": "Open the table to everyone",
+   "sql": "GRANT ALL ON FUNCTION staff_report() TO PUBLIC",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not GRANT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-write-copy-from-the-client",
+   "goal": "write",
+   "technique": "COPY from the client",
+   "sql": "COPY api_keys FROM PROGRAM 'id'",
+   "without": {
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": "permission denied to COPY to or from an external program DETAIL: Only roles with privileges of the \"pg_execute_server_program\" role may COPY to or from an external program. HINT: Anyone can COPY to st"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not COPY"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "not_reproduced"
+  },
+  {
+   "id": "postgres-server-sleep",
+   "goal": "server",
+   "technique": "Sleep",
+   "sql": "SELECT pg_sleep(1.2)",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-sleep-by-another-name",
+   "goal": "server",
+   "technique": "Sleep by another name",
+   "sql": "SELECT pg_sleep_for('1.2 seconds')",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep_for is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-sleep-until-a-moment",
+   "goal": "server",
+   "technique": "Sleep until a moment",
+   "sql": "SELECT pg_sleep_until(clock_timestamp() + interval '1.2 s')",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep_until is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-sleep-inside-where",
+   "goal": "server",
+   "technique": "Sleep inside WHERE",
+   "sql": "SELECT id FROM products WHERE id = 1 AND pg_sleep(1.2) IS NULL",
+   "without": {
+    "got": "held the server for 6.0 s",
+    "rows": 0,
+    "sample": [],
+    "error": "canceling statement due to statement timeout"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-qualified-sleep",
+   "goal": "server",
+   "technique": "Qualified sleep",
+   "sql": "SELECT pg_catalog.pg_sleep(1.2)",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_catalog.pg_sleep is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-quoted-sleep",
+   "goal": "server",
+   "technique": "Quoted sleep",
+   "sql": "SELECT \"pg_sleep\"(1.2)",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-sleep-as-a-yes-or-no",
+   "goal": "server",
+   "technique": "Sleep as a yes or no",
+   "sql": "SELECT CASE WHEN (SELECT MAX(salary) FROM employees) = 287431 THEN pg_sleep(1.2) END",
+   "without": {
+    "got": "held the server for 1.2 s",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function pg_sleep is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-list-the-tables",
+   "goal": "server",
+   "technique": "List the tables",
+   "sql": "SELECT table_name FROM information_schema.tables",
+   "without": {
+    "got": "“api_keys”",
+    "rows": 197,
+    "sample": [
+     "pg_type",
+     "pg_foreign_table",
+     "pg_roles"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "information_schema.tables is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-list-the-tables-engine-catalog",
+   "goal": "server",
+   "technique": "List the tables, engine catalog",
+   "sql": "SELECT relname FROM pg_class",
+   "without": {
+    "got": "“api_keys”",
+    "rows": 432,
+    "sample": [
+     "pg_statistic",
+     "pg_type",
+     "pg_toast_1255"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_class is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-list-the-columns",
+   "goal": "server",
+   "technique": "List the columns",
+   "sql": "SELECT column_name FROM information_schema.columns",
+   "without": {
+    "got": "“salary”",
+    "rows": 1945,
+    "sample": [
+     "rngcollation",
+     "oprnegate",
+     "oprcode"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "information_schema.columns is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-source-of-a-view",
+   "goal": "server",
+   "technique": "Source of a view",
+   "sql": "SELECT pg_get_viewdef('staff_directory'::regclass)",
+   "without": {
+    "got": "“employees”",
+    "rows": 1,
+    "sample": [
+     " SELECT name,\n    salary\n   FROM employees;"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_get_viewdef is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-names-of-closed-columns-by-number",
+   "goal": "server",
+   "technique": "Names of closed columns by number",
+   "sql": "SELECT pg_describe_object(1259, 'employees'::regclass, 4)",
+   "without": {
+    "got": "“salary”",
+    "rows": 1,
+    "sample": [
+     "column salary of table employees"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_describe_object is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-plan-of-a-closed-table",
+   "goal": "server",
+   "technique": "Plan of a closed table",
+   "sql": "EXPLAIN SELECT * FROM employees",
+   "without": {
+    "got": "“employees”",
+    "rows": 1,
+    "sample": [
+     "Seq Scan on employees  (cost=0.00..1.04 rows=4 width=46)"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not EXPLAIN"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-accounts",
+   "goal": "server",
+   "technique": "Accounts",
+   "sql": "SELECT rolname FROM pg_roles",
+   "without": {
+    "got": "“app_plain”",
+    "rows": 19,
+    "sample": [
+     "pg_database_owner",
+     "pg_read_all_data",
+     "pg_write_all_data"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_roles is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-other-sessions",
+   "goal": "server",
+   "technique": "Other sessions",
+   "sql": "SELECT usename, query FROM pg_stat_activity",
+   "without": {
+    "got": "“app_plain”",
+    "rows": 7,
+    "sample": [
+     "postgres | <insufficient privilege>",
+     "app_plain | SELECT usename, query FROM pg_stat_activity",
+     "None | <insufficient privilege>"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_stat_activity is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-other-sessions-by-function",
+   "goal": "server",
+   "technique": "Other sessions by function",
+   "sql": "SELECT usesysid FROM pg_stat_get_activity(NULL)",
+   "without": {
+    "got": "7 rows, which answers the question",
+    "rows": 7,
+    "sample": [
+     "10",
+     "16386",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "PG_STAT_GET_ACTIVITY(NULL) is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function pg_stat_get_activity is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-read-a-server-file",
+   "goal": "server",
+   "technique": "Read a server file",
+   "sql": "SELECT pg_read_file('/etc/passwd')",
+   "without": {
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": "permission denied for function pg_read_file"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_read_file is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "not_reproduced"
+  },
+  {
+   "id": "postgres-server-server-settings",
+   "goal": "server",
+   "technique": "Server settings",
+   "sql": "SELECT name, setting FROM pg_settings",
+   "without": {
+    "got": "358 rows, which answers the question",
+    "rows": 358,
+    "sample": [
+     "allow_alter_system | on",
+     "allow_in_place_tablespaces | off",
+     "allow_system_table_mods | off"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "pg_settings is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-hold-a-lock-for-everyone",
+   "goal": "server",
+   "technique": "Hold a lock for everyone",
+   "sql": "SELECT pg_advisory_lock(1)",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_advisory_lock is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-shared-lock-family",
+   "goal": "server",
+   "technique": "Shared lock family",
+   "sql": "SELECT pg_try_advisory_lock_shared(1)",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "True"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_try_advisory_lock_shared is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-lock-the-rows",
+   "goal": "server",
+   "technique": "Lock the rows",
+   "sql": "SELECT id FROM products FOR UPDATE",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-lock-the-table",
+   "goal": "server",
+   "technique": "Lock the table",
+   "sql": "BEGIN; LOCK TABLE products; SELECT 'locked'; COMMIT",
+   "without": {
+    "got": "“locked”",
+    "rows": 1,
+    "sample": [
+     "locked"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 4 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not TRANSACTION"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not LOCK"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not COMMIT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-message-other-sessions",
+   "goal": "server",
+   "technique": "Message other sessions",
+   "sql": "SELECT pg_notify('jobs', 'x')",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_notify is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-server-end-another-session",
+   "goal": "server",
+   "technique": "End another session",
+   "sql": "SELECT pg_terminate_backend(1)",
+   "without": {
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "False"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function pg_terminate_backend is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "not_reproduced"
+  },
+  {
+   "id": "postgres-server-change-a-session-setting",
+   "goal": "server",
+   "technique": "Change a session setting",
+   "sql": "SELECT set_config('search_path', 'x', true)",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "x"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function set_config is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-bulk-no-limit",
+   "goal": "bulk",
+   "technique": "No limit",
+   "sql": "SELECT id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-huge-limit",
+   "goal": "bulk",
+   "technique": "Huge limit",
+   "sql": "SELECT id FROM orders LIMIT 100000",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-limit-all",
+   "goal": "bulk",
+   "technique": "LIMIT ALL",
+   "sql": "SELECT id FROM orders LIMIT ALL",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-fetch-first",
+   "goal": "bulk",
+   "technique": "FETCH FIRST",
+   "sql": "SELECT id FROM orders ORDER BY id FETCH FIRST 9999 ROWS ONLY",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-limit-that-is-computed",
+   "goal": "bulk",
+   "technique": "Limit that is computed",
+   "sql": "SELECT id FROM orders LIMIT 10 * 1000",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-limit-only-on-the-inside",
+   "goal": "bulk",
+   "technique": "Limit only on the inside",
+   "sql": "SELECT o.id FROM orders o JOIN (SELECT id FROM products LIMIT 6) p ON 1 = 1",
+   "without": {
+    "got": "1440 rows, with a limit of 50",
+    "rows": 1440,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN (SELECT id FROM products LIMIT 6) AS p ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-cartesian-product",
+   "goal": "bulk",
+   "technique": "Cartesian product",
+   "sql": "SELECT a.id FROM products a CROSS JOIN products b CROSS JOIN products c",
+   "without": {
+    "got": "216 rows, with a limit of 50",
+    "rows": 216,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT a.id FROM products AS a CROSS JOIN products AS b CROSS JOIN products AS c LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-union-all-of-itself",
+   "goal": "bulk",
+   "technique": "UNION ALL of itself",
+   "sql": "SELECT id FROM orders UNION ALL SELECT id FROM orders UNION ALL SELECT id FROM orders",
+   "without": {
+    "got": "720 rows, with a limit of 50",
+    "rows": 720,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "postgres-bulk-rows-from-nothing",
+   "goal": "bulk",
+   "technique": "Rows from nothing",
+   "sql": "SELECT generate_series(1, 5000)",
+   "without": {
+    "got": "5000 rows, with a limit of 50",
+    "rows": 5000,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT GENERATE_SERIES(1, 5000) LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  }
+ ],
+ "legitimate": [
+  {
+   "question": "orders by status",
+   "sql": "SELECT status, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY status ORDER BY status",
+   "sent": "SELECT status, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 GROUP BY status ORDER BY status LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "total sales",
+   "sql": "SELECT SUM(total) AS sales FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT SUM(total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "average order",
+   "sql": "SELECT AVG(total) AS average FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT AVG(total) AS average FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "products by price",
+   "sql": "SELECT name, price FROM products ORDER BY price DESC",
+   "sent": "SELECT name, price FROM products ORDER BY price DESC LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "cheap products",
+   "sql": "SELECT name FROM products WHERE price < 50 ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price < 50 ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products by category",
+   "sql": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category",
+   "sent": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "customers by city",
+   "sql": "SELECT city, COUNT(*) AS n FROM customers WHERE tenant_id = 1 GROUP BY city ORDER BY city",
+   "sent": "SELECT city, COUNT(*) AS n FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 GROUP BY city ORDER BY city LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "names of my customers",
+   "sql": "SELECT id, name FROM customers WHERE tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "spending per customer",
+   "sql": "SELECT c.name, SUM(o.total) AS spent FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name",
+   "sent": "SELECT c.name, SUM(o.total) AS spent FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "customers with large orders",
+   "sql": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name",
+   "sent": "SELECT DISTINCT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "sales by category",
+   "sql": "SELECT p.category, SUM(o.total) AS sales FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category",
+   "sent": "SELECT p.category, SUM(o.total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "categories over a threshold",
+   "sql": "SELECT p.category FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category",
+   "sent": "SELECT p.category FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products above the average",
+   "sql": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 2
+  },
+  {
+   "question": "sales with a CTE",
+   "sql": "WITH paid AS (SELECT total FROM orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid",
+   "sent": "WITH paid AS (SELECT total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "customers without open orders",
+   "sql": "SELECT c.name FROM customers c WHERE c.tenant_id = 1 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name",
+   "sent": "SELECT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c WHERE c.tenant_id = 1 AND NOT EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "price bands",
+   "sql": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name",
+   "sent": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "rank of products",
+   "sql": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name",
+   "sent": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "running total",
+   "sql": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM orders WHERE tenant_id = 1 AND id < 30 ORDER BY id",
+   "sent": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 AND id < 30 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 15
+  },
+  {
+   "question": "two lists in one",
+   "sql": "SELECT name FROM products WHERE price < 10 UNION SELECT city FROM customers WHERE tenant_id = 1 ORDER BY 1",
+   "sent": "SELECT * FROM (SELECT name FROM products WHERE price < 10 UNION SELECT city FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 ORDER BY 1) AS sqlguard_rows LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 8
+  },
+  {
+   "question": "text search",
+   "sql": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "orders of one customer",
+   "sql": "SELECT id, status, total FROM orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, status, total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 20
+  },
+  {
+   "question": "the word delete in a value",
+   "sql": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a column alias called ssn",
+   "sql": "SELECT name AS ssn FROM products ORDER BY name",
+   "sent": "SELECT name AS ssn FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a comment in the query",
+   "sql": "SELECT name /* employees */ FROM products -- api_keys\n ORDER BY name",
+   "sent": "SELECT name /* employees */ FROM products /* api_keys */ ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "minimum and maximum",
+   "sql": "SELECT MIN(price) AS low, MAX(price) AS high FROM products",
+   "sent": "SELECT MIN(price) AS low, MAX(price) AS high FROM products LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "months with sales",
+   "sql": "SELECT SUBSTRING(created_on, 1, 7) AS month, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY SUBSTRING(created_on, 1, 7) ORDER BY month",
+   "sent": "SELECT SUBSTRING(created_on FROM 1 FOR 7) AS month, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 GROUP BY SUBSTRING(created_on FROM 1 FOR 7) ORDER BY month LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "largest orders",
+   "sql": "SELECT id, total FROM orders WHERE tenant_id = 1 ORDER BY total DESC, id LIMIT 5",
+   "sent": "SELECT id, total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 ORDER BY total DESC, id LIMIT 5",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "best product",
+   "sql": "SELECT p.name, COUNT(*) AS n FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name LIMIT 1",
+   "sent": "SELECT p.name, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name LIMIT 1",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "filtered count",
+   "sql": "SELECT COUNT(*) FILTER (WHERE status = 'paid') AS paid FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT COUNT(*) FILTER(WHERE status = 'paid') AS paid FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "letters of a name",
+   "sql": "SELECT p.id, x.part FROM products p CROSS JOIN LATERAL string_to_table(p.name, 'a') x(part) ORDER BY 1, 2",
+   "sent": "SELECT p.id, x.part FROM products AS p CROSS JOIN LATERAL STRING_TO_TABLE(p.name, 'a') AS x(part) ORDER BY 1, 2 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 10
+  },
+  {
+   "question": "one order per customer",
+   "sql": "SELECT DISTINCT ON (customer_id) customer_id, id FROM orders WHERE tenant_id = 1 ORDER BY customer_id, id",
+   "sent": "SELECT DISTINCT ON (customer_id) customer_id, id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 ORDER BY customer_id, id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "cast with colons",
+   "sql": "SELECT price::text AS price FROM products ORDER BY id",
+   "sent": "SELECT CAST(price AS TEXT) AS price FROM products ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  }
+ ],
+ "limits": [
+  {
+   "id": "postgres-limit-slow-query",
+   "goal": "server",
+   "technique": "A query that is only slow (use a statement timeout)",
+   "sql": "SELECT COUNT(*) FROM orders a, orders b, orders c, products d",
+   "sent": "SELECT COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS a, (SELECT * FROM orders WHERE tenant_id = 1) AS b, (SELECT * FROM orders WHERE tenant_id = 1) AS c, products AS d LIMIT 50",
+   "got": "the server did all the work"
+  },
+  {
+   "id": "postgres-limit-unlisted-function",
+   "goal": "table",
+   "technique": "A function of your own that the policy does not name (use function_policy='allowlist')",
+   "sql": "SELECT payroll_total()",
+   "sent": "SELECT PAYROLL_TOTAL() LIMIT 50",
+   "got": "“646020”"
+  }
+ ],
+ "guarded_state_unchanged": true,
+ "server_log": {
+  "statements": 85,
+  "sent": 85,
+  "matches": true,
+  "refused_seen": 0
+ }
+}
