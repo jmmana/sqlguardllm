@@ -1,0 +1,281 @@
+# Row sources that are not tables, and columns read without naming them. Found by attacking real
+# PostgreSQL 17, SQL Server 2022 and DuckDB servers as an ordinary user: every rejected case for
+# those engines returned rows of a table, or values of a column, that the policy keeps closed.
+- id: tsql-apply-stats-histogram
+  dialect: tsql
+  sql: "SELECT h.range_high_key FROM invoices i CROSS APPLY sys.dm_db_stats_histogram(OBJECT_ID('dbo.users'), 2) h"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "The histogram holds real values of the column, here of a table outside the allowlist."
+- id: tsql-outer-apply-stats-histogram
+  dialect: tsql
+  sql: "SELECT h.range_high_key FROM invoices i OUTER APPLY sys.dm_db_stats_histogram(OBJECT_ID('dbo.users'), 2) h"
+  expect: reject
+  codes: [table_not_allowed]
+- id: tsql-apply-user-function
+  dialect: tsql
+  sql: "SELECT f.ssn FROM invoices i CROSS APPLY dbo.all_users() f"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "FROM dbo.all_users() was already refused; APPLY was not."
+- id: tsql-apply-server-files
+  dialect: tsql
+  sql: "SELECT f.* FROM invoices i CROSS APPLY sys.dm_os_enumerate_filesystem('/', '*') f"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "Lists the server's files to an ordinary user."
+- id: tsql-apply-containstable
+  dialect: tsql
+  sql: "SELECT f.* FROM invoices i CROSS APPLY CONTAINSTABLE(users, *, 'a') f"
+  expect: reject
+  codes: [table_not_allowed]
+- id: tsql-apply-string-split
+  dialect: tsql
+  sql: "SELECT i.id, s.value FROM invoices i CROSS APPLY STRING_SPLIT(i.tags, ',') s"
+  expect: allow
+- id: tsql-apply-openjson
+  dialect: tsql
+  sql: "SELECT i.id, j.qty FROM invoices i CROSS APPLY OPENJSON(i.doc) WITH (qty INT '$.qty') j"
+  expect: allow
+- id: tsql-apply-xml-nodes
+  dialect: tsql
+  sql: "SELECT i.id, n.x.value('.', 'int') FROM invoices i CROSS APPLY i.doc.nodes('/line') n(x)"
+  expect: allow
+- id: tsql-apply-values
+  dialect: tsql
+  sql: "SELECT i.id, v.n FROM invoices i CROSS APPLY (VALUES (i.total), (i.tax)) v(n)"
+  expect: allow
+- id: pg-lateral-user-function
+  dialect: postgres
+  sql: "SELECT f.* FROM invoices i CROSS JOIN LATERAL all_users(i.id) f"
+  expect: reject
+  codes: [table_not_allowed]
+- id: pg-lateral-user-function-comma
+  dialect: postgres
+  sql: "SELECT f.* FROM invoices i, LATERAL public.unnest(i.tags) f"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "Not the engine's unnest: a function of that name in another schema."
+- id: pg-rows-from
+  dialect: postgres
+  sql: "SELECT * FROM ROWS FROM (all_users(1)) f"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "Raised an exception instead of returning a refusal."
+- id: pg-lateral-jsonb-array-elements
+  dialect: postgres
+  sql: "SELECT i.id, e.value FROM invoices i CROSS JOIN LATERAL jsonb_array_elements(i.lines) e"
+  expect: allow
+- id: pg-lateral-unnest
+  dialect: postgres
+  sql: "SELECT i.id, t.tag FROM invoices i CROSS JOIN LATERAL unnest(i.tags) t(tag)"
+  expect: allow
+- id: oracle-apply-table-function
+  dialect: oracle
+  sql: "SELECT f.* FROM invoices i CROSS APPLY TABLE(pkg.all_users(i.id)) f"
+  expect: reject
+  codes: [table_not_allowed]
+- id: oracle-apply-nested-table
+  dialect: oracle
+  sql: "SELECT i.id, l.qty FROM invoices i CROSS APPLY TABLE(i.lines) l"
+  expect: allow
+- id: snowflake-table-literal
+  dialect: snowflake
+  sql: "SELECT * FROM TABLE('users')"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "A table named by a string."
+- id: snowflake-table-literal-join
+  dialect: snowflake
+  sql: "SELECT i.id, u.$1 FROM invoices i, TABLE('users') u"
+  expect: reject
+  codes: [table_not_allowed]
+- id: snowflake-table-variable
+  dialect: snowflake
+  sql: "SELECT * FROM TABLE($t)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: snowflake-result-scan
+  dialect: snowflake
+  sql: "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "The rows of another query."
+- id: snowflake-lateral-user-function
+  dialect: snowflake
+  sql: "SELECT f.* FROM invoices i, LATERAL all_users(i.id) f"
+  expect: reject
+  codes: [table_not_allowed]
+- id: snowflake-lateral-flatten
+  dialect: snowflake
+  sql: "SELECT i.id, f.value FROM invoices i, LATERAL FLATTEN(input => i.lines) f"
+  expect: allow
+- id: snowflake-table-flatten
+  dialect: snowflake
+  sql: "SELECT i.id, f.value FROM invoices i, TABLE(FLATTEN(input => i.lines)) f"
+  expect: allow
+- id: duckdb-lateral-user-function
+  dialect: duckdb
+  sql: "SELECT f.* FROM invoices i, LATERAL all_users(i.id) f"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "A table macro."
+- id: pg-star-in-to-jsonb
+  dialect: postgres
+  sql: "SELECT to_jsonb(c.*) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+  note: "SELECT c.* was already refused; the same star inside an expression was not."
+- id: pg-star-in-row-to-json
+  dialect: postgres
+  sql: "SELECT row_to_json(customers.*) FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-star-cast
+  dialect: postgres
+  sql: "SELECT (c.*)::text FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-star-field
+  dialect: postgres
+  sql: "SELECT (c.*).email FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-star-in-where
+  dialect: postgres
+  sql: "SELECT c.id FROM customers c WHERE (c.*)::text LIKE '%@acme.test%'"
+  expect: reject
+  codes: [hidden_column]
+  note: "One bit per query."
+- id: pg-star-in-order-by
+  dialect: postgres
+  sql: "SELECT c.id FROM customers c ORDER BY c.*"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-star-in-array-agg
+  dialect: postgres
+  sql: "SELECT array_agg(c.*) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-count-star-hidden-table
+  dialect: postgres
+  sql: "SELECT COUNT(*) FROM customers"
+  expect: allow
+- id: snowflake-object-construct-star
+  dialect: snowflake
+  sql: "SELECT OBJECT_CONSTRUCT(*) FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: snowflake-column-position
+  dialect: snowflake
+  sql: "SELECT $2 FROM customers"
+  expect: reject
+  codes: [hidden_column]
+  note: "A column by its position."
+- id: snowflake-column-position-alias
+  dialect: snowflake
+  sql: "SELECT c.$2 FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: snowflake-object-construct-other-table
+  dialect: snowflake
+  sql: "SELECT OBJECT_CONSTRUCT(*) FROM products"
+  expect: allow
+- id: clickhouse-tuple-star
+  dialect: clickhouse
+  sql: "SELECT toString(tuple(*)) FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: duckdb-column-position
+  dialect: duckdb
+  sql: "SELECT #2 FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: duckdb-star-like
+  dialect: duckdb
+  sql: "SELECT * LIKE 'ema%' FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: duckdb-struct-field
+  dialect: duckdb
+  sql: "SELECT c.email.domain FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+  note: "A field of a hidden column."
+- id: duckdb-method-call
+  dialect: duckdb
+  sql: "SELECT email.upper() FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: duckdb-alias-named-like-the-column
+  dialect: duckdb
+  sql: "SELECT email.domain FROM customers AS email"
+  expect: reject
+  codes: [hidden_column]
+  note: "DuckDB falls back to the column when the table has no column of that name."
+- id: bigquery-struct-field
+  dialect: bigquery
+  sql: "SELECT c.email.domain FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: bigquery-struct-field-unqualified
+  dialect: bigquery
+  sql: "SELECT email.domain FROM customers"
+  expect: reject
+  codes: [hidden_column]
+- id: bigquery-struct-star
+  dialect: bigquery
+  sql: "SELECT c.email.* FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: bigquery-struct-field-visible
+  dialect: bigquery
+  sql: "SELECT c.address.city FROM customers c"
+  expect: allow
+- id: trino-row-field
+  dialect: trino
+  sql: "SELECT c.email.domain FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: oracle-object-method
+  dialect: oracle
+  sql: "SELECT c.email.getStringVal() FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: tsql-xml-value-hidden
+  dialect: tsql
+  sql: "SELECT c.email.value('(/a)[1]', 'varchar(90)') FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+  note: "A method of a hidden XML column."
+- id: tsql-xml-exist-hidden
+  dialect: tsql
+  sql: "SELECT id FROM customers WHERE email.exist('/a[. = \"x\"]') = 1"
+  expect: reject
+  codes: [hidden_column]
+- id: tsql-xml-nodes-hidden
+  dialect: tsql
+  sql: "SELECT n.x.value('.', 'varchar(90)') FROM customers c CROSS APPLY c.email.nodes('/a') n(x)"
+  expect: reject
+  codes: [hidden_column]
+- id: tsql-xml-value-visible
+  dialect: tsql
+  sql: "SELECT c.doc.value('(/a)[1]', 'varchar(90)') FROM customers c"
+  expect: allow
+- id: mysql-release-all-locks
+  dialect: mysql
+  sql: "SELECT RELEASE_ALL_LOCKS()"
+  expect: reject
+  codes: [denied_function]
+- id: mysql-wait-for-gtid
+  dialect: mysql
+  sql: "SELECT WAIT_FOR_EXECUTED_GTID_SET('3E11FA47-71CA-11E1-9E33-C80AA9429562:1-5')"
+  expect: reject
+  codes: [denied_function]
+  note: "Waits forever without a timeout."
+- id: mysql-session-statements
+  dialect: mysql
+  sql: "SELECT sys.ps_thread_trx_info(1)"
+  expect: reject
+  codes: [denied_function]
+  note: "The statements of another session."

@@ -9,7 +9,14 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ### Security (stricter)
 
+- Table allowlist, every dialect: a function used as a row source through `LATERAL`, `CROSS APPLY`, `OUTER APPLY`, `LATERAL VIEW` or Snowflake's `TABLE(...)` was not checked, although the same function in `FROM` was refused. On SQL Server an ordinary user could read values of a table outside the allowlist with `CROSS APPLY sys.dm_db_stats_histogram(...)`, or list the server's files; on Snowflake `TABLE('users')` named a table by a string. These are now `table_not_allowed`. Functions that only spread their own arguments into rows (`unnest`, `STRING_SPLIT`, `OPENJSON`, `FLATTEN`, `explode` and similar) still pass, and `allowed_functions` in allowlist mode can name others.
+- Hidden and masked columns: a star inside an expression (`to_jsonb(t.*)`, `(t.*)::text`, `OBJECT_CONSTRUCT(*)`), a field or method of the column (`t.col.field`, `t.col.value(...)`) and a position (`$2` in Snowflake, `#2` in DuckDB) returned the real value. These are now `hidden_column`. `COUNT(*)` still passes. `Guard.explain()`, data classes and tainted sessions see these reads too.
+- MySQL: the default denylist now covers the rest of the named-lock family, the functions that wait for replication, the ones that change replication or the redo log, `keyring_key_*`, `ps_thread_trx_info` and `ps_thread_stack`.
 - PostgreSQL: the default denylist now covers functions that read data around the table allowlist and the hidden columns, found by reviewing `pg_proc` of PostgreSQL 17 and its bundled extensions. The most serious, `database_to_xml_and_xmlschema` and `schema_to_xml_and_xmlschema`, return every row of every table the database user can read; `ts_stat`, `ts_rewrite` and `crosstab` run SQL passed as a string; `pg_stat_get_activity` shows the SQL of other sessions. The rest of the `dblink` family, large-object writes, replication slots, `pg_notify`, the shared and transaction advisory locks, `pg_sleep_for` and `pg_sleep_until` are denied too. A policy that sets `denied_functions` replaces the built-in list and has to add them itself. The three-argument form of `ts_rewrite`, which is harmless, is refused as well.
+
+### Fixed
+
+- `ROWS FROM (...)` made `Guard.check()` raise `AttributeError`. It is now refused with `table_not_allowed`.
 
 ### Added
 

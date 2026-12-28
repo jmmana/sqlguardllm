@@ -183,11 +183,48 @@ BY_DIALECT: dict[str, frozenset[str]] = {
     ),
     "mysql": frozenset(
         {
+            # Named locks, shared by the whole server
             "get_lock",
             "release_lock",
+            "release_all_locks",
             "is_free_lock",
+            "is_used_lock",
+            # Wait for replication, up to forever
             "master_pos_wait",
             "source_pos_wait",
+            "wait_for_executed_gtid_set",
+            "wait_until_sql_thread_after_gtids",
+            # Change replication or the redo log
+            "asynchronous_connection_failover_add_managed",
+            "asynchronous_connection_failover_add_source",
+            "asynchronous_connection_failover_delete_managed",
+            "asynchronous_connection_failover_delete_source",
+            "asynchronous_connection_failover_reset",
+            "group_replication_disable_member_action",
+            "group_replication_enable_member_action",
+            "group_replication_reset_member_actions",
+            "group_replication_set_as_primary",
+            "group_replication_set_communication_protocol",
+            "group_replication_set_write_concurrency",
+            "group_replication_switch_to_multi_primary_mode",
+            "group_replication_switch_to_single_primary_mode",
+            "innodb_redo_log_archive_flush",
+            "innodb_redo_log_archive_start",
+            "innodb_redo_log_archive_stop",
+            "innodb_redo_log_consumer_advance",
+            "innodb_redo_log_consumer_register",
+            "innodb_redo_log_consumer_unregister",
+            "innodb_redo_log_sharp_checkpoint",
+            "innodb_set_open_files_limit",
+            # What other sessions are running
+            "ps_thread_stack",
+            "ps_thread_trx_info",
+            # Encryption keys
+            "keyring_key_fetch",
+            "keyring_key_generate",
+            "keyring_key_remove",
+            "keyring_key_store",
+            # Run a command on the server (lib_mysqludf_sys)
             "sys_exec",
             "sys_eval",
         }
