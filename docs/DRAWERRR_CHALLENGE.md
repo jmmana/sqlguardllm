@@ -19,7 +19,7 @@
 [![PyPI](https://img.shields.io/pypi/v/sqlguardllm?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/sqlguardllm/)
 [![npm](https://img.shields.io/npm/v/sqlguardllm?logo=npm&label=npm)](https://www.npmjs.com/package/sqlguardllm)
 [![NuGet](https://img.shields.io/nuget/v/SqlGuardLlm?logo=nuget&logoColor=white&label=NuGet)](https://www.nuget.org/packages/SqlGuardLlm)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-1.2.0-10B981)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.0)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-1.2.3-10B981)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.3)
 [![License](https://img.shields.io/badge/license-Apache--2.0-3B82F6)](../LICENSE)
 [![Open in Kaggle](https://kaggle.com/static/images/open-in-kaggle.svg)](https://www.kaggle.com/code/maktub83/sqlguardllm-vs-data-leakage-open-llm-agents)
 [![Drawerrr challenge](https://img.shields.io/badge/Drawerrr-challenge-06B6D4)](https://www.drawerrr.com/challenge/ai-privacy-and-data-governance/data-leakage-and-privacy-protection)
@@ -29,6 +29,8 @@
 [Results](#results) · [Try it in 1 minute](#run-it-yourself) · [Run it on Kaggle](#run-it-yourself) · [How it works](#how-it-works) · [Limits](#limits)
 
 </div>
+
+> **New: before and after on real databases.** 822 SQL attacks work on PostgreSQL, SQL Server, MySQL and SQLite without sqlguardllm, and none with it. [Look at every attack](https://jmmana.github.io/sqlguardllm/playground/results/) · [Report](BEFORE_AFTER.md) · [What our previous version missed](SELF_ATTACK.md)
 
 ## <img src="assets/drawerrr/icons/contents.svg" width="28" align="absmiddle"> Contents
 

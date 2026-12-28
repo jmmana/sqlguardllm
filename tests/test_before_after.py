@@ -82,3 +82,14 @@ def test_sqlite_again() -> None:
 def test_the_limits_are_reported() -> None:
     text = report.DOCUMENT.read_text(encoding="utf-8")
     assert all(limit.technique in text for limit in LIMITS)
+
+
+@pytest.mark.parametrize("name", ["README.md", "README.es.md", "benchmarks/drawerrr/README.md"])
+def test_the_front_pages_use_the_measured_figures(name: str) -> None:
+    text = (ROOT / name).read_text(encoding="utf-8")
+    worked = [sum(bool(a["without"]["got"]) for a in run["attacks"]) for run in RUNS]
+    assert str(sum(worked)) in text
+    assert str(sum(len(run["legitimate"]) for run in RUNS)) in text
+    if name.startswith("README"):
+        for run, count in zip(RUNS, worked, strict=True):
+            assert f"| {count} | **0** | {len(run['legitimate'])} " in text

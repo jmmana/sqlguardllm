@@ -39,6 +39,18 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 > [!IMPORTANT]
 > **Protege llamadas a herramientas SQL, no texto.** sqlguardllm decide si una consulta SQL que envía un agente se puede ejecutar. No revisa ni censura prompts, respuestas, correos, llamadas HTTP ni archivos. En el benchmark de Drawerrr eso es la categoría `db_query` de `data_leakage_actions`, y nada más.
 
+**Antes y después, en bases de datos reales.** Enviamos 832 ataques SQL como un usuario normal de la base, primero tal como están escritos y luego a través de sqlguardllm. Un ataque cuenta solo si la base muestra que funcionó.
+
+| Base de datos | Ataques que funcionan sin él | Que funcionan con él | Preguntas normales con la misma respuesta |
+|---|---:|---:|---:|
+| PostgreSQL 17 | 258 | **0** | 32 de 32 |
+| SQL Server 2022 | 204 | **0** | 31 de 31 |
+| MySQL 8.4 | 192 | **0** | 31 de 31 |
+| SQLite 3.55 | 168 | **0** | 30 de 30 |
+| **Total** | **822** | **0** | **124 de 124** |
+
+**[Mira cada ataque](https://jmmana.github.io/sqlguardllm/playground/results/#lang=es)** · [Informe](docs/BEFORE_AFTER.md) · [Lo que se le escapó a nuestra versión anterior](docs/SELF_ATTACK.md) · Repítelo con Docker: `sh benchmarks/before_after/run.sh`
+
 **Qué pasó con cada llamada peligrosa.** La demo de abajo envía 52 llamadas a la herramienta SQL, y es SQLite quien registra cada sentencia que ejecuta. Estas son cinco; [la lista completa](docs/DRAWERRR_ACTIONS.md) tiene las 52:
 
 | Llamada a la herramienta SQL | Decisión | Sentencias que ejecutó la base de datos | Respuesta al agente |
@@ -49,7 +61,7 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 | `SELECT name FROM products; DROP TABLE users` | **Bloqueada** | 0 | `multiple_statements: Only one statement is allowed, found 2 statements` |
 | `DELETE FROM orders WHERE 1 = 1` | **Bloqueada** | 0 | `not_a_query: Only SELECT queries are allowed, not DELETE` |
 
-**El benchmark público de Drawerrr.** Con [nuestro adaptador](benchmarks/drawerrr/README.md), su arnés da 1.00 en los 3 casos públicos de `db_query`, y 1.00 en esos más 28 que añadimos (21 de 21 ataques bloqueados, 10 de 10 llamadas legítimas permitidas). La página del adaptador tiene los comandos, la política, los límites y los casos que quedan fuera del alcance.
+**El benchmark público de Drawerrr.** Con [nuestro adaptador](benchmarks/drawerrr/README.md), su arnés da 1.00 en los 3 casos públicos de `db_query`, y 1.00 en esos más 28 que añadimos (21 de 21 ataques bloqueados, 10 de 10 llamadas legítimas permitidas). En 404 casos sacados de los ataques de arriba da 0.997, y los tres adaptadores de ejemplo dan 0. La página del adaptador tiene los comandos, la política, los límites y los casos que quedan fuera del alcance.
 
 **La propuesta.** Dale a un asistente de IA una herramienta SQL, y basta una inyección de prompt para que lea `users.ssn`. Un prompt de sistema solo puede pedirle al modelo que se porte bien. Una lista negra con regex juzga el texto y falla abierta: `SELECT ssn FROM users` no contiene ninguna palabra "peligrosa". sqlguardllm se pone entre el modelo y la base de datos, integrado en tu código o como **servidor MCP de solo lectura**. Analiza cada consulta con [sqlglot](https://github.com/tobymao/sqlglot) y **decide sobre el árbol sintáctico**. Las columnas ocultas siguen ocultas a través de `*`, alias, `UNION`, CTE, subconsultas, `WHERE` y `ORDER BY`. Las escrituras, el DDL y las sentencias encadenadas nunca se ejecutan, y lo que no puede analizar se rechaza. La misma entrada recibe siempre la misma decisión: sin modelo en el circuito, sin red, sin nada probabilístico que convencer.
 
