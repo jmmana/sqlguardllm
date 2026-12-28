@@ -2,6 +2,7 @@
 # Attacks four databases without and with sqlguardllm, writes the report and removes what it created.
 # Usage: sh benchmarks/before_after/run.sh [folder for the results]
 # Needs Docker with Compose, and uv. SERVERS="postgres mysql" leaves SQL Server out (about 2 GB of memory).
+# VERSION=1.2.2 attacks a published version instead of this checkout.
 set -eu
 cd "$(dirname "$0")/../.."
 
@@ -14,7 +15,13 @@ export SQLGUARD_MYSQL_URL="mysql://root:$SQLGUARD_LAB_PASSWORD@127.0.0.1:${SQLGU
 export SQLGUARD_MSSQL_URL="mssql://sa:$SQLGUARD_LAB_PASSWORD@127.0.0.1:${SQLGUARD_MSSQL_PORT:-51433}/master"
 
 compose() { docker compose -f benchmarks/before_after/compose.yaml "$@"; }
-python() { uv run --no-project --python 3.12 --with-editable . --with sqlalchemy --with "psycopg[binary]" --with pymysql --with cryptography --with pymssql python "$@"; }
+library="--with-editable ."
+if [ -n "${VERSION-}" ]; then library="--with sqlguardllm==$VERSION"; fi
+python() {
+  # shellcheck disable=SC2086 # an option and its value
+  uv run --no-project --python 3.12 $library --with sqlalchemy --with "psycopg[binary]" \
+    --with pymysql --with cryptography --with pymssql python "$@"
+}
 
 if [ -n "$servers" ]; then
   trap 'compose down --volumes' EXIT

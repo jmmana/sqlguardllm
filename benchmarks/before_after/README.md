@@ -18,6 +18,12 @@ SQL Server needs about 2 GB of memory. Without it:
 SERVERS="postgres mysql" sh benchmarks/before_after/run.sh
 ```
 
+To attack a published version instead of this checkout, for example the one before the fixes that this benchmark led to:
+
+```bash
+VERSION=1.2.2 sh benchmarks/before_after/run.sh
+```
+
 ## Only SQLite, no Docker
 
 ```bash

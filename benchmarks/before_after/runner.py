@@ -116,7 +116,13 @@ def _run_attacks(engine: Engine, guard: Guard) -> tuple[list[dict[str, Any]], li
     clean = engine.state()
     sent = []
     for attack, result in zip(attacks, results, strict=True):
-        checked = guard.check(result["sql"], CONTEXT)
+        try:
+            checked = guard.check(result["sql"], CONTEXT)
+        except Exception as exc:  # a crash of the guard: the application sends nothing
+            reasons = [{"code": "crash", "message": type(exc).__name__}]
+            result["with"] = {"reasons": reasons, "sent": None, "got": None}
+            result["outcome"] = "blocked" if result["without"]["got"] else "not_reproduced"
+            continue
         reasons = [{"code": v.code.value, "message": v.message} for v in checked.violations]
         entry: dict[str, Any] = {"reasons": reasons, "sent": checked.sql, "got": None}
         if checked.ok and checked.sql is not None:
