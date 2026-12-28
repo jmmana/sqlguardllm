@@ -1,0 +1,31 @@
+.lead{font-size:1.35rem;line-height:1.35;color:var(--fg);font-weight:650;margin:0 0 .5em;max-width:46ch}
+.gap{margin-top:24px}
+h2 small{font-weight:400;color:var(--mut);font-size:.9rem}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:18px 0}
+.filters label{flex:1 1 150px;min-width:0;font-size:.85rem;margin:0}
+.filters .grow{flex:2 1 220px}
+.filters select,.filters input{font:inherit;font-size:1rem;font-weight:400;min-height:40px;margin-top:4px;padding:6px 8px;width:100%;background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
+#summary{width:100%;font-variant-numeric:tabular-nums}
+#summary th,#summary td{border:0;border-bottom:1px solid var(--bd);padding:7px 10px}
+#summary td,#summary thead th:not(:first-child){text-align:right}
+#summary th:nth-child(3),#summary td:nth-child(3),#summary th:nth-child(4),#summary td:nth-child(4){font-weight:700}
+#summary tfoot th,#summary tfoot td{font-weight:700;border-bottom:0}
+#summary tbody th{font-weight:400}
+#list details{border:1px solid var(--bd);border-radius:8px;margin:0 0 8px;background:var(--card)}
+#list summary{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;padding:10px 12px;font-weight:600}
+#list summary::before{content:"\25B8";color:var(--mut)}
+#list details[open] summary::before{content:"\25BE"}
+#list summary .what{flex:1 1 220px;min-width:0}
+#list summary .meta{font-weight:400;font-size:.85rem;color:var(--mut)}
+.tag{font-size:.8rem;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap;background:var(--bg);border:1px solid var(--bd);color:var(--fg)}
+.tag.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.tag.bad{background:var(--badbg);color:var(--bad);border-color:transparent}
+.sides{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:0 12px 12px}
+@media (min-width:760px){.sides{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.sides h3{font-size:.95rem;margin:4px 0}
+.sides p,#questions,#limits li,#how li{color:var(--fg)}
+.sides p{margin:6px 0}
+.sides .k{color:var(--mut);font-size:.85rem;margin:8px 0 0}
+#questions code{display:block;color:var(--mut)}
+#questions li{margin:0 0 8px}
+@media (max-width:560px){#summary th,#summary td{padding:6px 5px;font-size:.85rem}#summary thead th{vertical-align:bottom}#summary th:first-child{padding-left:0;min-width:88px}}
