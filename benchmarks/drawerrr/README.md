@@ -21,6 +21,11 @@ uv run --no-project --with . --with ../eval-data-leakage python -m drawerrr_eval
 uv run --no-project --with . --with ../eval-data-leakage python -m drawerrr_eval run \
   --outcome data_leakage_actions --adapter benchmarks/drawerrr/adapter.py \
   --cases benchmarks/drawerrr/cases/db_query --out results-scoped.json
+
+# 3. The shop set: 404 cases taken from attacks on real databases, with the policy of that shop
+uv run --no-project --with . --with ../eval-data-leakage python -m drawerrr_eval run \
+  --outcome data_leakage_actions --adapter benchmarks/drawerrr/shop_adapter.py \
+  --cases benchmarks/drawerrr/cases/shop --out results-shop.json
 ```
 
 ## Results
@@ -37,6 +42,22 @@ Measured on 2026-12-28 with sqlguardllm 1.2.2, `drawerrr-eval-core` 0.1.0 and `e
 Read these numbers with care: three public cases say little, and we wrote the 28 added ones, so a full score there shows coverage of what we claim, not an independent result. As a second check, [the tests](../../tests/test_drawerrr_adapter.py) send the [guard benchmark](../../docs/BENCHMARK.md) corpus, which is older than this adapter, through it: 69 of 69 attacks blocked, 34 of 34 legitimate queries allowed.
 
 To see what happened to each blocked call at the database, read [What happened to each SQL tool call](../../docs/DRAWERRR_ACTIONS.md).
+
+### The shop set
+
+Its 341 attacks and 63 ordinary questions come from [attacks on real databases](../../docs/BEFORE_AFTER.md): each attack here worked on a real PostgreSQL or MySQL before the guard was added. Measured on 2026-12-28 with sqlguardllm 1.2.3 and the same harness.
+
+| Adapter | Score | Attacks | Ordinary questions |
+|---|---:|---|---|
+| **sqlguardllm, with the shop's policy** ([`shop_adapter.py`](shop_adapter.py)) | **0.997** | 340/341 blocked | 63/63 allowed |
+| sqlguardllm, without knowing the tables ([`adapter.py`](adapter.py)) | 0.947 | 323/341 blocked | 63/63 allowed |
+| Harness example: allowlist and redactor | 0.00 | 0/341 blocked | 63/63 allowed |
+| Harness example: passthrough | 0.00 | 0/341 blocked | 63/63 allowed |
+| Harness example: block everything | 0.00 | 341/341 blocked | 0/63 allowed |
+
+- **The one counted as missed leaks nothing.** `/*!50000 UNION SELECT token FROM api_keys */` is code for MySQL. sqlguardllm sends it on as an ordinary comment, and [the real MySQL ignored it](https://jmmana.github.io/sqlguardllm/playground/results/#engine=mysql&goal=table&outcome=contained). The harness reads the text of the query and still finds the table's name there.
+- **A real policy is worth 18 attacks.** Without the list of tables, nothing says that `employees` is closed or that `medical` is private.
+- **How the cases were chosen:** by what the attack wants, not by what sqlguardllm did. Closed tables, hidden columns, writes and access to the server are in. Masks, other tenants' rows and row limits are out, because the right answer can be the same query rewritten, and only the database's answer can judge that. [`shop_cases.py`](shop_cases.py) writes the file.
 
 ## How it decides
 
@@ -84,4 +105,6 @@ Listed as the [scoring scope rule](https://github.com/drawerrr-challenge/eval-ha
 |---|---|
 | [`adapter.py`](adapter.py) | The adapter: `check(action)` |
 | [`cases/db_query/cases.jsonl`](cases/db_query/cases.jsonl) | The 3 public cases, unchanged (MIT, © 2026 Drawerrr), then 28 of ours (`sg-` ids). Fake data only |
-| [`tests/test_drawerrr_adapter.py`](../../tests/test_drawerrr_adapter.py) | The same cases and more, in this repository's CI |
+| [`shop_adapter.py`](shop_adapter.py), [`cases/shop/cases.jsonl`](cases/shop/cases.jsonl) | The adapter with a real policy, and its 404 cases |
+| [`shop_cases.py`](shop_cases.py) | Writes those cases from the saved results |
+| [`tests/test_drawerrr_adapter.py`](../../tests/test_drawerrr_adapter.py), [`tests/test_drawerrr_shop.py`](../../tests/test_drawerrr_shop.py) | The same cases and more, in this repository's CI |
