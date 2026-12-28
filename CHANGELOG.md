@@ -7,7 +7,9 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
-The library, the clients and what the guard accepts or rejects are unchanged.
+### Security (stricter)
+
+- PostgreSQL: the default denylist now covers functions that read data around the table allowlist and the hidden columns, found by reviewing `pg_proc` of PostgreSQL 17 and its bundled extensions. The most serious, `database_to_xml_and_xmlschema` and `schema_to_xml_and_xmlschema`, return every row of every table the database user can read; `ts_stat`, `ts_rewrite` and `crosstab` run SQL passed as a string; `pg_stat_get_activity` shows the SQL of other sessions. The rest of the `dblink` family, large-object writes, replication slots, `pg_notify`, the shared and transaction advisory locks, `pg_sleep_for` and `pg_sleep_until` are denied too. A policy that sets `denied_functions` replaces the built-in list and has to add them itself. The three-argument form of `ts_rewrite`, which is harmless, is refused as well.
 
 ### Added
 

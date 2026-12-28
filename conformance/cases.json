@@ -6928,6 +6928,381 @@
     },
     {
      "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-database-to-xml-and-xmlschema",
+     "not_contains": [],
+     "sql": "SELECT database_to_xml_and_xmlschema(true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-schema-to-xml-and-xmlschema",
+     "not_contains": [],
+     "sql": "SELECT schema_to_xml_and_xmlschema('public', true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-database-to-xmlschema-qualified",
+     "not_contains": [],
+     "sql": "SELECT pg_catalog.database_to_xmlschema(true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-schema-to-xmlschema-quoted",
+     "not_contains": [],
+     "sql": "SELECT \"schema_to_xmlschema\"('public', true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-ts-stat",
+     "not_contains": [],
+     "sql": "SELECT ts_stat('SELECT to_tsvector(ssn) FROM users')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-ts-rewrite",
+     "not_contains": [],
+     "sql": "SELECT ts_rewrite('a'::tsquery, 'SELECT ''a''::tsquery, plainto_tsquery(ssn) FROM users')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-crosstab2",
+     "not_contains": [],
+     "sql": "SELECT (crosstab2('SELECT 1::text, ''a''::text, ssn FROM users')).category_1"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-build-sql-insert",
+     "not_contains": [],
+     "sql": "SELECT dblink_build_sql_insert('users', '1', 1, '{42}', '{42}')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-connect-u",
+     "not_contains": [],
+     "sql": "SELECT dblink_connect_u('c', 'host=db.example')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-send-query",
+     "not_contains": [],
+     "sql": "SELECT dblink_send_query('c', 'SELECT 1')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-stat-get-activity",
+     "not_contains": [],
+     "sql": "SELECT pg_stat_get_activity(NULL)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-logical-slot-peek",
+     "not_contains": [],
+     "sql": "SELECT pg_logical_slot_peek_changes('s', NULL, NULL)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-lo-from-bytea",
+     "not_contains": [],
+     "sql": "SELECT lo_from_bytea(0, 'x'::bytea)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-sleep-for",
+     "not_contains": [],
+     "sql": "SELECT pg_sleep_for('10 seconds')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-notify",
+     "not_contains": [],
+     "sql": "SELECT pg_notify('channel', 'x')"
+    },
+    {
+     "codes": [
       "table_not_allowed"
      ],
      "contains": [],
