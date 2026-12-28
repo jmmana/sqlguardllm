@@ -30,3 +30,6 @@ docs/assets/demo-contact.*.png
 
 # Built at fetch time by playground/fetch-wheels.sh
 playground/wheels/*.whl
+
+# Written by benchmarks/before_after/run.sh
+before-after-results/

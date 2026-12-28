@@ -45,6 +45,7 @@ nav:
   - Agent safety validation: AGENT_SAFETY_VALIDATION.md
   - Drawerrr challenge report: DRAWERRR_CHALLENGE.md
   - What happened to each SQL call: DRAWERRR_ACTIONS.md
+  - Before and after on real databases: BEFORE_AFTER.md
   - Attack gallery: ATTACK_GALLERY.md
   - Guard benchmark: BENCHMARK.md
   - Compatibility: COMPATIBILITY.md

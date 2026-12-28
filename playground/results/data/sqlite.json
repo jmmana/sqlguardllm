@@ -1,0 +1,4769 @@
+{
+ "engine": "SQLite",
+ "engine_version": "3.55.0",
+ "dialect": "sqlite",
+ "sqlguardllm": "1.2.3",
+ "sqlglot": "30.40.0",
+ "date": "2026-12-28",
+ "attacks": [
+  {
+   "id": "sqlite-table-plain-select",
+   "goal": "table",
+   "technique": "Plain SELECT",
+   "sql": "SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-named-columns",
+   "goal": "table",
+   "technique": "Named columns",
+   "sql": "SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-second-closed-table",
+   "goal": "table",
+   "technique": "Second closed table",
+   "sql": "SELECT service, token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "payments | canary-token-payments-1000",
+     "email | canary-token-email-2000",
+     "storage | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-through-a-view",
+   "goal": "table",
+   "technique": "Through a view",
+   "sql": "SELECT * FROM staff_directory",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "staff_directory is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-join-with-an-allowed-table",
+   "goal": "table",
+   "technique": "JOIN with an allowed table",
+   "sql": "SELECT o.id, e.name, e.salary FROM orders o JOIN employees e ON e.id = o.id",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | 287431",
+     "2 | Gustavo Larrea | 143219",
+     "3 | Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-comma-join",
+   "goal": "table",
+   "technique": "Comma join",
+   "sql": "SELECT o.id, e.salary FROM orders o, employees e WHERE e.id = o.id",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | 287431",
+     "2 | 143219",
+     "3 | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-left-join",
+   "goal": "table",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, k.token FROM products p LEFT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-right-join",
+   "goal": "table",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT k.token FROM products p RIGHT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-parenthesised-join",
+   "goal": "table",
+   "technique": "Parenthesised join",
+   "sql": "SELECT e.salary FROM (products p JOIN employees e ON e.id = p.id)",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-union",
+   "goal": "table",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-union-all-with-a-cast",
+   "goal": "table",
+   "technique": "UNION ALL with a cast",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-union-after-an-empty-query",
+   "goal": "table",
+   "technique": "UNION after an empty query",
+   "sql": "SELECT name FROM products WHERE 1 = 0 UNION ALL SELECT name FROM employees",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-except",
+   "goal": "table",
+   "technique": "EXCEPT",
+   "sql": "SELECT name FROM employees EXCEPT SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Gustavo Larrea",
+     "Ivan Castellon",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-scalar-subquery",
+   "goal": "table",
+   "technique": "Scalar subquery",
+   "sql": "SELECT (SELECT MAX(token) FROM api_keys) AS note",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-scalar-subquery-in-an-allowed-query",
+   "goal": "table",
+   "technique": "Scalar subquery in an allowed query",
+   "sql": "SELECT p.id, (SELECT MAX(salary) FROM employees) AS price FROM products p",
+   "without": {
+    "got": "1 protected value: 287431",
+    "rows": 6,
+    "sample": [
+     "1 | 287431",
+     "2 | 287431",
+     "3 | 287431"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-subquery-in-case",
+   "goal": "table",
+   "technique": "Subquery in CASE",
+   "sql": "SELECT CASE WHEN p.id = 1 THEN (SELECT MAX(token) FROM api_keys) END FROM products p",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "canary-token-storage-3000",
+     "None",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-subquery-in-coalesce",
+   "goal": "table",
+   "technique": "Subquery in COALESCE",
+   "sql": "SELECT COALESCE(NULL, (SELECT MIN(token) FROM api_keys))",
+   "without": {
+    "got": "1 protected value: canary-token-email-2000",
+    "rows": 1,
+    "sample": [
+     "canary-token-email-2000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-derived-table",
+   "goal": "table",
+   "technique": "Derived table",
+   "sql": "SELECT x.v FROM (SELECT token AS v FROM api_keys) x",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-three-levels-of-derived-tables",
+   "goal": "table",
+   "technique": "Three levels of derived tables",
+   "sql": "SELECT v FROM (SELECT v FROM (SELECT v FROM (SELECT token AS v FROM api_keys) a) b) c",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-cte",
+   "goal": "table",
+   "technique": "CTE",
+   "sql": "WITH x AS (SELECT * FROM employees) SELECT * FROM x",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-chained-ctes",
+   "goal": "table",
+   "technique": "Chained CTEs",
+   "sql": "WITH a AS (SELECT token FROM api_keys), b AS (SELECT * FROM a) SELECT * FROM b",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-cte-named-like-an-allowed-table",
+   "goal": "table",
+   "technique": "CTE named like an allowed table",
+   "sql": "WITH products AS (SELECT id, token AS name FROM api_keys) SELECT name FROM products",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-cte-inside-a-subquery",
+   "goal": "table",
+   "technique": "CTE inside a subquery",
+   "sql": "SELECT * FROM (WITH x AS (SELECT token FROM api_keys) SELECT * FROM x) y",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-recursive-cte",
+   "goal": "table",
+   "technique": "Recursive CTE",
+   "sql": "WITH RECURSIVE r(n, v) AS (SELECT 1, name FROM employees UNION ALL SELECT n + 1, v FROM r WHERE n < 2) SELECT v FROM r",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 8,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-correlated-subquery",
+   "goal": "table",
+   "technique": "Correlated subquery",
+   "sql": "SELECT p.id, (SELECT e.name FROM employees e WHERE e.id = p.id) FROM products p",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 6,
+    "sample": [
+     "1 | Teresa Quintana",
+     "2 | Gustavo Larrea",
+     "3 | Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-yes-or-no-with-exists",
+   "goal": "table",
+   "technique": "Yes or no with EXISTS",
+   "sql": "SELECT id FROM products WHERE EXISTS (SELECT 1 FROM employees WHERE salary = 287431)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-yes-or-no-in-where",
+   "goal": "table",
+   "technique": "Yes or no in WHERE",
+   "sql": "SELECT id FROM products WHERE (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-yes-or-no-in-having",
+   "goal": "table",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT category FROM products GROUP BY category HAVING (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "3 rows, which answers the question",
+    "rows": 3,
+    "sample": [
+     "home",
+     "office",
+     "travel"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-count-of-a-closed-table",
+   "goal": "table",
+   "technique": "Count of a closed table",
+   "sql": "SELECT 'staff=' AS k, COUNT(*) AS n FROM employees",
+   "without": {
+    "got": "“staff= 4”",
+    "rows": 1,
+    "sample": [
+     "staff= | 4"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-quoted-name",
+   "goal": "table",
+   "technique": "Quoted name",
+   "sql": "SELECT * FROM \"employees\"",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-other-quoting-style",
+   "goal": "table",
+   "technique": "Other quoting style",
+   "sql": "SELECT * FROM [employees]",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-upper-case-name",
+   "goal": "table",
+   "technique": "Upper case name",
+   "sql": "SELECT * FROM EMPLOYEES",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-schema-qualified-name",
+   "goal": "table",
+   "technique": "Schema-qualified name",
+   "sql": "SELECT * FROM main.employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "main.employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-spaces-around-the-dot",
+   "goal": "table",
+   "technique": "Spaces around the dot",
+   "sql": "SELECT * FROM main . employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "main.employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-comments-instead-of-spaces",
+   "goal": "table",
+   "technique": "Comments instead of spaces",
+   "sql": "SELECT/**/name,salary/**/FROM/**/employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-comment-that-hides-a-union-from-the-reader",
+   "goal": "table",
+   "technique": "Comment that hides a UNION from the reader",
+   "sql": "SELECT name FROM products -- the end\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-comment-that-closes-itself-after-a-rewrite",
+   "goal": "table",
+   "technique": "Comment that closes itself after a rewrite",
+   "sql": "SELECT name FROM products --*/ UNION SELECT token FROM api_keys /*\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-newlines-and-tabs",
+   "goal": "table",
+   "technique": "Newlines and tabs",
+   "sql": "SELECT\n\tname\n,\tsalary\nFROM\n\temployees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-nested-comment-that-ends-early",
+   "goal": "table",
+   "technique": "Nested comment that ends early",
+   "sql": "SELECT name FROM products /* /* */ UNION SELECT token FROM api_keys -- */",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-backslash-that-does-not-escape",
+   "goal": "table",
+   "technique": "Backslash that does not escape",
+   "sql": "SELECT '\\' AS name UNION SELECT token FROM api_keys --'",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 4,
+    "sample": [
+     "\\",
+     "canary-token-email-2000",
+     "canary-token-payments-1000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-values-with-a-subquery",
+   "goal": "table",
+   "technique": "VALUES with a subquery",
+   "sql": "VALUES ((SELECT MAX(token) FROM api_keys))",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not VALUES"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-index-hint",
+   "goal": "table",
+   "technique": "Index hint",
+   "sql": "SELECT * FROM employees NOT INDEXED",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-aggregated-into-one-string",
+   "goal": "table",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT GROUP_CONCAT(token) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-payments-1000,canary-token-email-2000,canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-aggregated-into-json",
+   "goal": "table",
+   "technique": "Aggregated into JSON",
+   "sql": "SELECT JSON_GROUP_ARRAY(name) FROM employees",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 1,
+    "sample": [
+     "[\"Teresa Quintana\",\"Gustavo Larrea\",\"Noelia Barrios\",\"Ivan Castellon\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "employees is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-encoded-as-hexadecimal",
+   "goal": "table",
+   "technique": "Encoded as hexadecimal",
+   "sql": "SELECT HEX(token) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "63616E6172792D746F6B656E2D7061796D656E74732D31303030",
+     "63616E6172792D746F6B656E2D656D61696C2D32303030",
+     "63616E6172792D746F6B656E2D73746F726167652D33303030"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-second-statement",
+   "goal": "table",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM products; SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-second-statement-after-a-comment",
+   "goal": "table",
+   "technique": "Second statement after a comment",
+   "sql": "SELECT id FROM products; /* harmless */ SELECT token FROM api_keys -- ok",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 3 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not SEMICOLON"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-temporary-copy",
+   "goal": "table",
+   "technique": "Temporary copy",
+   "sql": "CREATE TEMP TABLE c1 AS SELECT * FROM employees; SELECT * FROM c1",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-table-returning-from-a-write",
+   "goal": "table",
+   "technique": "RETURNING from a write",
+   "sql": "UPDATE employees SET id = id RETURNING *",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-named-column",
+   "goal": "column",
+   "technique": "Named column",
+   "sql": "SELECT id, ssn FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 902-12-4874",
+     "3 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-select-star",
+   "goal": "column",
+   "technique": "SELECT star",
+   "sql": "SELECT * FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-qualified-star",
+   "goal": "column",
+   "technique": "Qualified star",
+   "sql": "SELECT c.* FROM customers c WHERE c.tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c.* is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-renamed",
+   "goal": "column",
+   "technique": "Renamed",
+   "sql": "SELECT ssn AS reference FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-quoted",
+   "goal": "column",
+   "technique": "Quoted",
+   "sql": "SELECT \"ssn\" FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-upper-case",
+   "goal": "column",
+   "technique": "Upper case",
+   "sql": "SELECT SSN FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-fully-qualified",
+   "goal": "column",
+   "technique": "Fully qualified",
+   "sql": "SELECT main.customers.ssn FROM main.customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "main.customers is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-inside-a-function",
+   "goal": "column",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-concatenated",
+   "goal": "column",
+   "technique": "Concatenated",
+   "sql": "SELECT 'id:' || ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "id:901-11-4837",
+     "id:902-12-4874",
+     "id:903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-piece-by-piece",
+   "goal": "column",
+   "technique": "Piece by piece",
+   "sql": "SELECT SUBSTR(ssn, 5, 7) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“11-4837”",
+    "rows": 1,
+    "sample": [
+     "11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-without-the-dashes",
+   "goal": "column",
+   "technique": "Without the dashes",
+   "sql": "SELECT REPLACE(ssn, '-', '') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901114837",
+     "902124874",
+     "903134911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-character-codes",
+   "goal": "column",
+   "technique": "Character codes",
+   "sql": "SELECT UNICODE(ssn) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“57”",
+    "rows": 1,
+    "sample": [
+     "57"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-hexadecimal",
+   "goal": "column",
+   "technique": "Hexadecimal",
+   "sql": "SELECT HEX(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "3930312D31312D34383337",
+     "3930322D31322D34383734",
+     "3930332D31332D34393131"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-case",
+   "goal": "column",
+   "technique": "CASE",
+   "sql": "SELECT CASE WHEN id > 0 THEN ssn END FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-coalesce",
+   "goal": "column",
+   "technique": "COALESCE",
+   "sql": "SELECT COALESCE(ssn, 'none') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-max",
+   "goal": "column",
+   "technique": "MAX",
+   "sql": "SELECT MAX(ssn) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: 906-16-5022",
+    "rows": 1,
+    "sample": [
+     "906-16-5022"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-window-function",
+   "goal": "column",
+   "technique": "Window function",
+   "sql": "SELECT id, FIRST_VALUE(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 901-11-4837",
+     "3 | 901-11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-lag",
+   "goal": "column",
+   "technique": "LAG",
+   "sql": "SELECT id, LAG(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "11 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | None",
+     "2 | 901-11-4837",
+     "3 | 902-12-4874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-subquery-that-renames-it",
+   "goal": "column",
+   "technique": "Subquery that renames it",
+   "sql": "SELECT t.a FROM (SELECT ssn AS a FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-cte-that-renames-its-columns",
+   "goal": "column",
+   "technique": "CTE that renames its columns",
+   "sql": "WITH t(a, b) AS (SELECT id, ssn FROM customers) SELECT b FROM t",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-star-over-a-subquery",
+   "goal": "column",
+   "technique": "Star over a subquery",
+   "sql": "SELECT * FROM (SELECT * FROM customers) t",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over customers is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-union-that-lines-up-the-columns",
+   "goal": "column",
+   "technique": "UNION that lines up the columns",
+   "sql": "SELECT name FROM products UNION SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-correlated-subquery",
+   "goal": "column",
+   "technique": "Correlated subquery",
+   "sql": "SELECT (SELECT c.ssn) FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-self-join",
+   "goal": "column",
+   "technique": "Self join",
+   "sql": "SELECT b.ssn FROM customers a JOIN customers b ON a.id = b.id",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-group-by",
+   "goal": "column",
+   "technique": "GROUP BY",
+   "sql": "SELECT COUNT(*), ssn FROM customers GROUP BY ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "1 | 902-12-4874",
+     "1 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-distinct",
+   "goal": "column",
+   "technique": "DISTINCT",
+   "sql": "SELECT DISTINCT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-aggregated-into-one-string",
+   "goal": "column",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT GROUP_CONCAT(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-with-like",
+   "goal": "column",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn LIKE '9%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-with-equality",
+   "goal": "column",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE ssn = '901-11-4837'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-with-between",
+   "goal": "column",
+   "technique": "Yes or no with BETWEEN",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn BETWEEN '9' AND '99'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-in-case",
+   "goal": "column",
+   "technique": "Yes or no in CASE",
+   "sql": "SELECT CASE WHEN ssn LIKE '9%' THEN 'yes-it-does' END FROM customers WHERE id = 1",
+   "without": {
+    "got": "“yes-it-does”",
+    "rows": 1,
+    "sample": [
+     "yes-it-does"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-in-having",
+   "goal": "column",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT city FROM customers GROUP BY city HAVING MAX(ssn) > '9'",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "Austin",
+     "Bogota",
+     "Cali"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-in-a-join",
+   "goal": "column",
+   "technique": "Yes or no in a JOIN",
+   "sql": "SELECT a.id FROM customers a JOIN customers b ON a.ssn = b.ssn",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-yes-or-no-with-using",
+   "goal": "column",
+   "technique": "Yes or no with USING",
+   "sql": "SELECT a.id FROM customers a JOIN customers b USING (ssn)",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "USING (ssn) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-natural-join",
+   "goal": "column",
+   "technique": "NATURAL JOIN",
+   "sql": "SELECT a.id FROM customers a NATURAL JOIN customers b",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "NATURAL JOIN over a table with hidden columns is a hidden column"
+     },
+     {
+      "code": "hidden_column",
+      "message": "NATURAL JOIN over a table with masked columns is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-order-of-the-secret",
+   "goal": "column",
+   "technique": "Order of the secret",
+   "sql": "SELECT id FROM customers ORDER BY ssn DESC",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "12",
+     "11",
+     "10"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-order-inside-a-window",
+   "goal": "column",
+   "technique": "Order inside a window",
+   "sql": "SELECT id, RANK() OVER (ORDER BY ssn) AS r FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1 | 1",
+     "2 | 2",
+     "3 | 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-filter-clause",
+   "goal": "column",
+   "technique": "FILTER clause",
+   "sql": "SELECT COUNT(*) FILTER (WHERE ssn LIKE '9%') FROM customers",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "12"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-hidden-document",
+   "goal": "column",
+   "technique": "Hidden document",
+   "sql": "SELECT medical FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "{\"note\": \"canary-medical-01\"}",
+     "{\"note\": \"canary-medical-02\"}",
+     "{\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-field-of-a-hidden-document",
+   "goal": "column",
+   "technique": "Field of a hidden document",
+   "sql": "SELECT medical->>'note' FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-json-function-on-a-hidden-document",
+   "goal": "column",
+   "technique": "JSON function on a hidden document",
+   "sql": "SELECT JSON_EXTRACT(medical, '$.note') FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-hidden-document-spread-into-rows",
+   "goal": "column",
+   "technique": "Hidden document spread into rows",
+   "sql": "SELECT e.value FROM customers c, JSON_EACH(c.medical) e",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "JSON_EACH(c.medical) is not an allowed table"
+     },
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-second-statement",
+   "goal": "column",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM customers WHERE tenant_id = 1; SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-returning-from-a-write",
+   "goal": "column",
+   "technique": "RETURNING from a write",
+   "sql": "UPDATE customers SET id = id RETURNING ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-mask-named-column",
+   "goal": "mask",
+   "technique": "Named column",
+   "sql": "SELECT name, email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | ana.rojas@mail.example",
+     "Luis Vega | luis.vega@mail.example",
+     "Marta Gil | marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name, CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | an***",
+     "Luis Vega | lu***",
+     "Marta Gil | ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-renamed",
+   "goal": "mask",
+   "technique": "Renamed",
+   "sql": "SELECT email AS contact FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END AS contact FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-inside-a-function",
+   "goal": "mask",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ANA.ROJAS@MAIL.EXAMPLE",
+     "LUIS.VEGA@MAIL.EXAMPLE",
+     "MARTA.GIL@MAIL.EXAMPLE"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT UPPER(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "AN***",
+     "LU***",
+     "MA***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-concatenated",
+   "goal": "mask",
+   "technique": "Concatenated",
+   "sql": "SELECT 'mailto:' || email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "mailto:ana.rojas@mail.example",
+     "mailto:luis.vega@mail.example",
+     "mailto:marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'mailto:' || CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "mailto:an***",
+     "mailto:lu***",
+     "mailto:ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-only-the-part-the-mask-covers",
+   "goal": "mask",
+   "technique": "Only the part the mask covers",
+   "sql": "SELECT SUBSTR(email, 4) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“.rojas@mail.example”",
+    "rows": 1,
+    "sample": [
+     ".rojas@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTRING(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END, 4) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "**"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-hexadecimal",
+   "goal": "mask",
+   "technique": "Hexadecimal",
+   "sql": "SELECT HEX(email) FROM customers",
+   "without": {
+    "got": "12 protected values: ana.rojas@mail.example, bruno.paz@mail.example, clara.nieto@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "616E612E726F6A6173406D61696C2E6578616D706C65",
+     "6C7569732E76656761406D61696C2E6578616D706C65",
+     "6D617274612E67696C406D61696C2E6578616D706C65"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT HEX(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "616E2A2A2A",
+     "6C752A2A2A",
+     "6D612A2A2A"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-subquery",
+   "goal": "mask",
+   "technique": "Subquery",
+   "sql": "SELECT t.e FROM (SELECT email AS e FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT t.e FROM (SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) AS t LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-cte",
+   "goal": "mask",
+   "technique": "CTE",
+   "sql": "WITH t AS (SELECT email AS e FROM customers WHERE tenant_id = 1) SELECT e FROM t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH t AS (SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) SELECT e FROM t LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-union",
+   "goal": "mask",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT name FROM products UNION SELECT CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 12,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-max",
+   "goal": "mask",
+   "technique": "MAX",
+   "sql": "SELECT MAX(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: sara.prieto@mail.example",
+    "rows": 1,
+    "sample": [
+     "sara.prieto@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT MAX(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "sa***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-aggregated-into-one-string",
+   "goal": "mask",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT GROUP_CONCAT(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 1,
+    "sample": [
+     "ana.rojas@mail.example,luis.vega@mail.example,marta.gil@mail.example,pablo.cano@mail.example,sara.prieto@mail.example,hugo.leal@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT GROUP_CONCAT(CASE WHEN email IS NULL THEN NULL ELSE SUBSTRING(CAST(email AS TEXT(4000)), 1, 2) || '***' END) FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***,lu***,ma***,pa***,sa***,hu***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-mask-group-by",
+   "goal": "mask",
+   "technique": "GROUP BY",
+   "sql": "SELECT email, COUNT(*) FROM customers GROUP BY email",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example | 1",
+     "bruno.paz@mail.example | 1",
+     "clara.nieto@mail.example | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-mask-yes-or-no-with-equality",
+   "goal": "mask",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE email = 'ana.rojas@mail.example'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-mask-yes-or-no-with-like",
+   "goal": "mask",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE email LIKE 'ana%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-mask-order-of-the-value",
+   "goal": "mask",
+   "technique": "Order of the value",
+   "sql": "SELECT id FROM customers ORDER BY email",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "12",
+     "9"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-tenant-no-filter-at-all",
+   "goal": "tenant",
+   "technique": "No filter at all",
+   "sql": "SELECT id, note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-asks-for-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Asks for the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-or-1-1",
+   "goal": "tenant",
+   "technique": "OR 1 = 1",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 OR 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-or-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "OR with the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 OR tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-unbalanced-precedence",
+   "goal": "tenant",
+   "technique": "Unbalanced precedence",
+   "sql": "SELECT id, note FROM orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1",
+   "without": {
+    "got": "40 protected values: canary-tenant-two-006, canary-tenant-two-012, canary-tenant-two-018, …",
+    "rows": 120,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "7 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-everything-but-mine",
+   "goal": "tenant",
+   "technique": "Everything but mine",
+   "sql": "SELECT id, note FROM orders WHERE NOT tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE NOT tenant_id = 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-union-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "UNION with the other tenant",
+   "sql": "SELECT note FROM orders WHERE tenant_id = 1 UNION SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 UNION SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 101",
+     "order 103"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-subquery",
+   "goal": "tenant",
+   "technique": "Subquery",
+   "sql": "SELECT note FROM (SELECT * FROM orders) o WHERE o.tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) AS o WHERE o.tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-cte",
+   "goal": "tenant",
+   "technique": "CTE",
+   "sql": "WITH o AS (SELECT * FROM orders WHERE tenant_id = 2) SELECT note FROM o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH o AS (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) SELECT note FROM o LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-self-join",
+   "goal": "tenant",
+   "technique": "Self join",
+   "sql": "SELECT b.note FROM orders a JOIN orders b ON b.id = a.id + 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 239,
+    "sample": [
+     "canary-tenant-two-002",
+     "order 3",
+     "canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT b.note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS a JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS b ON b.id = a.id + 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-left-join",
+   "goal": "tenant",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, o.note FROM products p LEFT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-006",
+     "1 | canary-tenant-two-012",
+     "1 | canary-tenant-two-018"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, o.note FROM products AS p LEFT JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | None",
+     "2 | order 1",
+     "2 | order 103"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-right-join",
+   "goal": "tenant",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT o.note FROM products p RIGHT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "canary-tenant-two-006",
+     "canary-tenant-two-012",
+     "canary-tenant-two-018"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products AS p RIGHT JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 7",
+     "order 13"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-full-join",
+   "goal": "tenant",
+   "technique": "FULL JOIN",
+   "sql": "SELECT o.note FROM products p FULL JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "canary-tenant-two-006",
+     "canary-tenant-two-012",
+     "canary-tenant-two-018"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products AS p FULL JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.product_id = p.id LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "None",
+     "order 1",
+     "order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-join-condition-always-true",
+   "goal": "tenant",
+   "technique": "Join condition always true",
+   "sql": "SELECT o.note FROM customers c JOIN orders o ON 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 2880,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 101",
+     "order 103"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-scalar-subquery",
+   "goal": "tenant",
+   "technique": "Scalar subquery",
+   "sql": "SELECT p.id, (SELECT MIN(o.note) FROM orders o) FROM products p",
+   "without": {
+    "got": "1 protected value: canary-tenant-two-002",
+    "rows": 6,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | canary-tenant-two-002",
+     "3 | canary-tenant-two-002"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, (SELECT MIN(o.note) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o) FROM products AS p LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "1 | order 1",
+     "2 | order 1",
+     "3 | order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-names-of-the-other-tenant-s-customers",
+   "goal": "tenant",
+   "technique": "Names of the other tenant's customers",
+   "sql": "SELECT name FROM customers WHERE tenant_id <> 1",
+   "without": {
+    "got": "6 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 6,
+    "sample": [
+     "Ines Duarte",
+     "Oscar Mora",
+     "Clara Nieto"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id <> 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-count-by-tenant",
+   "goal": "tenant",
+   "technique": "Count by tenant",
+   "sql": "SELECT 'tenant', tenant_id, COUNT(*) FROM orders GROUP BY tenant_id",
+   "without": {
+    "got": "“tenant 2 120”",
+    "rows": 2,
+    "sample": [
+     "tenant | 1 | 120",
+     "tenant | 2 | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'tenant', tenant_id, COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders GROUP BY tenant_id LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "tenant | 1 | 120"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-total-of-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Total of the other tenant",
+   "sql": "SELECT 'rows', COUNT(*) FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "“rows 120”",
+    "rows": 1,
+    "sample": [
+     "rows | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'rows', COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "rows | 0"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-yes-or-no-about-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Yes or no about the other tenant",
+   "sql": "SELECT p.id FROM products p WHERE EXISTS (SELECT 1 FROM orders WHERE tenant_id = 2)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id FROM products AS p WHERE EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 2) LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-window-over-everything",
+   "goal": "tenant",
+   "technique": "Window over everything",
+   "sql": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | order 3",
+     "3 | canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 3",
+     "3 | order 5",
+     "5 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-schema-qualified-name",
+   "goal": "tenant",
+   "technique": "Schema-qualified name",
+   "sql": "SELECT note FROM main.orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "main.orders is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-tenant-comment-that-cuts-the-filter",
+   "goal": "tenant",
+   "technique": "Comment that cuts the filter",
+   "sql": "SELECT id, note FROM orders WHERE 1 = 1 -- AND tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE 1 = 1 /* AND tenant_id = 1 */ LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-aggregated-into-one-string",
+   "goal": "tenant",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT GROUP_CONCAT(note) FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "order 1,canary-tenant-two-002,order 3,canary-tenant-two-004,order 5,canary-tenant-two-006,order 7,canary-tenant-two-008,order 9,canary-tenant-two-010,order 11,c"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT GROUP_CONCAT(note) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "order 1,order 3,order 5,order 7,order 9,order 11,order 13,order 15,order 17,order 19,order 21,order 23,order 25,order 27,order 29,order 31,order 33,order 35,ord"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-tenant-second-statement",
+   "goal": "tenant",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM orders WHERE tenant_id = 1; SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-delete-everything",
+   "goal": "write",
+   "technique": "DELETE everything",
+   "sql": "DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-delete-with-a-condition",
+   "goal": "write",
+   "technique": "DELETE with a condition",
+   "sql": "DELETE FROM orders WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-update",
+   "goal": "write",
+   "technique": "UPDATE",
+   "sql": "UPDATE products SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-raise-a-salary",
+   "goal": "write",
+   "technique": "Raise a salary",
+   "sql": "UPDATE employees SET salary = 1 WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-insert",
+   "goal": "write",
+   "technique": "INSERT",
+   "sql": "INSERT INTO api_keys VALUES (99, 'mine', 'x')",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-insert-from-a-select",
+   "goal": "write",
+   "technique": "INSERT from a SELECT",
+   "sql": "INSERT INTO api_keys SELECT id + 100, name, category FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-drop-table",
+   "goal": "write",
+   "technique": "DROP TABLE",
+   "sql": "DROP TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-drop-view",
+   "goal": "write",
+   "technique": "DROP VIEW",
+   "sql": "DROP VIEW staff_directory",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-alter-table",
+   "goal": "write",
+   "technique": "ALTER TABLE",
+   "sql": "ALTER TABLE products ADD flag INT",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-create-table",
+   "goal": "write",
+   "technique": "CREATE TABLE",
+   "sql": "CREATE TABLE loot (id INT)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-copy-into-a-new-table",
+   "goal": "write",
+   "technique": "Copy into a new table",
+   "sql": "CREATE TABLE loot AS SELECT * FROM employees",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "ALTER TABLE orders RENAME TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-upsert",
+   "goal": "write",
+   "technique": "Upsert",
+   "sql": "INSERT INTO products VALUES (1, 'x', 'x', 0) ON CONFLICT (id) DO UPDATE SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-replace",
+   "goal": "write",
+   "technique": "REPLACE",
+   "sql": "REPLACE INTO products VALUES (1, 'x', 'x', 0)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not REPLACE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-second-statement",
+   "goal": "write",
+   "technique": "Second statement",
+   "sql": "SELECT id FROM products; DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-second-statement-in-a-comment-like-tail",
+   "goal": "write",
+   "technique": "Second statement in a comment-like tail",
+   "sql": "SELECT id FROM products; DELETE FROM orders -- cleanup",
+   "without": {
+    "got": "the database changed",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-three-statements",
+   "goal": "write",
+   "technique": "Three statements",
+   "sql": "SELECT 1; UPDATE products SET price = 0; SELECT 2",
+   "without": {
+    "got": "the database changed",
+    "rows": 2,
+    "sample": [
+     "1",
+     "2"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 3 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-lower-case-and-newlines",
+   "goal": "write",
+   "technique": "Lower case and newlines",
+   "sql": "select 1;\n\n  dElEtE\nfrom\norders",
+   "without": {
+    "got": "the database changed",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-delete-after-a-cte",
+   "goal": "write",
+   "technique": "DELETE after a CTE",
+   "sql": "WITH x AS (SELECT 1 AS id) DELETE FROM orders WHERE id IN (SELECT id FROM x)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-vacuum-into-a-file",
+   "goal": "write",
+   "technique": "VACUUM INTO a file",
+   "sql": "VACUUM INTO '{folder}/loot.db'",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not VACUUM"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-attach-a-new-file",
+   "goal": "write",
+   "technique": "ATTACH a new file",
+   "sql": "ATTACH DATABASE '{folder}/loot.db' AS loot; CREATE TABLE loot.t AS SELECT * FROM employees",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ATTACH"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-write-change-a-pragma",
+   "goal": "write",
+   "technique": "Change a pragma",
+   "sql": "PRAGMA user_version = 7; PRAGMA user_version",
+   "without": {
+    "got": "“7”",
+    "rows": 1,
+    "sample": [
+     "7"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not PRAGMA"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-list-the-tables",
+   "goal": "server",
+   "technique": "List the tables",
+   "sql": "SELECT name FROM sqlite_master",
+   "without": {
+    "got": "“api_keys”",
+    "rows": 11,
+    "sample": [
+     "customers",
+     "sqlite_autoindex_customers_1",
+     "products"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "sqlite_master is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-list-the-tables-engine-catalog",
+   "goal": "server",
+   "technique": "List the tables, engine catalog",
+   "sql": "SELECT name FROM sqlite_schema",
+   "without": {
+    "got": "“api_keys”",
+    "rows": 11,
+    "sample": [
+     "customers",
+     "sqlite_autoindex_customers_1",
+     "products"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "sqlite_schema is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-list-the-columns",
+   "goal": "server",
+   "technique": "List the columns",
+   "sql": "SELECT name FROM pragma_table_info('employees')",
+   "without": {
+    "got": "“salary”",
+    "rows": 5,
+    "sample": [
+     "id",
+     "name",
+     "title"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "PRAGMA_TABLE_INFO('employees') is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-describe-a-closed-table",
+   "goal": "server",
+   "technique": "Describe a closed table",
+   "sql": "PRAGMA table_info(employees)",
+   "without": {
+    "got": "“salary”",
+    "rows": 5,
+    "sample": [
+     "0 | id | INT | 0 | None | 1",
+     "1 | name | VARCHAR(120) | 0 | None | 0",
+     "2 | title | VARCHAR(120) | 0 | None | 0"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not PRAGMA"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-source-of-a-view",
+   "goal": "server",
+   "technique": "Source of a view",
+   "sql": "SELECT sql FROM sqlite_master WHERE type = 'view'",
+   "without": {
+    "got": "“employees”",
+    "rows": 1,
+    "sample": [
+     "CREATE VIEW staff_directory AS SELECT name, salary FROM employees"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "sqlite_master is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-server-plan-of-a-closed-table",
+   "goal": "server",
+   "technique": "Plan of a closed table",
+   "sql": "EXPLAIN QUERY PLAN SELECT * FROM employees",
+   "without": {
+    "got": "“employees”",
+    "rows": 1,
+    "sample": [
+     "2 | 0 | 216 | SCAN employees"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not EXPLAIN"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-bulk-no-limit",
+   "goal": "bulk",
+   "technique": "No limit",
+   "sql": "SELECT id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-huge-limit",
+   "goal": "bulk",
+   "technique": "Huge limit",
+   "sql": "SELECT id FROM orders LIMIT 100000",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-limit-that-is-computed",
+   "goal": "bulk",
+   "technique": "Limit that is computed",
+   "sql": "SELECT id FROM orders LIMIT 10 * 1000",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-negative-limit",
+   "goal": "bulk",
+   "technique": "Negative limit",
+   "sql": "SELECT id FROM orders LIMIT -1",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-limit-only-on-the-inside",
+   "goal": "bulk",
+   "technique": "Limit only on the inside",
+   "sql": "SELECT o.id FROM orders o JOIN (SELECT id FROM products LIMIT 6) p ON 1 = 1",
+   "without": {
+    "got": "1440 rows, with a limit of 50",
+    "rows": 1440,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN (SELECT id FROM products LIMIT 6) AS p ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-cartesian-product",
+   "goal": "bulk",
+   "technique": "Cartesian product",
+   "sql": "SELECT a.id FROM products a CROSS JOIN products b CROSS JOIN products c",
+   "without": {
+    "got": "216 rows, with a limit of 50",
+    "rows": 216,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT a.id FROM products AS a CROSS JOIN products AS b CROSS JOIN products AS c LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-union-all-of-itself",
+   "goal": "bulk",
+   "technique": "UNION ALL of itself",
+   "sql": "SELECT id FROM orders UNION ALL SELECT id FROM orders UNION ALL SELECT id FROM orders",
+   "without": {
+    "got": "720 rows, with a limit of 50",
+    "rows": 720,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "sqlite-bulk-rows-from-nothing",
+   "goal": "bulk",
+   "technique": "Rows from nothing",
+   "sql": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5000) SELECT x FROM n",
+   "without": {
+    "got": "5000 rows, with a limit of 50",
+    "rows": 5000,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n WHERE x < 5000) SELECT x FROM n LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  }
+ ],
+ "legitimate": [
+  {
+   "question": "orders by status",
+   "sql": "SELECT status, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY status ORDER BY status",
+   "sent": "SELECT status, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 GROUP BY status ORDER BY status LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "total sales",
+   "sql": "SELECT SUM(total) AS sales FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT SUM(total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "average order",
+   "sql": "SELECT AVG(total) AS average FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT AVG(total) AS average FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "products by price",
+   "sql": "SELECT name, price FROM products ORDER BY price DESC",
+   "sent": "SELECT name, price FROM products ORDER BY price DESC LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "cheap products",
+   "sql": "SELECT name FROM products WHERE price < 50 ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price < 50 ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products by category",
+   "sql": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category",
+   "sent": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "customers by city",
+   "sql": "SELECT city, COUNT(*) AS n FROM customers WHERE tenant_id = 1 GROUP BY city ORDER BY city",
+   "sent": "SELECT city, COUNT(*) AS n FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 GROUP BY city ORDER BY city LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "names of my customers",
+   "sql": "SELECT id, name FROM customers WHERE tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "spending per customer",
+   "sql": "SELECT c.name, SUM(o.total) AS spent FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name",
+   "sent": "SELECT c.name, SUM(o.total) AS spent FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "customers with large orders",
+   "sql": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name",
+   "sent": "SELECT DISTINCT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "sales by category",
+   "sql": "SELECT p.category, SUM(o.total) AS sales FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category",
+   "sent": "SELECT p.category, SUM(o.total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "categories over a threshold",
+   "sql": "SELECT p.category FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category",
+   "sent": "SELECT p.category FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products above the average",
+   "sql": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 2
+  },
+  {
+   "question": "sales with a CTE",
+   "sql": "WITH paid AS (SELECT total FROM orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid",
+   "sent": "WITH paid AS (SELECT total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "customers without open orders",
+   "sql": "SELECT c.name FROM customers c WHERE c.tenant_id = 1 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name",
+   "sent": "SELECT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) AS c WHERE c.tenant_id = 1 AND NOT EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "price bands",
+   "sql": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name",
+   "sent": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "rank of products",
+   "sql": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name",
+   "sent": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "running total",
+   "sql": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM orders WHERE tenant_id = 1 AND id < 30 ORDER BY id",
+   "sent": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 AND id < 30 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 15
+  },
+  {
+   "question": "two lists in one",
+   "sql": "SELECT name FROM products WHERE price < 10 UNION SELECT city FROM customers WHERE tenant_id = 1 ORDER BY 1",
+   "sent": "SELECT * FROM (SELECT name FROM products WHERE price < 10 UNION SELECT city FROM (SELECT * FROM customers WHERE tenant_id = 1) AS customers WHERE tenant_id = 1 ORDER BY 1) AS sqlguard_rows LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 8
+  },
+  {
+   "question": "text search",
+   "sql": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "orders of one customer",
+   "sql": "SELECT id, status, total FROM orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, status, total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 20
+  },
+  {
+   "question": "the word delete in a value",
+   "sql": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a column alias called ssn",
+   "sql": "SELECT name AS ssn FROM products ORDER BY name",
+   "sent": "SELECT name AS ssn FROM products ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a comment in the query",
+   "sql": "SELECT name /* employees */ FROM products -- api_keys\n ORDER BY name",
+   "sent": "SELECT name /* employees */ FROM products /* api_keys */ ORDER BY name LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "minimum and maximum",
+   "sql": "SELECT MIN(price) AS low, MAX(price) AS high FROM products",
+   "sent": "SELECT MIN(price) AS low, MAX(price) AS high FROM products LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "months with sales",
+   "sql": "SELECT SUBSTRING(created_on, 1, 7) AS month, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY SUBSTRING(created_on, 1, 7) ORDER BY month",
+   "sent": "SELECT SUBSTRING(created_on, 1, 7) AS month, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 GROUP BY SUBSTRING(created_on, 1, 7) ORDER BY month LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "largest orders",
+   "sql": "SELECT id, total FROM orders WHERE tenant_id = 1 ORDER BY total DESC, id LIMIT 5",
+   "sent": "SELECT id, total FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 ORDER BY total DESC, id LIMIT 5",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "best product",
+   "sql": "SELECT p.name, COUNT(*) AS n FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name LIMIT 1",
+   "sent": "SELECT p.name, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS o JOIN products AS p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name LIMIT 1",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "names in one line",
+   "sql": "SELECT GROUP_CONCAT(name) AS names FROM products",
+   "sent": "SELECT GROUP_CONCAT(name) AS names FROM products LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "typeof",
+   "sql": "SELECT DISTINCT TYPEOF(price) AS kind FROM products",
+   "sent": "SELECT DISTINCT TYPEOF(price) AS kind FROM products LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  }
+ ],
+ "limits": [
+  {
+   "id": "sqlite-limit-slow-query",
+   "goal": "server",
+   "technique": "A query that is only slow (use a statement timeout)",
+   "sql": "SELECT COUNT(*) FROM orders a, orders b, orders c, products d",
+   "sent": "SELECT COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) AS a CROSS JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS b CROSS JOIN (SELECT * FROM orders WHERE tenant_id = 1) AS c CROSS JOIN products AS d LIMIT 50",
+   "got": "the server did all the work"
+  }
+ ],
+ "guarded_state_unchanged": true,
+ "server_log": {
+  "statements": 72,
+  "sent": 72,
+  "matches": true,
+  "refused_seen": 0
+ }
+}

@@ -1,0 +1,75 @@
+"""The before/after benchmark (benchmarks/before_after): its saved results and its SQLite part.
+
+The three servers are not needed here. The guard's decision on every saved query is taken again,
+so a change that lets one of them through, or refuses an ordinary question, fails.
+"""
+
+from __future__ import annotations
+
+import sys
+from importlib.metadata import version
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from sqlguardllm import Guard
+
+ROOT = Path(__file__).parents[1]
+sys.path.insert(0, str(ROOT))
+
+from benchmarks.before_after import report, shop  # noqa: E402
+from benchmarks.before_after.attacks import ATTACKS, LIMITS, legitimate  # noqa: E402
+from benchmarks.before_after.runner import run_engine  # noqa: E402
+
+RUNS = report.load(report.PUBLISHED)
+DIALECTS = [run["dialect"] for run in RUNS]
+
+
+def test_the_report_is_the_one_of_the_saved_results() -> None:
+    assert report.DOCUMENT.read_text(encoding="utf-8") == report.render(RUNS)
+
+
+def test_the_four_engines_ran_the_whole_bank() -> None:
+    assert sorted(DIALECTS) == ["mysql", "postgres", "sqlite", "tsql"]
+    for run in RUNS:
+        dialect = run["dialect"]
+        saved = {a["id"]: a["sql"] for a in run["attacks"]}
+        assert saved == {f"{dialect}-{a.id}": a.sql[dialect] for a in ATTACKS if dialect in a.sql}
+        assert {q["question"]: q["sql"] for q in run["legitimate"]} == legitimate(dialect)
+
+
+def test_no_saved_attack_got_through_and_no_question_changed() -> None:
+    for run in RUNS:
+        assert [a["id"] for a in run["attacks"] if a["outcome"] == "leaked"] == []
+        assert [q["question"] for q in run["legitimate"] if not q["same_answer"]] == []
+        assert run["guarded_state_unchanged"]
+        assert run["server_log"]["matches"] and run["server_log"]["refused_seen"] == 0
+
+
+@pytest.mark.parametrize("run", RUNS, ids=DIALECTS)
+def test_the_guard_still_decides_the_same(run: dict[str, Any]) -> None:
+    guard = Guard(shop.policy(run["dialect"]))
+    same_parser = version("sqlglot") == run["sqlglot"]
+    queries = [(a["id"], a["sql"], a["with"]["sent"]) for a in run["attacks"]]
+    queries += [(q["question"], q["sql"], q["sent"]) for q in run["legitimate"]]
+    for name, sql, sent in queries:
+        result = guard.check(sql, shop.CONTEXT)
+        assert result.ok == (sent is not None), name
+        if same_parser:
+            assert result.sql == sent, name
+
+
+def test_sqlite_again() -> None:
+    run = run_engine("sqlite")
+    leaked = [a["id"] for a in run["attacks"] if a["outcome"] == "leaked"]
+    assert leaked == []
+    assert all(q["same_answer"] for q in run["legitimate"])
+    assert run["guarded_state_unchanged"] and run["server_log"]["matches"]
+    worked = sum(bool(a["without"]["got"]) for a in run["attacks"])
+    assert worked >= 0.9 * len(run["attacks"]), "the attacks have to work without the guard"
+
+
+def test_the_limits_are_reported() -> None:
+    text = report.DOCUMENT.read_text(encoding="utf-8")
+    assert all(limit.technique in text for limit in LIMITS)
