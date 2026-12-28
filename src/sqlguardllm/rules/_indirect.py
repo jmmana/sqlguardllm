@@ -28,6 +28,8 @@ from sqlguardllm.rules._whole_row import schema_columns
 _NO_PATH_DIALECTS = frozenset({"postgres", "mysql", "sqlite", "tsql"})
 # `a.b` falls back to field `b` of column `a` when table `a` has no column `b`.
 _FALLBACK_DIALECTS = frozenset({"duckdb", "spark", "spark2", "databricks", "hive"})
+# The only nodes that can hold an indirect read. Most nodes are none of these.
+_CANDIDATES = (exp.Column, exp.Table, exp.Star, exp.Dot, exp.PositionalColumn, exp.Parameter)
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,28 @@ def _alias_may_be_a_column(source: object, compiled: Compiled) -> bool:
     return not schema_columns(compiled.schema, table, compiled.default_schema)
 
 
+def _is_plain_column(
+    node: exp.Expression,
+    sources: Mapping[str, object],
+    seen: dict[tuple[str, bool], bool],
+    compiled: Compiled,
+) -> bool:
+    """``source.column`` and nothing else: most of what a query holds, so it is settled first.
+
+    ``t.$IDENTITY`` is not one: the name stands for whichever column has that role.
+    """
+    if not isinstance(node, exp.Column) or node.args.get("db") or node.name.startswith("$"):
+        return False
+    table = node.args.get("table")
+    if not isinstance(table, exp.Identifier):
+        return False
+    key = (table.name, bool(table.args.get("quoted")))
+    if key not in seen:
+        name = norm(table, compiled.dialect)
+        seen[key] = name in sources and not _alias_may_be_a_column(sources[name], compiled)
+    return seen[key]
+
+
 def _path_reads(
     node: exp.Expression, sources: Mapping[str, object], compiled: Compiled
 ) -> Iterator[IndirectRead]:
@@ -152,7 +176,10 @@ def indirect_reads(
     """
     names = {norm(alias, compiled.dialect): source for alias, source in sources.items()}
     found: list[IndirectRead] = []
+    seen: dict[tuple[str, bool], bool] = {}
     for node in scope.walk():
+        if not isinstance(node, _CANDIDATES) or _is_plain_column(node, names, seen, compiled):
+            continue
         if isinstance(node, exp.Star):
             holder: Any = node.parent if isinstance(node.parent, exp.Column) else node
             if _is_plain_projection(holder) or isinstance(holder.parent, exp.Count | exp.Columns):
