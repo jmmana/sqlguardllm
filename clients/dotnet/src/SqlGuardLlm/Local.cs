@@ -25,8 +25,14 @@ public sealed class SqlGuardLocalOptions
     public required string PolicyJson { get; set; }
     /// <summary>Language of the violation messages (<c>en</c> or <c>es</c>); the engine default when null.</summary>
     public string? Language { get; set; }
-    /// <summary>Per-call timeout. A call that exceeds it fails and the engine is restarted. Default 5 seconds.</summary>
+    /// <summary>Per-call timeout, once the engine is up. A call that exceeds it fails and the engine is restarted. Default 5 seconds.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(5);
+    /// <summary>
+    /// Time the engine has to start and load the policy, on creation and on every restart; calls made meanwhile wait for it.
+    /// When null (the default) it is 30 seconds, or <see cref="Timeout"/> if that is larger. The first start of a new
+    /// install is slow on macOS, which scans every binary.
+    /// </summary>
+    public TimeSpan? StartTimeout { get; set; }
     /// <summary>Wait before the first restart after a crash; it doubles on every consecutive failure. Default 100 ms.</summary>
     public TimeSpan RestartBackoff { get; set; } = TimeSpan.FromMilliseconds(100);
     /// <summary>Upper bound of the restart wait. Default 5 seconds.</summary>
@@ -43,10 +49,12 @@ public sealed class SqlGuardLocalOptions
 /// </summary>
 public sealed class SqlGuardLocal : ISqlGuard
 {
+    private static readonly TimeSpan DefaultStartTimeout = TimeSpan.FromSeconds(30);
+
     private readonly Func<EngineLaunch> _resolve;
     private readonly JsonElement _policy;
     private readonly string? _language;
-    private readonly TimeSpan _timeout, _initialBackoff, _maxBackoff;
+    private readonly TimeSpan _timeout, _startTimeout, _initialBackoff, _maxBackoff;
     private readonly SemaphoreSlim _startGate = new(1, 1);
     private readonly object _backoffLock = new();
     private EngineSession? _session;
@@ -57,7 +65,9 @@ public sealed class SqlGuardLocal : ISqlGuard
     private SqlGuardLocal(SqlGuardLocalOptions o, JsonElement policy, Func<EngineLaunch> resolve)
     {
         _resolve = resolve; _policy = policy; _language = o.Language;
-        _timeout = o.Timeout; _initialBackoff = o.RestartBackoff; _maxBackoff = o.MaxRestartBackoff;
+        _timeout = o.Timeout;
+        _startTimeout = o.StartTimeout ?? (o.Timeout > DefaultStartTimeout ? o.Timeout : DefaultStartTimeout);
+        _initialBackoff = o.RestartBackoff; _maxBackoff = o.MaxRestartBackoff;
     }
 
     internal static async Task<SqlGuardLocal> CreateAsync(SqlGuardLocalOptions options, Func<EngineLaunch> resolve, CancellationToken ct)
@@ -65,6 +75,7 @@ public sealed class SqlGuardLocal : ISqlGuard
         ArgumentNullException.ThrowIfNull(options);
         if (string.IsNullOrWhiteSpace(options.PolicyJson)) throw new ArgumentException("PolicyJson is required.", nameof(options));
         if (options.Timeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(options), "Timeout must be positive.");
+        if (options.StartTimeout <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(options), "StartTimeout must be positive.");
         if (options.RestartBackoff < TimeSpan.Zero || options.MaxRestartBackoff < options.RestartBackoff)
             throw new ArgumentOutOfRangeException(nameof(options), "Restart backoff must be non-negative and not above its maximum.");
         JsonElement policy;
@@ -142,7 +153,7 @@ public sealed class SqlGuardLocal : ISqlGuard
         try
         {
             var launch = _resolve();
-            return await EngineSession.StartAsync(launch, _policy, _language, _timeout, OnSessionDead, ct).ConfigureAwait(false);
+            return await EngineSession.StartAsync(launch, _policy, _language, _startTimeout, OnSessionDead, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { throw; }
         catch (SqlGuardException) { RegisterFailure(); throw; }
@@ -203,7 +214,7 @@ internal sealed class EngineSession
     private EngineSession(Process proc, Action<EngineSession> onDead) { _proc = proc; _stdin = proc.StandardInput.BaseStream; _onDead = onDead; }
 
     public static async Task<EngineSession> StartAsync(
-        EngineLaunch launch, JsonElement policy, string? language, TimeSpan timeout, Action<EngineSession> onDead, CancellationToken ct)
+        EngineLaunch launch, JsonElement policy, string? language, TimeSpan startTimeout, Action<EngineSession> onDead, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(launch.FileName)
         {
@@ -216,6 +227,7 @@ internal sealed class EngineSession
             StandardErrorEncoding = new UTF8Encoding(false),
         };
         foreach (var a in launch.Arguments) psi.ArgumentList.Add(a);
+        var started = Stopwatch.GetTimestamp();
         Process proc;
         try { proc = Process.Start(psi) ?? throw new SqlGuardException("engine_start", "The sqlguardllm engine did not start."); }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException)
@@ -226,14 +238,17 @@ internal sealed class EngineSession
         session.Reader = Task.Run(session.ReadLoopAsync, CancellationToken.None);
         try
         {
-            var hello = await session.RequestAsync("hello", static _ => { }, timeout, ct).ConfigureAwait(false);
+            var hello = await session.RequestAsync("hello", static _ => { }, startTimeout, ct).ConfigureAwait(false);
             CheckHello(hello);
+            // One budget for hello and load_policy together; zero fails at once, a negative value could mean "no limit".
+            var left = startTimeout - Stopwatch.GetElapsedTime(started);
+            if (left < TimeSpan.Zero) left = TimeSpan.Zero;
             var loaded = await session.RequestAsync("load_policy", w =>
             {
                 w.WritePropertyName("policy");
                 policy.WriteTo(w);
                 if (language is not null) w.WriteString("language", language);
-            }, timeout, ct).ConfigureAwait(false);
+            }, left, ct).ConfigureAwait(false);
             session.Handle = loaded.TryGetProperty("handle", out var h) && h.ValueKind == JsonValueKind.String ? h.GetString()! : "";
             if (session.Handle.Length == 0) throw new SqlGuardException("bad_response", "Engine answered load_policy without a handle.");
             return session;
