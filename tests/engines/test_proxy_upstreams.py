@@ -4,6 +4,9 @@ Runs the proxy as a subprocess in front of Postgres MCP Pro and a SQL Server MCP
 to it with a real MCP client. It starts third-party packages with ``uvx``, so it only runs when
 SQLGUARD_PROXY_UPSTREAMS=1 (the ``proxy-upstreams`` CI job), plus SQLGUARD_PG_URL and
 SQLGUARD_MSSQL_URL for the databases the upstream servers connect to.
+
+The servers are pinned: a new release of theirs must not change what is tested. To move to a new
+version, change the pin here and the version in docs/PROXY.md (and docs/es/PROXY.md).
 """
 
 from __future__ import annotations
@@ -19,6 +22,8 @@ import anyio
 import pytest
 from mcp import Client, StdioServerParameters
 from mcp.types import CallToolResult, TextContent
+
+from sqlguardllm.protect import recognize
 
 sa = pytest.importorskip("sqlalchemy")
 
@@ -55,14 +60,14 @@ def upstreams() -> list[Any]:
                 "name": "postgres-mcp-pro",
                 "dialect": "postgres",
                 "url": pg,
-                "tool": "query",  # 0.3.0 names it `query`
+                "tool": "execute_sql",
                 "arg": "sql",
-                "command": [  # 0.3.0 takes the URL as its only argument (no flag, no env var)
+                "command": [
                     "uvx",
                     "--python",
                     "3.13",
-                    "--with",
-                    "mcp==1.25.0",
+                    "--from",
+                    "postgres-mcp==0.4.0",
                     "postgres-mcp",
                     pg.replace("postgresql+psycopg", "postgresql"),
                 ],
@@ -81,7 +86,7 @@ def upstreams() -> list[Any]:
                     "uvx",
                     "--with",
                     "mcp==1.25.0",
-                    "pymssql-mcp",
+                    "pymssql-mcp==0.4.2",
                 ],  # also has delete_row...
                 "unmapped": ("delete_row", {"table": "sg_up_invoices", "id": 1}),
                 "env": {
@@ -104,6 +109,9 @@ def upstreams() -> list[Any]:
 )
 @pytest.mark.parametrize("up", upstreams())
 def test_the_proxy_guards_a_real_upstream_server(up: dict[str, Any], tmp_path: Path) -> None:
+    known = recognize({"command": up["command"][0], "args": up["command"][1:]})
+    if known is not None:  # `sqlguardllm protect` must map the tool this server really offers
+        assert (known.tool, known.sql_arg) == (up["tool"], up["arg"])
     seed(up["url"], up["dialect"])
     policy = tmp_path / "policy.yaml"
     policy.write_text(

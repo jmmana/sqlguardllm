@@ -151,7 +151,7 @@ def test_recognises_the_three_servers() -> None:
     a = recognize({"command": "npx", "args": ["-y", "@bytebase/dbhub", "--dsn", dsn]})
     assert a and a.kind == "dbhub" and a.dsn == dsn
     b = recognize({"command": "uvx", "args": ["postgres-mcp", dsn]})
-    assert b and b.kind == "postgres-mcp-pro" and b.tool == "query" and b.dsn == dsn
+    assert b and b.kind == "postgres-mcp-pro" and b.tool == "execute_sql" and b.dsn == dsn
     env = {
         "POSTGRES_HOST": "h",
         "POSTGRES_USER": "u",

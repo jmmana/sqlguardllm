@@ -253,7 +253,8 @@ def recognize(entry: dict[str, Any]) -> Recognized | None:
         return Recognized("dbhub", "execute_sql", "sql", str(dsn) if dsn else None)
     if "postgres-mcp" in names or "crystaldba" in joined:
         dsn = next((a for a in tokens[1:] if _PG_URL.match(a)), None) or env.get("DATABASE_URI")
-        return Recognized("postgres-mcp-pro", "query", "sql", str(dsn) if dsn else None)
+        # Named `query` only in 0.1.0; every release since 0.1.1 offers `execute_sql`.
+        return Recognized("postgres-mcp-pro", "execute_sql", "sql", str(dsn) if dsn else None)
     if "@toolbox-sdk/server" in joined or any(n in ("toolbox", "mcp-toolbox") for n in names):
         if "postgres" not in joined:
             return None  # only the prebuilt postgres config is mapped
