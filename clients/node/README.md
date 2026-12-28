@@ -74,7 +74,8 @@ try {
 `check`, `enforce`, `explain` and their results are the same as in remote mode. The embedded engine runs as a child process (no server, no Python):
 
 - It starts on the first call, answers `hello`, and must report protocol 1 and the same version (before 1.0, the same minor) as this package; otherwise every call fails.
-- Concurrent calls are multiplexed by request id. `timeoutMs` (default 5000) applies to each call; a timeout drops the engine.
+- Concurrent calls are multiplexed by request id. `timeoutMs` (default 5000) applies to each call once the engine is up; a timeout drops the engine.
+- Starting has its own limit, `startTimeoutMs` (default 30000, or `timeoutMs` if that is larger), which covers the version check and loading the policy. Calls made while the engine starts wait for it; if it does not start in time they throw `SqlGuardError` (`timeout`). On macOS the first start of a new install takes about 4 seconds, more on a busy machine, because the system scans every engine binary the first time it is loaded; later starts take about 0.2 seconds. To pay that before the first query, run `await guard.check("SELECT 1")` when your app starts.
 - If the engine crashes or times out, pending calls and calls during the backoff (100 ms doubling up to 5 s) throw `SqlGuardError` (`engine_crashed`, `timeout`, `engine_restarting`): fail closed, never `ok`. The next call after the backoff starts a new engine.
 - The engine does not keep Node alive and is killed when the process exits. `close()` stops it.
 - `policyPath` must be a JSON file. Options: `language` (`en`/`es`), `engine` (command to run instead of the packaged engine).

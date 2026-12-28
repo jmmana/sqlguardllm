@@ -72,6 +72,32 @@ describe("local mode", () => {
     await g.close();
   });
 
+  it("a start slower than timeoutMs works, and timeoutMs still bounds each call", async () => {
+    const g = await SqlGuard.local({ policy, engine: [process.execPath, fake, "ok", "500"], timeoutMs: 300 });
+    const [ok, bad] = await Promise.all([g.check("SELECT 1"), g.check("DROP TABLE t")]);
+    expect(ok.ok).toBe(true);
+    expect(bad.ok).toBe(false);
+    const t0 = Date.now();
+    const e = await code(g.check("SELECT HANG"));
+    expect(e?.code).toBe("timeout");
+    expect(e?.message).toContain("within 300 ms");
+    expect(Date.now() - t0).toBeLessThan(5000);
+    await g.close();
+  });
+
+  it("fails closed when the engine does not start within startTimeoutMs", async () => {
+    // hello and load_policy share one budget: each answer alone (600 ms) would fit in it.
+    const g = await SqlGuard.local({ policy, engine: [process.execPath, fake, "ok", "600"], startTimeoutMs: 1000 });
+    const errors = await Promise.all([code(g.check("SELECT 1")), code(g.enforce("SELECT 2"))]);
+    for (const e of errors) {
+      expect(e).toBeInstanceOf(SqlGuardError);
+      expect(e?.code).toBe("timeout");
+      expect(e?.message).toContain("did not start within 1000 ms");
+    }
+    expect((await code(g.check("SELECT 1")))?.code).toBe("engine_restarting");
+    await g.close();
+  });
+
   it("fails closed when the engine crashes, then restarts with backoff", async () => {
     const g = await local();
     expect((await g.check("SELECT 1")).ok).toBe(true);

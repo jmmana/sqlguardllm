@@ -134,6 +134,28 @@ public class LocalTests
     }
 
     [Fact]
+    public async Task A_start_slower_than_the_call_timeout_works_and_calls_keep_their_own_timeout()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        await using var guard = await Start("sleep 2\n" + Echo, o => o.Timeout = TimeSpan.FromSeconds(1));
+        Assert.Equal("SELECT 1", await guard.EnforceAsync("SELECT 1"));
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal("timeout", (await Assert.ThrowsAsync<SqlGuardException>(() => guard.CheckAsync("hang"))).Code);
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"the call took {clock.Elapsed}");   // not the 30 s of the start
+    }
+
+    [Fact]
+    public async Task An_engine_that_does_not_start_in_time_fails_closed()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        // hello and load_policy share one budget: each answer alone (2 s) would fit in it.
+        var e = await Assert.ThrowsAsync<SqlGuardException>(() => Start("""
+            while IFS= read -r line; do sleep 2; handshake "$line" "$(idof "$line")"; done
+            """, o => o.StartTimeout = TimeSpan.FromSeconds(3)));
+        Assert.Equal("timeout", e.Code);
+    }
+
+    [Fact]
     public async Task Cancelling_one_call_does_not_disturb_the_others()
     {
         if (OperatingSystem.IsWindows()) return;
@@ -248,6 +270,7 @@ public class LocalTests
         await Assert.ThrowsAsync<ArgumentException>(() => EngineTests.StartLocal("/nowhere", Rid, "[]"));
         await Assert.ThrowsAsync<ArgumentException>(() => EngineTests.StartLocal("/nowhere", Rid, "{oops"));
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => EngineTests.StartLocal("/nowhere", Rid, options: new SqlGuardLocalOptions { PolicyJson = "{}", Timeout = TimeSpan.Zero }));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => EngineTests.StartLocal("/nowhere", Rid, options: new SqlGuardLocalOptions { PolicyJson = "{}", StartTimeout = TimeSpan.Zero }));
     }
 
     [Fact]

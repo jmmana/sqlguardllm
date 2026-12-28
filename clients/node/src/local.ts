@@ -8,6 +8,7 @@ import { SqlGuardError } from "./index";
 
 const PROTOCOL = 1;
 const MAX_MESSAGE_BYTES = 1024 * 1024;
+const START_TIMEOUT_MS = 30_000;
 const BACKOFF_START_MS = 100;
 const BACKOFF_MAX_MS = 5000;
 
@@ -20,8 +21,13 @@ export interface LocalOptions {
   role?: string;
   /** Language of the violation messages. */
   language?: "en" | "es";
-  /** Per-call timeout in ms. Default 5000. It also bounds the start of the engine. */
+  /** Per-call timeout in ms, once the engine is up. Default 5000. */
   timeoutMs?: number;
+  /**
+   * Time in ms the engine has to start and load the policy; calls made meanwhile wait for it. Default 30000, or
+   * `timeoutMs` if that is larger. The first start of a new install is slow on macOS, which scans every binary.
+   */
+  startTimeoutMs?: number;
   /** Engine command and arguments, replacing the packaged engine and its `--stdio` flag. */
   engine?: string | string[];
 }
@@ -45,6 +51,7 @@ export function compatibleVersion(engine: unknown, client: string): boolean {
  */
 export class LocalEngine {
   private readonly timeoutMs: number;
+  private readonly startTimeoutMs: number;
   private readonly load: () => Record<string, unknown>;
   private readonly command: () => [string, string[]];
   private proc: ChildProcess | undefined;
@@ -62,6 +69,7 @@ export class LocalEngine {
       throw new TypeError("give exactly one of policy and policyPath");
     }
     this.timeoutMs = opts.timeoutMs ?? 5000;
+    this.startTimeoutMs = opts.startTimeoutMs ?? Math.max(START_TIMEOUT_MS, this.timeoutMs);
     const { policy, policyPath, role, language } = opts;
     this.load = () => {
       let doc: unknown = policy;
@@ -103,6 +111,8 @@ export class LocalEngine {
   private async start(): Promise<string> {
     const [cmd, args] = this.command();
     const body = this.load();
+    const deadline = Date.now() + this.startTimeoutMs; // one budget for hello and load_policy together
+    const late = `engine did not start within ${this.startTimeoutMs} ms`;
     const proc = spawn(cmd, args, { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     this.proc = proc;
     const decoder = new StringDecoder("utf8");
@@ -126,12 +136,12 @@ export class LocalEngine {
     (proc.stdout as unknown as { unref?: () => void }).unref?.();
     process.once("exit", this.onExit);
 
-    const hello = await this.send({ type: "hello" });
+    const hello = await this.send({ type: "hello" }, this.startTimeoutMs, late);
     if (hello.type !== "hello" || hello.protocol !== PROTOCOL || !compatibleVersion(hello.engine_version, pkg.version)) {
       throw fail("engine_version_mismatch", `engine ${String(hello.engine_version)} (protocol ${String(hello.protocol)}) does not match sqlguardllm ${pkg.version} (protocol ${PROTOCOL})`);
     }
     this.engineVersion = hello.engine_version as string;
-    const loaded = await this.send({ type: "load_policy", ...body });
+    const loaded = await this.send({ type: "load_policy", ...body }, deadline - Date.now(), late);
     if (loaded.type !== "load_policy" || typeof loaded.handle !== "string") throw fail("bad_response", "unexpected engine response to load_policy");
     return loaded.handle;
   }
@@ -180,7 +190,11 @@ export class LocalEngine {
     this.pending.clear();
   }
 
-  private send(req: Record<string, unknown>): Promise<Record<string, unknown>> {
+  private send(
+    req: Record<string, unknown>,
+    timeoutMs = this.timeoutMs,
+    late = `engine did not answer within ${timeoutMs} ms`,
+  ): Promise<Record<string, unknown>> {
     const proc = this.proc;
     if (!proc?.stdin?.writable) return Promise.reject(fail("engine_crashed", "the engine is not running"));
     const id = this.nextId++;
@@ -190,9 +204,9 @@ export class LocalEngine {
       const timer = setTimeout(() => {
         // A silent engine may be stuck: drop it so later calls get a fresh one.
         this.pending.delete(id);
-        reject(fail("timeout", `engine did not answer within ${this.timeoutMs} ms`));
+        reject(fail("timeout", late));
         this.crashed(proc, "the engine timed out");
-      }, this.timeoutMs);
+      }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       proc.stdin!.write(line, (err) => {
         if (err && this.pending.delete(id)) {

@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Fixed
+
+- Node and .NET clients, local mode: the first start of the embedded engine after a new install could fail with `timeout` on macOS. The system scans every engine binary the first time it is loaded, which takes about 4 seconds on Apple silicon and more on a busy machine, and the start shared the 5-second limit of a query. Starting now has its own limit, 30 seconds by default (`startTimeoutMs` in Node, `StartTimeout` in .NET). The limit of each query does not change, and an engine that does not start in time still fails closed.
+
 ## [1.2.4] - 2026-12-28
 
 A patch release for `sqlguardllm protect`. The guard's decisions are the same as in 1.2.3. If you use 1.2.2 or older, upgrade: those versions allow queries that return data the policy keeps closed, fixed in 1.2.3.
