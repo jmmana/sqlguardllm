@@ -7,6 +7,13 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+The library, the clients and what the guard accepts or rejects are unchanged.
+
+### Added
+
+- `benchmarks/drawerrr`: an adapter that runs sqlguardllm in the public harness of Drawerrr's AI data leakage safety challenge (SQL tool calls only), with a scoped case file and the list of public cases left out of scope.
+- `examples/challenge_demo.py --actions`: what happened to each SQL tool call, with the statements SQLite reports it ran. Its output is `docs/DRAWERRR_ACTIONS.md`, and a test keeps the two identical.
+
 ## [1.2.2] - 2026-12-22
 
 A patch release with package metadata only. The library, the clients and what the guard accepts or rejects are unchanged.
