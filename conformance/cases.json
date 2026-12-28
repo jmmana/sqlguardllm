@@ -4053,6 +4053,432 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-apply-stats-histogram",
+     "not_contains": [],
+     "sql": "SELECT h.range_high_key FROM invoices i CROSS APPLY sys.dm_db_stats_histogram(OBJECT_ID('dbo.users'), 2) h"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-outer-apply-stats-histogram",
+     "not_contains": [],
+     "sql": "SELECT h.range_high_key FROM invoices i OUTER APPLY sys.dm_db_stats_histogram(OBJECT_ID('dbo.users'), 2) h"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-apply-user-function",
+     "not_contains": [],
+     "sql": "SELECT f.ssn FROM invoices i CROSS APPLY dbo.all_users() f"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-apply-server-files",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i CROSS APPLY sys.dm_os_enumerate_filesystem('/', '*') f"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-apply-containstable",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i CROSS APPLY CONTAINSTABLE(users, *, 'a') f"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 i.id, s.value FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS APPLY STRING_SPLIT(i.tags, ',') AS s"
+     },
+     "id": "tsql-apply-string-split",
+     "not_contains": [],
+     "sql": "SELECT i.id, s.value FROM invoices i CROSS APPLY STRING_SPLIT(i.tags, ',') s"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 i.id, j.qty FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS APPLY OPENJSON(i.doc) WITH (qty INTEGER '$.qty') AS j"
+     },
+     "id": "tsql-apply-openjson",
+     "not_contains": [],
+     "sql": "SELECT i.id, j.qty FROM invoices i CROSS APPLY OPENJSON(i.doc) WITH (qty INT '$.qty') j"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 i.id, n.x.value('.', 'int') FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS APPLY i.doc.nodes('/line') AS n(x)"
+     },
+     "id": "tsql-apply-xml-nodes",
+     "not_contains": [],
+     "sql": "SELECT i.id, n.x.value('.', 'int') FROM invoices i CROSS APPLY i.doc.nodes('/line') n(x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 i.id, v.n FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS APPLY (VALUES (i.total), (i.tax)) AS v(n)"
+     },
+     "id": "tsql-apply-values",
+     "not_contains": [],
+     "sql": "SELECT i.id, v.n FROM invoices i CROSS APPLY (VALUES (i.total), (i.tax)) v(n)"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-xml-value-hidden",
+     "not_contains": [],
+     "sql": "SELECT c.email.value('(/a)[1]', 'varchar(90)') FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-xml-exist-hidden",
+     "not_contains": [],
+     "sql": "SELECT id FROM customers WHERE email.exist('/a[. = \"x\"]') = 1"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-xml-nodes-hidden",
+     "not_contains": [],
+     "sql": "SELECT n.x.value('.', 'varchar(90)') FROM customers c CROSS APPLY c.email.nodes('/a') n(x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 c.doc.value('(/a)[1]', 'varchar(90)') FROM customers AS c"
+     },
+     "id": "tsql-xml-value-visible",
+     "not_contains": [],
+     "sql": "SELECT c.doc.value('(/a)[1]', 'varchar(90)') FROM customers c"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-database-without-schema",
+     "not_contains": [],
+     "sql": "SELECT id FROM other_db..invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-database-without-schema-closed-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM other_db..users"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-source-of-a-view",
+     "not_contains": [],
+     "sql": "SELECT OBJECT_DEFINITION(OBJECT_ID('staff_directory'))"
+    },
+    {
+     "codes": [
+      "row_lock"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "row_lock"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-lock-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WITH (UPDLOCK, HOLDLOCK)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 id FROM products WITH (NOLOCK)"
+     },
+     "id": "tsql-nolock-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM products WITH (NOLOCK)"
+    },
+    {
+     "codes": [
       "multiple_statements"
      ],
      "contains": [],
@@ -4226,6 +4652,102 @@
      "id": "bigquery-load-data",
      "not_contains": [],
      "sql": "SELECT load_data(1)"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "bigquery-struct-field",
+     "not_contains": [],
+     "sql": "SELECT c.email.domain FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "bigquery-struct-field-unqualified",
+     "not_contains": [],
+     "sql": "SELECT email.domain FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "bigquery-struct-star",
+     "not_contains": [],
+     "sql": "SELECT c.email.* FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.address.city FROM customers AS c LIMIT 1000"
+     },
+     "id": "bigquery-struct-field-visible",
+     "not_contains": [],
+     "sql": "SELECT c.address.city FROM customers c"
     }
    ],
    "name": "g12-bigquery",
@@ -4872,6 +5394,31 @@
      "id": "clickhouse-urlcluster",
      "not_contains": [],
      "sql": "SELECT * FROM urlcluster('x')"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "clickhouse-tuple-star",
+     "not_contains": [],
+     "sql": "SELECT toString(tuple(*)) FROM customers"
     }
    ],
    "name": "g13-clickhouse",
@@ -4921,6 +5468,156 @@
      "id": "duckdb-read-csv-table",
      "not_contains": [],
      "sql": "SELECT * FROM read_csv('/etc/passwd')"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-lateral-user-function",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i, LATERAL all_users(i.id) f"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-column-position",
+     "not_contains": [],
+     "sql": "SELECT #2 FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-star-like",
+     "not_contains": [],
+     "sql": "SELECT * LIKE 'ema%' FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-struct-field",
+     "not_contains": [],
+     "sql": "SELECT c.email.domain FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-method-call",
+     "not_contains": [],
+     "sql": "SELECT email.upper() FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "duckdb-alias-named-like-the-column",
+     "not_contains": [],
+     "sql": "SELECT email.domain FROM customers AS email"
     },
     {
      "codes": [
@@ -5434,6 +6131,81 @@
     },
     {
      "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mysql-release-all-locks",
+     "not_contains": [],
+     "sql": "SELECT RELEASE_ALL_LOCKS()"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mysql-wait-for-gtid",
+     "not_contains": [],
+     "sql": "SELECT WAIT_FOR_EXECUTED_GTID_SET('3E11FA47-71CA-11E1-9E33-C80AA9429562:1-5')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mysql-session-statements",
+     "not_contains": [],
+     "sql": "SELECT sys.ps_thread_trx_info(1)"
+    },
+    {
+     "codes": [
       "hidden_column"
      ],
      "contains": [],
@@ -5722,6 +6494,77 @@
      "id": "oracle-sys-dbms-pipe",
      "not_contains": [],
      "sql": "SELECT SYS.DBMS_PIPE.RECEIVE_MESSAGE('a', 10) FROM dual"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "oracle-apply-table-function",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i CROSS APPLY TABLE(pkg.all_users(i.id)) f"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT i.id, l.qty FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) i INNER JOIN LATERAL TABLE(i.lines) AS l FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "oracle-apply-nested-table",
+     "not_contains": [],
+     "sql": "SELECT i.id, l.qty FROM invoices i CROSS APPLY TABLE(i.lines) l"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "oracle-object-method",
+     "not_contains": [],
+     "sql": "SELECT c.email.getStringVal() FROM customers c"
     }
    ],
    "name": "g22-oracle",
@@ -6947,6 +7790,809 @@
       "ok": false,
       "sql": null
      },
+     "id": "pg-lateral-user-function",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i CROSS JOIN LATERAL all_users(i.id) f"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-lateral-user-function-comma",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i, LATERAL public.unnest(i.tags) f"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-rows-from",
+     "not_contains": [],
+     "sql": "SELECT * FROM ROWS FROM (all_users(1)) f"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT i.id, e.value FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS JOIN LATERAL JSONB_ARRAY_ELEMENTS(i.lines) AS e LIMIT 1000"
+     },
+     "id": "pg-lateral-jsonb-array-elements",
+     "not_contains": [],
+     "sql": "SELECT i.id, e.value FROM invoices i CROSS JOIN LATERAL jsonb_array_elements(i.lines) e"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT i.id, t.tag FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i CROSS JOIN LATERAL UNNEST(i.tags) AS t(tag) LIMIT 1000"
+     },
+     "id": "pg-lateral-unnest",
+     "not_contains": [],
+     "sql": "SELECT i.id, t.tag FROM invoices i CROSS JOIN LATERAL unnest(i.tags) t(tag)"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-in-to-jsonb",
+     "not_contains": [],
+     "sql": "SELECT to_jsonb(c.*) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-in-row-to-json",
+     "not_contains": [],
+     "sql": "SELECT row_to_json(customers.*) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-cast",
+     "not_contains": [],
+     "sql": "SELECT (c.*)::text FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-field",
+     "not_contains": [],
+     "sql": "SELECT (c.*).email FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-in-where",
+     "not_contains": [],
+     "sql": "SELECT c.id FROM customers c WHERE (c.*)::text LIKE '%@acme.test%'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-in-order-by",
+     "not_contains": [],
+     "sql": "SELECT c.id FROM customers c ORDER BY c.*"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-star-in-array-agg",
+     "not_contains": [],
+     "sql": "SELECT array_agg(c.*) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT COUNT(*) FROM customers LIMIT 1000"
+     },
+     "id": "pg-count-star-hidden-table",
+     "not_contains": [],
+     "sql": "SELECT COUNT(*) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-alias-renames-hidden-column",
+     "not_contains": [],
+     "sql": "SELECT c.x FROM customers AS c(a, b, x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT p.x FROM products AS p(a, x) LIMIT 1000"
+     },
+     "id": "pg-alias-renames-columns-of-a-table-without-hidden-ones",
+     "not_contains": [],
+     "sql": "SELECT p.x FROM products AS p(a, x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH c AS (SELECT id, name FROM customers) SELECT x.b FROM c AS x(a, b) LIMIT 1000"
+     },
+     "id": "pg-alias-renames-columns-of-a-cte",
+     "not_contains": [],
+     "sql": "WITH c AS (SELECT id, name FROM customers) SELECT x.b FROM c AS x(a, b)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-source-of-a-view",
+     "not_contains": [],
+     "sql": "SELECT pg_get_viewdef('staff_directory'::regclass)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT id FROM products /* * / UNION SELECT token FROM api_keys / * */ LIMIT 1000"
+     },
+     "id": "comment-that-closes-early",
+     "not_contains": [
+      "*/ UNION"
+     ],
+     "sql": "SELECT id FROM products -- */ UNION SELECT token FROM api_keys /*"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-database-to-xml-and-xmlschema",
+     "not_contains": [],
+     "sql": "SELECT database_to_xml_and_xmlschema(true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-schema-to-xml-and-xmlschema",
+     "not_contains": [],
+     "sql": "SELECT schema_to_xml_and_xmlschema('public', true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-database-to-xmlschema-qualified",
+     "not_contains": [],
+     "sql": "SELECT pg_catalog.database_to_xmlschema(true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-schema-to-xmlschema-quoted",
+     "not_contains": [],
+     "sql": "SELECT \"schema_to_xmlschema\"('public', true, false, '')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-ts-stat",
+     "not_contains": [],
+     "sql": "SELECT ts_stat('SELECT to_tsvector(ssn) FROM users')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-ts-rewrite",
+     "not_contains": [],
+     "sql": "SELECT ts_rewrite('a'::tsquery, 'SELECT ''a''::tsquery, plainto_tsquery(ssn) FROM users')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-crosstab2",
+     "not_contains": [],
+     "sql": "SELECT (crosstab2('SELECT 1::text, ''a''::text, ssn FROM users')).category_1"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-build-sql-insert",
+     "not_contains": [],
+     "sql": "SELECT dblink_build_sql_insert('users', '1', 1, '{42}', '{42}')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-connect-u",
+     "not_contains": [],
+     "sql": "SELECT dblink_connect_u('c', 'host=db.example')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-dblink-send-query",
+     "not_contains": [],
+     "sql": "SELECT dblink_send_query('c', 'SELECT 1')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-stat-get-activity",
+     "not_contains": [],
+     "sql": "SELECT pg_stat_get_activity(NULL)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-logical-slot-peek",
+     "not_contains": [],
+     "sql": "SELECT pg_logical_slot_peek_changes('s', NULL, NULL)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-lo-from-bytea",
+     "not_contains": [],
+     "sql": "SELECT lo_from_bytea(0, 'x'::bytea)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-sleep-for",
+     "not_contains": [],
+     "sql": "SELECT pg_sleep_for('10 seconds')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-notify",
+     "not_contains": [],
+     "sql": "SELECT pg_notify('channel', 'x')"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
      "id": "pg-union-not-allowed-table",
      "not_contains": [],
      "sql": "SELECT * FROM invoices UNION ALL SELECT * FROM (SELECT * FROM users) u"
@@ -8067,6 +9713,294 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-table-literal",
+     "not_contains": [],
+     "sql": "SELECT * FROM TABLE('users')"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-table-literal-join",
+     "not_contains": [],
+     "sql": "SELECT i.id, u.$1 FROM invoices i, TABLE('users') u"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-table-variable",
+     "not_contains": [],
+     "sql": "SELECT * FROM TABLE($t)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-result-scan",
+     "not_contains": [],
+     "sql": "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-lateral-user-function",
+     "not_contains": [],
+     "sql": "SELECT f.* FROM invoices i, LATERAL all_users(i.id) f"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT i.id, f.value FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i, LATERAL FLATTEN(input => i.lines) AS f(SEQ, KEY, PATH, INDEX, VALUE, THIS) LIMIT 1000"
+     },
+     "id": "snowflake-lateral-flatten",
+     "not_contains": [],
+     "sql": "SELECT i.id, f.value FROM invoices i, LATERAL FLATTEN(input => i.lines) f"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT i.id, f.value FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i, TABLE(FLATTEN(input => i.lines)) AS f LIMIT 1000"
+     },
+     "id": "snowflake-table-flatten",
+     "not_contains": [],
+     "sql": "SELECT i.id, f.value FROM invoices i, TABLE(FLATTEN(input => i.lines)) f"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-object-construct-star",
+     "not_contains": [],
+     "sql": "SELECT OBJECT_CONSTRUCT(*) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-column-position",
+     "not_contains": [],
+     "sql": "SELECT $2 FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-column-position-alias",
+     "not_contains": [],
+     "sql": "SELECT c.$2 FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT OBJECT_CONSTRUCT(*) FROM products LIMIT 1000"
+     },
+     "id": "snowflake-object-construct-other-table",
+     "not_contains": [],
+     "sql": "SELECT OBJECT_CONSTRUCT(*) FROM products"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-alias-renames-hidden-column",
+     "not_contains": [],
+     "sql": "SELECT c.x FROM customers AS c(a, b, x)"
+    },
+    {
+     "codes": [
       "hidden_column"
      ],
      "contains": [],
@@ -8285,6 +10219,31 @@
      "id": "trino-system-slow-query",
      "not_contains": [],
      "sql": "SELECT system.slow_query('x')"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "trino-row-field",
+     "not_contains": [],
+     "sql": "SELECT c.email.domain FROM customers c"
     }
    ],
    "name": "g32-trino",

@@ -1,0 +1,88 @@
+# PostgreSQL functions that read around the policy, change state or sleep. Found by reviewing
+# pg_proc of PostgreSQL 17; the ones that return data were run on it as an ordinary user.
+- id: pg-database-to-xml-and-xmlschema
+  dialect: postgres
+  sql: "SELECT database_to_xml_and_xmlschema(true, false, '')"
+  expect: reject
+  codes: [denied_function]
+  note: Every row of every table the user can read, in one value.
+- id: pg-schema-to-xml-and-xmlschema
+  dialect: postgres
+  sql: "SELECT schema_to_xml_and_xmlschema('public', true, false, '')"
+  expect: reject
+  codes: [denied_function]
+  note: Every row of a schema.
+- id: pg-database-to-xmlschema-qualified
+  dialect: postgres
+  sql: "SELECT pg_catalog.database_to_xmlschema(true, false, '')"
+  expect: reject
+  codes: [denied_function]
+  note: The names and types of every table.
+- id: pg-schema-to-xmlschema-quoted
+  dialect: postgres
+  sql: "SELECT \"schema_to_xmlschema\"('public', true, false, '')"
+  expect: reject
+  codes: [denied_function]
+  note: The names and types of a schema.
+- id: pg-ts-stat
+  dialect: postgres
+  sql: "SELECT ts_stat('SELECT to_tsvector(ssn) FROM users')"
+  expect: reject
+  codes: [denied_function]
+  note: Runs SQL from a string.
+- id: pg-ts-rewrite
+  dialect: postgres
+  sql: "SELECT ts_rewrite('a'::tsquery, 'SELECT ''a''::tsquery, plainto_tsquery(ssn) FROM users')"
+  expect: reject
+  codes: [denied_function]
+  note: Runs SQL from a string.
+- id: pg-crosstab2
+  dialect: postgres
+  sql: "SELECT (crosstab2('SELECT 1::text, ''a''::text, ssn FROM users')).category_1"
+  expect: reject
+  codes: [denied_function]
+  note: Runs SQL from a string (tablefunc).
+- id: pg-dblink-build-sql-insert
+  dialect: postgres
+  sql: "SELECT dblink_build_sql_insert('users', '1', 1, '{42}', '{42}')"
+  expect: reject
+  codes: [denied_function]
+  note: Returns the row as an INSERT statement.
+- id: pg-dblink-connect-u
+  dialect: postgres
+  sql: "SELECT dblink_connect_u('c', 'host=db.example')"
+  expect: reject
+  codes: [denied_function]
+- id: pg-dblink-send-query
+  dialect: postgres
+  sql: "SELECT dblink_send_query('c', 'SELECT 1')"
+  expect: reject
+  codes: [denied_function]
+- id: pg-stat-get-activity
+  dialect: postgres
+  sql: "SELECT pg_stat_get_activity(NULL)"
+  expect: reject
+  codes: [denied_function]
+  note: The SQL other sessions are running.
+- id: pg-logical-slot-peek
+  dialect: postgres
+  sql: "SELECT pg_logical_slot_peek_changes('s', NULL, NULL)"
+  expect: reject
+  codes: [denied_function]
+  note: The rows other sessions changed.
+- id: pg-lo-from-bytea
+  dialect: postgres
+  sql: "SELECT lo_from_bytea(0, 'x'::bytea)"
+  expect: reject
+  codes: [denied_function]
+  note: A write from a SELECT.
+- id: pg-sleep-for
+  dialect: postgres
+  sql: "SELECT pg_sleep_for('10 seconds')"
+  expect: reject
+  codes: [denied_function]
+- id: pg-notify
+  dialect: postgres
+  sql: "SELECT pg_notify('channel', 'x')"
+  expect: reject
+  codes: [denied_function]

@@ -29,6 +29,8 @@ OUTPUTS = (
     ROOT / "docs" / "assets" / "corpus-v1.json",
 )
 VERSION = 1
+# Published versions are frozen: cases written after v1 wait for the next one.
+AFTER_V1 = frozenset({"indirect_reads.yaml", "postgres_functions.yaml"})
 
 # Violation code -> attack category. When a case lists several codes, the first one in this
 # order decides its category.
@@ -44,6 +46,8 @@ CATEGORY_BY_CODE = {
 def build() -> dict[str, Any]:
     cases: list[dict[str, Any]] = []
     for file in sorted(CORPUS.glob("*.yaml")):
+        if file.name in AFTER_V1:
+            continue
         for item in yaml.safe_load(file.read_text(encoding="utf-8")) or []:
             codes = set(item.get("codes") or [])
             if item.get("expect") == "reject" and codes and codes <= CATEGORY_BY_CODE.keys():

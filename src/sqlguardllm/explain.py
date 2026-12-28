@@ -19,6 +19,7 @@ from sqlguardllm._names import find, norm, table_name
 from sqlguardllm.advice import Advice
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.result import Violation, ViolationCode, violation_to_dict
+from sqlguardllm.rules._indirect import indirect_reads
 from sqlguardllm.rules.columns import _visible_sources, scope_columns
 from sqlguardllm.rules.sources import PhysicalRef
 
@@ -267,9 +268,44 @@ def read_columns(scopes: list[Scope], refs: list[PhysicalRef], compiled: Compile
             elif sources:
                 unresolved.add(name)
 
+    known = _policy_columns(compiled)
+    for scope in scopes:
+        outer = _visible_sources(scope)
+        visible = {norm(alias, dialect): source for alias, source in outer.items()}
+        near = _nearest_sources(scope)
+        for read in indirect_reads(scope, outer, compiled):
+            targets: list[Any] = near
+            if read.qualifier is not None:
+                targets = [visible.get(read.qualifier)]
+            if read.names is None:
+                for target in targets:
+                    record(target, STAR)
+                continue
+            # `dbo.fn(1)` looks like a method of a column `dbo`: keep only names the policy knows.
+            names = read.names & known if read.is_guess else read.names
+            for name in names:
+                if len(targets) == 1:
+                    record(targets[0], name)
+                elif targets:
+                    unresolved.add(name)
+
     return ColumnsRead(
         columns=MappingProxyType({table: frozenset(names) for table, names in found.items()}),
         unresolved=frozenset(unresolved),
+    )
+
+
+def _policy_columns(compiled: Compiled) -> frozenset[str]:
+    """Every column name the policy mentions, case-folded."""
+    maps = (
+        compiled.hidden,
+        compiled.masked,
+        compiled.classified,
+        compiled.untrusted,
+        compiled.schema,
+    )
+    return frozenset(
+        column.casefold() for mapping in maps for columns in mapping.values() for column in columns
     )
 
 

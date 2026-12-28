@@ -9,6 +9,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.rules._indirect import indirect_reads
 from sqlguardllm.rules._whole_row import may_be_whole_row, schema_columns
 
 
@@ -95,7 +96,8 @@ def check_columns(scopes: list[Scope], compiled: Compiled) -> list[Violation]:
     details: list[str] = []
 
     for scope in scopes:
-        visible = _hidden_sources(_visible_sources(scope), compiled)
+        sources = _visible_sources(scope)
+        visible = _hidden_sources(sources, compiled)
         if not visible:
             continue
         local = _hidden_sources(dict(scope.sources), compiled)
@@ -137,6 +139,9 @@ def check_columns(scopes: list[Scope], compiled: Compiled) -> list[Violation]:
                 details.append(f"{owners[0]}.{name}" if owners else name)
             elif name in visible and _is_whole_row(name, visible[name][0], compiled):
                 details.append(f"{name} (whole-row reference to {visible[name][0]})")
+
+        for read in indirect_reads(scope, sources, compiled):
+            details.extend(read.reached(visible, local))
 
     unique = list(dict.fromkeys(details))
     return [violation(ViolationCode.HIDDEN_COLUMN, detail, lang) for detail in unique]

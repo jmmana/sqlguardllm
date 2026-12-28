@@ -6,8 +6,10 @@ A masked column may only appear in the select list. There every occurrence is re
 mask, even inside functions, ``CASE`` or window clauses, so nothing computed in the select list
 can see the real value. Anywhere else (``WHERE``, ``JOIN``, ``GROUP BY``, ``HAVING``, ``ORDER BY``,
 ``USING``, ``NATURAL JOIN``, whole-row references) it is ``hidden_column``: filtering or sorting on
-the real value would leak it. ``*`` over a table with masked columns is expanded with the masks
-when the policy's ``schema`` lists the table's columns, and rejected otherwise.
+the real value would leak it. So is reaching it through a field, a method, a position or a star
+inside an expression, which no mask can replace. ``*`` over a table with masked columns is
+expanded with the masks when the policy's ``schema`` lists the table's columns, and rejected
+otherwise.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.rules._indirect import indirect_reads
 from sqlguardllm.rules.columns import _is_whole_row, _visible_sources, scope_columns
 
 _SENTINEL = "__sqlguardllm_masked__"
@@ -110,7 +113,8 @@ def plan_masks(scopes: list[Scope], compiled: Compiled) -> tuple[MaskPlan, list[
     stars: list[_StarExpansion] = []
 
     for scope in scopes:
-        visible = _masked_sources(_visible_sources(scope), compiled)
+        sources = _visible_sources(scope)
+        visible = _masked_sources(sources, compiled)
         if not visible:
             continue
         local = _masked_sources(dict(scope.sources), compiled)
@@ -183,6 +187,10 @@ def plan_masks(scopes: list[Scope], compiled: Compiled) -> tuple[MaskPlan, list[
                 columns.append(_ColumnMask(column, strategy))
             else:
                 details.append(owner)  # masked: only allowed in the select list
+
+        # `to_jsonb(t.*)`, `t.col.field` or `$2` can't be rewritten with a mask, so it is refused.
+        for read in indirect_reads(scope, sources, compiled):
+            details.extend(read.reached(visible, local))
 
     unique = list(dict.fromkeys(details))
     problems = [violation(ViolationCode.HIDDEN_COLUMN, detail, lang) for detail in unique]

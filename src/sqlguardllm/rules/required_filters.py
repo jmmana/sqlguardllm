@@ -14,6 +14,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm._names import find, norm
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.rules._indirect import renames_columns
 from sqlguardllm.rules.sources import PhysicalRef
 
 
@@ -68,7 +69,8 @@ def check_required_filters(refs: list[PhysicalRef], compiled: Compiled) -> list[
         if entry is None:
             continue
         columns = compiled.required[entry]
-        if not _is_filtered(ref, columns, compiled):
+        # `t AS x(tenant_id, …)` can give the filter's name to another column.
+        if renames_columns(ref.table) or not _is_filtered(ref, columns, compiled):
             detail = f"{ref.name} [{', '.join(sorted(columns))}]"
             violations.append(
                 violation(ViolationCode.MISSING_REQUIRED_FILTER, detail, compiled.language)

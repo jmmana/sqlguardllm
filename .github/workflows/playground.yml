@@ -18,6 +18,12 @@ jobs:
           node-version: 22
       - name: Fetch the playground wheels
         run: sh playground/fetch-wheels.sh
+      # The site serves the released wheel; a change to src/ or to the corpus has to be tested with this checkout.
+      - name: Replace the released sqlguardllm wheel with this checkout
+        run: |
+          rm playground/wheels/sqlguardllm-*.whl
+          python3 -m pip wheel --no-deps -w playground/wheels .
+          python3 -c "import json,os;print(json.dumps(sorted(f for f in os.listdir('playground/wheels') if f.endswith('.whl'))))" > playground/wheels/manifest.json
       - name: Install test dependencies and Chromium
         working-directory: playground/test
         run: |

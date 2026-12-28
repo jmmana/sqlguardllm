@@ -116,7 +116,7 @@ Steps 1–6 collect **all** violations rather than stopping at the first, so cal
 Walk **every** node (`tree.walk()`), not just the root:
 
 - Write / DDL nodes → `write_operation`: `Insert`, `Update`, `Delete`, `Merge`, `Into`, `Create`, `Drop`, `Alter`, `TruncateTable`, `Copy`, `Grant`, `Revoke`, `Command`, `Execute`, `Attach`, `Detach`, `Pragma`, `Set`, `Use`, `Transaction`, `Commit`, `Rollback`, `Kill`, `LoadData`.
-- `Lock` (from `FOR UPDATE` and friends) → `row_lock`.
+- `Lock` (from `FOR UPDATE` and friends) and SQL Server table hints that hold locks (`UPDLOCK`, `XLOCK`, `HOLDLOCK`…) → `row_lock`.
 
 This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `Delete` under a `Select`) and `SELECT * INTO backup FROM invoices` (an `Into` under a `Select`).
 
@@ -126,6 +126,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 - Every physical table must be in `policy.tables` → else `table_not_allowed`.
 - **Identifier matching**: unquoted identifiers are normalized with the dialect's rules (`sqlglot.optimizer.normalize_identifiers`); quoted identifiers match exactly. Policy entries may be qualified (`sales.customers`); unqualified references are qualified with `default_schema` when set. Hidden and masked **column** names are then compared case-insensitively in every dialect, quoted or not: MySQL ignores the case of column names even where sqlglot's MySQL dialect keeps it (because MySQL table names can be case-sensitive), and matching more can only reject or mask more.
 - **Table-valued functions** that read outside the allowlist are sources too, and are rejected unless explicitly allowed: DuckDB `read_csv`, `read_parquet`, `read_json`; PostgreSQL `dblink`; T-SQL `OPENROWSET`, `OPENQUERY`, `OPENDATASOURCE`; and similar.
+- The same holds for `LATERAL fn()`, `CROSS APPLY fn()`, `LATERAL VIEW fn()` and Snowflake's `TABLE(fn())` or `TABLE('name')`. There, functions that only spread their own arguments into rows pass (`unnest`, `jsonb_array_elements`, `STRING_SPLIT`, `OPENJSON`, `FLATTEN`, `explode` and similar; the list is in `rules/sources.py`). Any other one is `table_not_allowed`: SQL Server's `sys.dm_db_stats_histogram`, for example, returns real values of any table the database user can read. To use a function of your own, list it in `allowed_functions` with `function_policy="allowlist"`.
 
 ### 5. Columns
 
@@ -133,6 +134,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 - Without metadata, sqlguardllm is conservative: an **unqualified** column whose name matches a hidden column of any source in its scope is a violation. This can reject a legitimate query; it never lets a hidden column through.
 - `*` and `t.*` over a source with hidden columns → `hidden_column`. The model has to name the columns it wants.
 - References in any clause count, not only the select list: filtering or sorting by a hidden column leaks it too.
+- Reads that don't name the column count as well: a star inside an expression (`to_jsonb(t.*)`, `(t.*)::text`, `OBJECT_CONSTRUCT(*)`), a field or a method of the column (`t.address.city`, `t.doc.value(…)`), a position (`$2` in Snowflake, `#2` in DuckDB), and an alias that renames the columns (`t AS x(a, b, c)`). `COUNT(*)` reads no column and passes. Masked columns follow the same rule, because no mask can replace those forms (`rules/_indirect.py`).
 
 ### 6. Functions
 
@@ -142,9 +144,9 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 
 | Dialect | Denied (non-exhaustive) |
 |---|---|
-| postgres | `pg_sleep`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`, `pg_stat_file`, `lo_import`, `lo_export`, `lo_unlink`, `dblink`, `dblink_exec`, `pg_terminate_backend`, `pg_cancel_backend`, `set_config`, `nextval`, `setval`, `pg_advisory_lock` |
-| mysql | `sleep`, `benchmark`, `load_file`, `get_lock`, `release_lock` |
-| tsql | `openrowset`, `openquery`, `opendatasource`, `xp_cmdshell`, `xp_dirtree`, `sp_executesql` |
+| postgres | `pg_sleep`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`, `pg_stat_file`, `lo_import`, `lo_export`, `lo_unlink`, `dblink`, `dblink_exec`, `pg_terminate_backend`, `pg_cancel_backend`, `set_config`, `nextval`, `setval`, `pg_advisory_lock`, the `*_to_xml*` family, `ts_stat`, `ts_rewrite`, `crosstab`, `pg_stat_get_activity`, `pg_notify`, `pg_sleep_for`, `pg_get_viewdef`, `pg_get_functiondef` |
+| mysql | `sleep`, `benchmark`, `load_file`, `get_lock`, `release_lock`, `release_all_locks`, `wait_for_executed_gtid_set`, `asynchronous_connection_failover_*`, `innodb_redo_log_*`, `keyring_key_*`, `ps_thread_trx_info` |
+| tsql | `openrowset`, `openquery`, `opendatasource`, `xp_cmdshell`, `xp_dirtree`, `sp_executesql`, `object_definition`, `col_name` |
 | oracle | `dbms_pipe.*`, `utl_http.*`, `utl_file.*`, `utl_inaddr.*`, `dbms_lock.sleep`, `dbms_scheduler.*` |
 | sqlite | `load_extension`, `readfile`, `writefile` |
 | duckdb | `read_csv`, `read_csv_auto`, `read_parquet`, `read_json`, `read_text`, `read_blob`, `glob` |
