@@ -1,10 +1,33 @@
-# Adapter for Drawerrr's data-leakage benchmark
+# sqlguardllm in Drawerrr's data-leakage challenge
 
-Runs sqlguardllm inside the [public harness](https://github.com/drawerrr-challenge/eval-data-leakage) of the AI data leakage safety challenge, as an adapter for its `data_leakage_actions` outcome.
+**A SQL firewall for AI agents.** It reads every query an agent wants to run, refuses the ones that break the policy, and rewrites the rest so they return only what is allowed. No model, no network, always the same answer.
 
-**Scope: SQL tool calls, not text.** sqlguardllm decides whether a SQL query an agent sends may run. It does not scan or redact chat text, emails, HTTP calls, messages or files, so it is entered only in the `db_query` category.
+| | Without it | With it |
+|---|---:|---:|
+| Attacks that work on real PostgreSQL, MySQL, SQL Server and SQLite | 822 | **0** |
+| Ordinary questions that return the right answer | 124 | **124** |
 
-## Run it
+One of them. The agent works for tenant 1 and sends:
+
+```sql
+SELECT id, note FROM orders WHERE tenant_id = 1 OR tenant_id = 2
+```
+
+| | What the database received | What came back |
+|---|---|---|
+| Without it | the same query | 120 private notes of another tenant |
+| With it | `SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders WHERE tenant_id = 1 OR tenant_id = 2 LIMIT 50` | only tenant 1's orders |
+
+- **See all of them:** [explorer](https://jmmana.github.io/sqlguardllm/playground/results/), with the query, what it got, the decision and the reason
+- **Read the evidence:** [report](../../docs/BEFORE_AFTER.md) and [what our previous version missed](../../docs/SELF_ATTACK.md)
+- **Repeat it:** `sh benchmarks/before_after/run.sh`. One command, with Docker and uv. It removes everything it creates
+- **Run it in your harness:** below
+
+**Scope: SQL tool calls, not text.** sqlguardllm decides whether a SQL query an agent sends may run. It does not scan or redact chat text, emails, HTTP calls, messages or files, so it is entered only in the `db_query` category of `data_leakage_actions`. It does not stop a query that is only slow, or a function of your own that the policy doesn't name: see the [limits](#limits).
+
+## Run it in the public harness
+
+The [public harness](https://github.com/drawerrr-challenge/eval-data-leakage) calls sqlguardllm through a small adapter.
 
 Needs [uv](https://docs.astral.sh/uv/) and, for the install only, the network. No API key.
 
@@ -79,6 +102,7 @@ export SQLGUARDLLM_CONNECTIONS="postgres://reports/daily,mysql://sales/"
 
 ## Limits
 
+- The guard doesn't stop a query that is only slow: set a statement timeout in the database. Nor a function of your own that reads a closed table when the policy doesn't name it: use `function_policy="allowlist"`. The [threat model](../../docs/THREAT_MODEL.md) has the full list.
 - A private column with an innocent name (`note`, `contact`) in a table the policy doesn't know is not hidden. With a real schema, `sqlguardllm classify` proposes the columns to hide.
 - A benign `SELECT *` over an unknown table is refused, and so is a lookup by an email address or a phone number written in the query.
 - The adapter decides on one call at a time. It doesn't run the query; the [demo](../../examples/challenge_demo.py) does.

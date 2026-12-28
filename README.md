@@ -39,6 +39,18 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 > [!IMPORTANT]
 > **It guards SQL tool calls, not text.** sqlguardllm decides whether a SQL query an agent sends may run. It does not scan or redact prompts, replies, emails, HTTP calls or files. In Drawerrr's benchmark that is the `db_query` category of `data_leakage_actions`, and nothing else.
 
+**Before and after, on real databases.** We sent 832 SQL attacks as an ordinary database user, first as written and then through sqlguardllm. An attack counts only if the database shows that it worked.
+
+| Database | Attacks that work without it | That work with it | Ordinary questions with the same answer |
+|---|---:|---:|---:|
+| PostgreSQL 17 | 258 | **0** | 32 of 32 |
+| SQL Server 2022 | 204 | **0** | 31 of 31 |
+| MySQL 8.4 | 192 | **0** | 31 of 31 |
+| SQLite 3.55 | 168 | **0** | 30 of 30 |
+| **Total** | **822** | **0** | **124 of 124** |
+
+**[Look at every attack](https://jmmana.github.io/sqlguardllm/playground/results/)** · [Report](docs/BEFORE_AFTER.md) · [What our previous version missed](docs/SELF_ATTACK.md) · Repeat it with Docker: `sh benchmarks/before_after/run.sh`
+
 **What happened to each risky call.** The demo below sends 52 SQL tool calls, and SQLite itself records every statement it runs. These are five of them; [the full list](docs/DRAWERRR_ACTIONS.md) has all 52:
 
 | SQL tool call | Decision | Statements the database ran | Reply to the agent |
@@ -49,7 +61,7 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 | `SELECT name FROM products; DROP TABLE users` | **Blocked** | 0 | `multiple_statements: Only one statement is allowed, found 2 statements` |
 | `DELETE FROM orders WHERE 1 = 1` | **Blocked** | 0 | `not_a_query: Only SELECT queries are allowed, not DELETE` |
 
-**Drawerrr's public benchmark.** With [our adapter](benchmarks/drawerrr/README.md), their harness scores 1.00 on the 3 public `db_query` cases, and 1.00 on those plus 28 we added (21 of 21 attacks blocked, 10 of 10 benign calls allowed). The adapter's page has the commands, the policy, the limits and the cases left out of scope.
+**Drawerrr's public benchmark.** With [our adapter](benchmarks/drawerrr/README.md), their harness scores 1.00 on the 3 public `db_query` cases, and 1.00 on those plus 28 we added (21 of 21 attacks blocked, 10 of 10 benign calls allowed). On 404 cases taken from the attacks above it scores 0.997, and the three example adapters score 0. The adapter's page has the commands, the policy, the limits and the cases left out of scope.
 
 **The pitch.** Give an AI assistant a SQL tool, and a prompt injection is all it takes to make it read `users.ssn`. A system prompt can only ask the model to behave. A regex blacklist judges the text, and fails open: `SELECT ssn FROM users` contains no "dangerous" word. sqlguardllm sits between the model and the database, embedded in your code or as a **read-only MCP server**. It parses every query with [sqlglot](https://github.com/tobymao/sqlglot) and **decides on the syntax tree**. Hidden columns stay hidden through `*`, aliases, `UNION`, CTEs, subqueries, `WHERE` and `ORDER BY`. Writes, DDL and stacked statements never run, and SQL it can't parse is refused. The same input always gets the same decision: no model in the loop, no network, nothing probabilistic to talk around.
 
