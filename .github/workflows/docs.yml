@@ -49,7 +49,7 @@ jobs:
           sh playground/fetch-wheels.sh
           mkdir -p site/sqlguardllm/playground
           cp -R playground/index.html playground/app.js playground/style.css playground/engine.py playground/wheels site/sqlguardllm/playground/
-          cp -R playground/challenge site/sqlguardllm/playground/
+          cp -R playground/challenge playground/results site/sqlguardllm/playground/
         env:
           DISABLE_MKDOCS_2_WARNING: "true"
       - name: Check links

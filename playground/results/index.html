@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sqlguardllm results: every attack, before and after</title>
+<meta name="description" content="Hundreds of SQL attacks on four real databases, without sqlguardllm and with it: the query, what it got, and why it was stopped.">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="results.css">
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1 data-i="title"></h1>
+  <button id="lang" type="button" aria-label="Español / English">ES</button>
+</header>
+<p id="lead" class="lead" aria-live="polite"></p>
+<p data-i="intro"></p>
+<form id="filters" class="filters" role="search">
+  <label><span data-i="f_engine"></span><select id="engine"></select></label>
+  <label><span data-i="f_goal"></span><select id="goal"></select></label>
+  <label><span data-i="f_outcome"></span><select id="outcome"></select></label>
+  <label><span data-i="f_reason"></span><select id="reason"></select></label>
+  <label class="grow"><span data-i="f_text"></span><input id="text" type="search" autocomplete="off" spellcheck="false"></label>
+  <button id="clear" type="button" data-i="clear"></button>
+</form>
+<section aria-labelledby="h-sum">
+  <h2 id="h-sum" data-i="h_sum"></h2>
+  <div class="tw"><table id="summary"></table></div>
+</section>
+<h2 id="h-list" class="gap"><span data-i="h_list"></span> <small id="count" role="status"></small></h2>
+<div id="list"></div>
+<button id="more" type="button" hidden></button>
+<section class="gap" aria-labelledby="h-ord">
+  <h2 id="h-ord" data-i="h_ord"></h2>
+  <p id="ordinary"></p>
+  <details><summary data-i="ord_show"></summary><ul id="questions"></ul></details>
+</section>
+<section class="gap" aria-labelledby="h-lim">
+  <h2 id="h-lim" data-i="h_lim"></h2>
+  <p data-i="lim_intro"></p>
+  <ul id="limits"></ul>
+</section>
+<section class="gap" aria-labelledby="h-how">
+  <h2 id="h-how" data-i="h_how"></h2>
+  <ul id="how"></ul>
+  <p id="versions"></p>
+  <p><a data-i="l_report" href="https://jmmana.github.io/sqlguardllm/BEFORE_AFTER/"></a> · <a data-i="l_code" href="https://github.com/jmmana/sqlguardllm/tree/main/benchmarks/before_after"></a> · <a data-i="l_play" href="../"></a></p>
+</section>
+<p><small data-i="privacy"></small></p>
+</div>
+<script src="results.js" type="module"></script>
+</body>
+</html>

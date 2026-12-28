@@ -8,6 +8,10 @@ Privacy: no analytics, no cookies, no storage. The only third-party request is P
 
 `challenge/` is a second static page (same stack, no storage) with four levels in `challenge/levels.json`, in English and Spanish: two home-made baselines that can be beaten (keyword list, first-word check) and two sqlguardllm levels. Each attempt rebuilds an in-memory SQLite database; a win needs the validator to accept the query, the query to run, and the goal check to pass (`challenge/engine.py`). The baseline rules must stay identical to `benchmarks/guards/run.py` (`tests/test_challenge_parity.py`). The URL fragment carries only `#level=L1&result=won`; an L3/L4 win never puts SQL in a URL and points to private reporting. `test/challenge.test.mjs` covers it, and the known L1/L2 solutions live only there. Do not add L3/L4 solutions or real bypasses to the repository.
 
+## Results: every attack, before and after
+
+`results/` is a third static page that shows the saved results of [`benchmarks/before_after`](../benchmarks/before_after/): each attack, what it got without sqlguardllm, the decision, the reason and what was sent instead. It reads `results/data/*.json` and runs nothing, so it loads neither Pyodide nor the wheels. The filters live in the URL fragment, so a view can be shared: `results/#engine=mysql&goal=write`. English and Spanish. `test/results.test.mjs` covers it. Don't edit the data by hand: the benchmark writes it, and `tests/test_before_after.py` checks it.
+
 ## Run locally
 
 ```bash
