@@ -7,9 +7,13 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.2.4] - 2026-12-28
+
+A patch release for `sqlguardllm protect`. The guard's decisions are the same as in 1.2.3. If you use 1.2.2 or older, upgrade: those versions allow queries that return data the policy keeps closed, fixed in 1.2.3.
+
 ### Fixed
 
-- `sqlguardllm protect` and `examples/proxy/postgres-mcp-pro.yaml` mapped the SQL tool of Postgres MCP Pro as `query`, the name it had only in 0.1.0. Since 0.1.1 it is `execute_sql`, so the proxy hid it and the model had no SQL tool. Nothing was left unguarded. If you already ran `protect` for this server, change `query` to `execute_sql` in the generated `.map` file.
+- `sqlguardllm protect` and `examples/proxy/postgres-mcp-pro.yaml` mapped the SQL tool of Postgres MCP Pro as `query`, the name it had only in 0.1.0. Since 0.1.1 it is `execute_sql`, so the proxy hid it and the model had no SQL tool. Nothing was left unguarded. If you already ran `protect` for this server, change `query` to `execute_sql` in the map file it wrote (`*.map.yaml` or `*.map.json`).
 
 ## [1.2.3] - 2026-12-28
 
@@ -321,7 +325,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.3...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.4...HEAD
+[1.2.4]: https://github.com/jmmana/sqlguardllm/compare/v1.2.3...v1.2.4
 [1.2.3]: https://github.com/jmmana/sqlguardllm/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/jmmana/sqlguardllm/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...v1.2.1
