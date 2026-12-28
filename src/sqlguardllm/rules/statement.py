@@ -47,6 +47,11 @@ WRITE_NODES: tuple[type[exp.Expression], ...] = tuple(
 
 QUERY_ROOTS: tuple[type[exp.Expression], ...] = (exp.Select, exp.Union, exp.Intersect, exp.Except)
 
+# SQL Server hints that take update or exclusive locks, or keep shared ones to the end.
+_LOCK_HINTS = frozenset(
+    {"HOLDLOCK", "REPEATABLEREAD", "SERIALIZABLE", "TABLOCKX", "UPDLOCK", "XLOCK"}
+)
+
 
 def _unwrap(node: exp.Expression) -> exp.Expression:
     while isinstance(node, (exp.Subquery, exp.Paren)) and isinstance(node.this, exp.Expression):
@@ -62,6 +67,11 @@ def describe(node: exp.Expression) -> str:
         return "SELECT ... INTO"
     name = type(node).__name__
     return {"TruncateTable": "TRUNCATE", "LoadData": "LOAD DATA"}.get(name, name.upper())
+
+
+def _locks(hint: exp.WithTableHint) -> bool:
+    """Whether a SQL Server table hint holds locks, as ``FOR UPDATE`` does elsewhere."""
+    return any(item.name.upper() in _LOCK_HINTS for item in hint.expressions)
 
 
 def check_statements(
@@ -87,6 +97,8 @@ def check_statements(
                 violations.append(
                     violation(ViolationCode.ROW_LOCK, node.sql()[:60] or "FOR UPDATE", language)
                 )
+            elif isinstance(node, exp.WithTableHint) and _locks(node):
+                violations.append(violation(ViolationCode.ROW_LOCK, node.sql()[:60], language))
             elif isinstance(node, WRITE_NODES):
                 violations.append(
                     violation(ViolationCode.WRITE_OPERATION, describe(node), language)

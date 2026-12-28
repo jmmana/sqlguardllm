@@ -1,10 +1,11 @@
 """Reads that reach a column without naming it the usual way, shared by every column rule.
 
-A rule that only looks at ``table.column`` misses three other ways to read a column:
+A rule that only looks at ``table.column`` misses four other ways to read a column:
 
 - a star inside an expression: ``to_jsonb(o.*)``, ``(o.*)::text``, ``OBJECT_CONSTRUCT(*)``;
 - a path or a method through the column: ``o.address.city``, ``o.doc.value('(/a)[1]', 'int')``;
-- a position or an engine alias: ``$2`` (Snowflake), ``#2`` (DuckDB), ``$IDENTITY`` (SQL Server).
+- a position or an engine alias: ``$2`` (Snowflake), ``#2`` (DuckDB), ``$IDENTITY`` (SQL Server);
+- a table alias that renames the columns: ``users AS u(a, b, c)``, where ``c`` may be any of them.
 
 ``indirect_reads`` lists them for one scope. Each rule decides what to do with them.
 """
@@ -131,6 +132,12 @@ def _path_reads(
             yield IndirectRead(label, qualifier, columns, is_call)
 
 
+def renames_columns(table: exp.Table) -> bool:
+    """Whether the alias gives the table's columns new names, by position: ``t AS x(a, b)``."""
+    alias = table.args.get("alias")
+    return isinstance(alias, exp.TableAlias) and bool(alias.args.get("columns"))
+
+
 def _is_plain_projection(node: exp.Expression) -> bool:
     return isinstance(node.parent, exp.Select) and node.arg_key == "expressions"
 
@@ -155,6 +162,10 @@ def indirect_reads(
             around = holder.parent if isinstance(holder.parent, exp.Expression) else holder
             label = around.sql(dialect=compiled.dialect_name)[:80]
             found.append(IndirectRead(label, qualifier, None))
+        elif isinstance(node, exp.Table) and renames_columns(node):
+            label = node.sql(dialect=compiled.dialect_name)[:80]
+            alias = norm(node.alias_or_name, compiled.dialect)
+            found.append(IndirectRead(label, alias, None))
         elif _is_position(node, compiled.dialect_name):
             holder = node.parent if isinstance(node.parent, exp.Column) else node
             table = holder.args.get("table") if isinstance(holder, exp.Column) else None

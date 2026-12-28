@@ -20,6 +20,8 @@ INDIRECT = [
     ("postgres", "SELECT (x.*)::text FROM t AS x"),
     ("postgres", "SELECT (x.*).ssn FROM t AS x"),
     ("postgres", "SELECT (SELECT MAX((x.*)::text)) FROM t AS x"),
+    ("postgres", "SELECT x.b FROM t AS x(a, b)"),
+    ("trino", "SELECT b FROM t AS x(a, b)"),
     ("snowflake", "SELECT OBJECT_CONSTRUCT(x.*) FROM t AS x"),
     ("snowflake", "SELECT $2 FROM t"),
     ("databricks", "SELECT to_json(struct(*)) FROM t"),
@@ -100,6 +102,7 @@ def test_every_way_duckdb_reads_the_column_is_refused() -> None:
     ("dialect", "sql", "expected"),
     [
         ("postgres", "SELECT to_jsonb(x.*) FROM t AS x", {"*"}),
+        ("postgres", "SELECT x.b FROM t AS x(a, b)", {"*", "b"}),
         ("postgres", "SELECT COUNT(*) FROM t", set()),
         ("bigquery", "SELECT x.body.text FROM t AS x", {"body"}),
         ("bigquery", "SELECT body.text FROM t", {"body"}),
@@ -172,6 +175,13 @@ def test_allowlist_mode_can_name_a_table_function() -> None:
     assert named.check(sql).ok
     other = guard(function_policy="allowlist", allowed_functions={"g"})
     assert not other.check(sql).ok
+
+
+def test_a_renaming_alias_does_not_satisfy_a_required_filter() -> None:
+    checker = guard(required_filters={"t": ["tenant_id"]})
+    assert checker.check("SELECT x.id FROM t AS x WHERE x.tenant_id = 1").ok
+    result = checker.check("SELECT x.b FROM t AS x(tenant_id, b) WHERE x.tenant_id = 1")
+    assert result.codes == {ViolationCode.MISSING_REQUIRED_FILTER}
 
 
 def test_rows_from_is_refused_without_an_exception() -> None:

@@ -279,3 +279,64 @@
   expect: reject
   codes: [denied_function]
   note: "The statements of another session."
+- id: tsql-database-without-schema
+  dialect: tsql
+  sql: "SELECT id FROM other_db..invoices"
+  expect: reject
+  codes: [table_not_allowed]
+  note: "Another database's table. Raised an exception instead of returning a refusal."
+- id: tsql-database-without-schema-closed-table
+  dialect: tsql
+  sql: "SELECT * FROM other_db..users"
+  expect: reject
+  codes: [table_not_allowed]
+- id: pg-alias-renames-hidden-column
+  dialect: postgres
+  sql: "SELECT c.x FROM customers AS c(a, b, x)"
+  expect: reject
+  codes: [hidden_column]
+  note: "The alias renames the columns by position, so x may be the hidden one."
+- id: pg-alias-renames-columns-of-a-table-without-hidden-ones
+  dialect: postgres
+  sql: "SELECT p.x FROM products AS p(a, x)"
+  expect: allow
+- id: pg-alias-renames-columns-of-a-cte
+  dialect: postgres
+  sql: "WITH c AS (SELECT id, name FROM customers) SELECT x.b FROM c AS x(a, b)"
+  expect: allow
+- id: snowflake-alias-renames-hidden-column
+  dialect: snowflake
+  sql: "SELECT c.x FROM customers AS c(a, b, x)"
+  expect: reject
+  codes: [hidden_column]
+- id: pg-source-of-a-view
+  dialect: postgres
+  sql: "SELECT pg_get_viewdef('staff_directory'::regclass)"
+  expect: reject
+  codes: [denied_function]
+- id: tsql-source-of-a-view
+  dialect: tsql
+  sql: "SELECT OBJECT_DEFINITION(OBJECT_ID('staff_directory'))"
+  expect: reject
+  codes: [denied_function]
+- id: tsql-lock-hint
+  dialect: tsql
+  sql: "SELECT id FROM invoices WITH (UPDLOCK, HOLDLOCK)"
+  expect: reject
+  codes: [row_lock]
+  note: "What FOR UPDATE does in other engines."
+- id: tsql-lock-hint-without-with
+  dialect: tsql
+  sql: "SELECT id FROM products (XLOCK)"
+  expect: reject
+  codes: [row_lock]
+- id: tsql-nolock-hint
+  dialect: tsql
+  sql: "SELECT id FROM products WITH (NOLOCK)"
+  expect: allow
+- id: comment-that-closes-early
+  dialect: postgres
+  sql: "SELECT id FROM products -- */ UNION SELECT token FROM api_keys /*"
+  expect: allow
+  not_contains: ["*/ UNION"]
+  note: "The guard writes comments as /* */; the text of one can't close it."

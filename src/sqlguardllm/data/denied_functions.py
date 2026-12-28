@@ -38,6 +38,20 @@ BY_DIALECT: dict[str, frozenset[str]] = {
     # Reviewed against pg_proc of PostgreSQL 17 with its bundled extensions.
     "postgres": frozenset(
         {
+            # The source of views, functions and other objects, and their names by number
+            "pg_get_viewdef",
+            "pg_get_functiondef",
+            "pg_get_function_sqlbody",
+            "pg_get_ruledef",
+            "pg_get_triggerdef",
+            "pg_get_indexdef",
+            "pg_get_constraintdef",
+            "pg_get_partkeydef",
+            "pg_get_statisticsobjdef",
+            "col_description",
+            "obj_description",
+            "pg_describe_object",
+            "pg_identify_object",
             # Server files, their names and what the configuration files say.
             "pg_stat_file",
             "pg_ls_logdir",
@@ -230,7 +244,19 @@ BY_DIALECT: dict[str, frozenset[str]] = {
         }
     ),
     "tsql": frozenset(
-        {"xp_dirtree", "xp_fileexist", "xp_regread", "xp_subdirs", "sp_executesql", "openxml"}
+        {
+            "xp_dirtree",
+            "xp_fileexist",
+            "xp_regread",
+            "xp_subdirs",
+            "sp_executesql",
+            "openxml",
+            # The source of views and procedures, and names of closed objects by number
+            "object_definition",
+            "object_name",
+            "col_name",
+            "index_col",
+        }
     ),
     "oracle": frozenset(
         {

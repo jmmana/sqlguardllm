@@ -21,7 +21,7 @@ class TableName:
     catalog: str | None = None
 
     def __str__(self) -> str:
-        return ".".join(part for part in (self.catalog, self.db, self.name) if part)
+        return ".".join(part for part in (self.catalog, self.db, self.name) if part is not None)
 
 
 def norm(identifier: exp.Expression | str, dialect: Dialect) -> str:
@@ -39,7 +39,9 @@ def _part(table: exp.Table, key: str, dialect: Dialect) -> str | None:
         return None
     if isinstance(value, exp.Identifier):
         return norm(value, dialect)
-    return value.name or None
+    # SQL Server's `other_db..t` leaves the schema out. Keep it as an empty name, not as `None`:
+    # `None` means "not qualified" and would match an allowed `t` of the current database.
+    return value if isinstance(value, str) else value.name or None
 
 
 def table_name(table: exp.Table, dialect: Dialect) -> TableName:

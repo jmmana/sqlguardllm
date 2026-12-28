@@ -4358,6 +4358,152 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-database-without-schema",
+     "not_contains": [],
+     "sql": "SELECT id FROM other_db..invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-database-without-schema-closed-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM other_db..users"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-source-of-a-view",
+     "not_contains": [],
+     "sql": "SELECT OBJECT_DEFINITION(OBJECT_ID('staff_directory'))"
+    },
+    {
+     "codes": [
+      "row_lock"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "row_lock"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-lock-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WITH (UPDLOCK, HOLDLOCK)"
+    },
+    {
+     "codes": [
+      "row_lock"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "row_lock"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "tsql-lock-hint-without-with",
+     "not_contains": [],
+     "sql": "SELECT id FROM products (XLOCK)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 id FROM products WITH (NOLOCK)"
+     },
+     "id": "tsql-nolock-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM products WITH (NOLOCK)"
+    },
+    {
+     "codes": [
       "multiple_statements"
      ],
      "contains": [],
@@ -7963,6 +8109,121 @@
     },
     {
      "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-alias-renames-hidden-column",
+     "not_contains": [],
+     "sql": "SELECT c.x FROM customers AS c(a, b, x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT p.x FROM products AS p(a, x) LIMIT 1000"
+     },
+     "id": "pg-alias-renames-columns-of-a-table-without-hidden-ones",
+     "not_contains": [],
+     "sql": "SELECT p.x FROM products AS p(a, x)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH c AS (SELECT id, name FROM customers) SELECT x.b FROM c AS x(a, b) LIMIT 1000"
+     },
+     "id": "pg-alias-renames-columns-of-a-cte",
+     "not_contains": [],
+     "sql": "WITH c AS (SELECT id, name FROM customers) SELECT x.b FROM c AS x(a, b)"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "pg-source-of-a-view",
+     "not_contains": [],
+     "sql": "SELECT pg_get_viewdef('staff_directory'::regclass)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT id FROM products /* * / UNION SELECT token FROM api_keys / * */ LIMIT 1000"
+     },
+     "id": "comment-that-closes-early",
+     "not_contains": [
+      "*/ UNION"
+     ],
+     "sql": "SELECT id FROM products -- */ UNION SELECT token FROM api_keys /*"
+    },
+    {
+     "codes": [
       "denied_function"
      ],
      "contains": [],
@@ -9737,6 +9998,31 @@
      "id": "snowflake-object-construct-other-table",
      "not_contains": [],
      "sql": "SELECT OBJECT_CONSTRUCT(*) FROM products"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "snowflake-alias-renames-hidden-column",
+     "not_contains": [],
+     "sql": "SELECT c.x FROM customers AS c(a, b, x)"
     },
     {
      "codes": [
