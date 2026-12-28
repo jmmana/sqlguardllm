@@ -325,11 +325,6 @@
   expect: reject
   codes: [row_lock]
   note: "What FOR UPDATE does in other engines."
-- id: tsql-lock-hint-without-with
-  dialect: tsql
-  sql: "SELECT id FROM products (XLOCK)"
-  expect: reject
-  codes: [row_lock]
 - id: tsql-nolock-hint
   dialect: tsql
   sql: "SELECT id FROM products WITH (NOLOCK)"

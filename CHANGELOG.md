@@ -7,6 +7,12 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-28
+
+A security release: upgrading is recommended for everyone. We attacked sqlguardllm on real PostgreSQL 17, MySQL 8.4, SQL Server 2022, DuckDB and SQLite databases, as an ordinary database user, and found queries that 1.2.2 allowed and that returned data the policy keeps closed. All of them are refused now. 46,460 legitimate queries (Spider, TPC-H and TPC-DS, written for ten dialects) get exactly the same decision and the same rewritten SQL as in 1.2.2.
+
+If you can't upgrade yet, take the closed tables and columns out of the database user's grants: that stops every data leak listed here, with any version.
+
 ### Security (stricter)
 
 - Table allowlist, every dialect: a function used as a row source through `LATERAL`, `CROSS APPLY`, `OUTER APPLY`, `LATERAL VIEW` or Snowflake's `TABLE(...)` was not checked, although the same function in `FROM` was refused. On SQL Server an ordinary user could read values of a table outside the allowlist with `CROSS APPLY sys.dm_db_stats_histogram(...)`, or list the server's files; on Snowflake `TABLE('users')` named a table by a string. These are now `table_not_allowed`. Functions that only spread their own arguments into rows (`unnest`, `STRING_SPLIT`, `OPENJSON`, `FLATTEN`, `explode` and similar) still pass, and `allowed_functions` in allowlist mode can name others.
@@ -311,7 +317,8 @@ First alpha. Installed with `pip install sqlguardllm` and imported as `import sq
 - Table functions are rejected, even harmless ones like `generate_series`.
 - No command-line tool yet (planned for v0.2).
 
-[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/jmmana/sqlguardllm/compare/v1.2.3...HEAD
+[1.2.3]: https://github.com/jmmana/sqlguardllm/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/jmmana/sqlguardllm/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/jmmana/sqlguardllm/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/jmmana/sqlguardllm/compare/v1.1.0...v1.2.0

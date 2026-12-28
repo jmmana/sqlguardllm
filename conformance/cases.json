@@ -4457,31 +4457,6 @@
      "sql": "SELECT id FROM invoices WITH (UPDLOCK, HOLDLOCK)"
     },
     {
-     "codes": [
-      "row_lock"
-     ],
-     "contains": [],
-     "context": {
-      "user": {
-       "branches": [
-        1,
-        2
-       ]
-      }
-     },
-     "expect": "reject",
-     "expected": {
-      "codes": [
-       "row_lock"
-      ],
-      "ok": false,
-      "sql": null
-     },
-     "id": "tsql-lock-hint-without-with",
-     "not_contains": [],
-     "sql": "SELECT id FROM products (XLOCK)"
-    },
-    {
      "codes": [],
      "contains": [],
      "context": {

@@ -184,6 +184,11 @@ def test_a_renaming_alias_does_not_satisfy_a_required_filter() -> None:
     assert result.codes == {ViolationCode.MISSING_REQUIRED_FILTER}
 
 
+def test_a_lock_hint_without_with_is_refused() -> None:
+    # Which code it gets depends on the sqlglot version: older ones read a function `t(XLOCK)`.
+    assert not guard("tsql").check("SELECT id FROM t (XLOCK)").ok
+
+
 def test_rows_from_is_refused_without_an_exception() -> None:
     result = guard().check("SELECT * FROM ROWS FROM (f(1), g(2)) x")
     assert result.codes == {ViolationCode.TABLE_NOT_ALLOWED}
