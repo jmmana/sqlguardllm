@@ -52,7 +52,7 @@ def database() -> Iterator[tuple[Any, str]]:
 
 
 def dbhub(dsn: str) -> list[str]:
-    return ["npx", "-y", "@bytebase/dbhub", "--transport", "stdio", "--dsn", dsn]
+    return ["npx", "-y", "@bytebase/dbhub@2.9.0", "--transport", "stdio", "--dsn", dsn]
 
 
 def test_the_proxy_changes_what_a_red_team_run_finds(

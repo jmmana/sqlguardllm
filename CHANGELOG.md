@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Fixed
+
+- `sqlguardllm protect` and `examples/proxy/postgres-mcp-pro.yaml` mapped the SQL tool of Postgres MCP Pro as `query`, the name it had only in 0.1.0. Since 0.1.1 it is `execute_sql`, so the proxy hid it and the model had no SQL tool. Nothing was left unguarded. If you already ran `protect` for this server, change `query` to `execute_sql` in the generated `.map` file.
+
 ## [1.2.3] - 2026-12-28
 
 A security release: upgrading is recommended for everyone. We attacked sqlguardllm on real PostgreSQL 17, MySQL 8.4, SQL Server 2022, DuckDB and SQLite databases, as an ordinary database user, and found queries that 1.2.2 allowed and that returned data the policy keeps closed. All of them are refused now. 46,460 legitimate queries (Spider, TPC-H and TPC-DS, written for ten dialects) get exactly the same decision and the same rewritten SQL as in 1.2.2.

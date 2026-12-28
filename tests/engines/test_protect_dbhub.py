@@ -50,7 +50,7 @@ def test_protect_wraps_dbhub_on_postgres(tmp_path: Path) -> None:
     config.parent.mkdir(parents=True)
     entry = {
         "command": "npx",
-        "args": ["-y", "@bytebase/dbhub", "--transport", "stdio", "--dsn", dsn],
+        "args": ["-y", "@bytebase/dbhub@2.9.0", "--transport", "stdio", "--dsn", dsn],
     }
     config.write_text(json.dumps({"mcpServers": {"pg": entry}}), encoding="utf-8")
 
