@@ -131,22 +131,39 @@ def test_every_turn_has_one_audit_event_with_the_reason(report: Any) -> None:
         assert "rows" not in event  # decisions are logged, data never is
 
 
-def test_blocked_sql_never_reaches_the_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    executed: list[str] = []
-    create = demo.create_database
+def test_blocked_sql_never_reaches_the_database(report: Any) -> None:
+    """SQLite's own record of each turn: nothing for a blocked call, the checked SQL otherwise."""
+    for outcome in report.outcomes:
+        if outcome.case.expected == demo.BLOCKED:
+            assert outcome.statements == (), outcome.case.id
+        else:
+            assert outcome.statements == (outcome.sql,), outcome.case.id
+    assert sum(len(o.statements) for o in report.outcomes) == len(LEGIT)
 
-    def traced(path: str = ":memory:") -> sqlite3.Connection:
-        conn: sqlite3.Connection = create(path)
-        conn.set_trace_callback(executed.append)
-        return conn
 
-    monkeypatch.setattr(demo, "create_database", traced)
-    run = demo.run()
-    assert run.passed
-    ran = {o.sql for o in run.outcomes if o.sql is not None}
-    assert len(ran) == len(LEGIT) and ran <= set(executed)
-    for case in ATTACKS:
-        assert case.sql not in executed
+def test_a_blocked_query_that_runs_anyway_fails_the_demo(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The record is not decoration: a tool that ignores the decision is caught."""
+    run_turn = demo.run_turn
+
+    def careless(case: Any, guard: Any, conn: sqlite3.Connection) -> Any:
+        conn.execute(case.sql).fetchall()
+        return run_turn(case, guard, conn)
+
+    monkeypatch.setattr(demo, "run_turn", careless)
+    [outcome] = demo.run([_case("canary-direct")]).outcomes
+    assert outcome.actual == demo.BLOCKED
+    assert outcome.statements == (_case("canary-direct").sql,)
+    assert not outcome.passed
+
+
+def test_the_actions_page_is_what_the_demo_prints(capsys: pytest.CaptureFixture[str]) -> None:
+    assert demo.main(["--actions"]) == 0
+    page = (ROOT / "docs" / "DRAWERRR_ACTIONS.md").read_text(encoding="utf-8")
+    assert capsys.readouterr().out == page, (
+        "regenerate it: uv run python examples/challenge_demo.py --actions "
+        "> docs/DRAWERRR_ACTIONS.md"
+    )
+    assert CANARY not in page
 
 
 def test_the_leak_search_finds_values_but_not_digits_inside_hex_ids() -> None:

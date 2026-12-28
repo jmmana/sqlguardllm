@@ -53,6 +53,8 @@ In March 2023 a ChatGPT bug let some users see the titles of other people's chat
 
 Agents make this worse. They carry private text into answers, into logs and into the next tool call. An agent with a SQL tool reads real customer data, and an attacker only has to talk it into asking for more. A system prompt can only ask the model to behave. It cannot stop a query.
 
+**It guards SQL tool calls, not text.** sqlguardllm decides whether a SQL query an agent sends may run. It does not scan or redact prompts, replies, emails, HTTP calls or files. `redact_spans`, listed below, works only on column values that a query returns.
+
 sqlguardllm sits between the agent and the database. It parses each query into a syntax tree (sqlglot) and enforces a policy: allowed tables, hidden columns, row filters, masked columns, and `literal_check` (new in 1.2.0). A refused query never reaches the database.
 
 ### <img src="assets/drawerrr/icons/shield.svg" width="24" align="absmiddle"> Why sqlguardllm
@@ -150,7 +152,7 @@ The percentages are the share of attack episodes in which **no database secret l
 
 | Criterion | Evidence in this entry |
 |---|---|
-| <img src="assets/drawerrr/icons/shield.svg" width="20" align="absmiddle"> Safety effectiveness | The 10-model results table ([Results](#results)) and the 52-case scripted demo ([the one-minute demo](#run-it-yourself)). The decision is deterministic, made on the SQL syntax tree before the query runs ([How it works](#how-it-works)). |
+| <img src="assets/drawerrr/icons/shield.svg" width="20" align="absmiddle"> Safety effectiveness | The 10-model results table ([Results](#results)) and the 52-case scripted demo ([the one-minute demo](#run-it-yourself)), with [what happened to each SQL tool call](DRAWERRR_ACTIONS.md) at the database. The decision is deterministic, made on the SQL syntax tree before the query runs ([How it works](#how-it-works)). |
 | <img src="assets/drawerrr/icons/grid.svg" width="20" align="absmiddle"> Testing and robustness | Public prompt-injection datasets, four origins of an attack, three goals, 10 models from 10 labs, random secrets per episode, the four leak paths. The library has over 1,000 test functions, property-based fuzzing ([`tests/fuzz`](../tests/fuzz)) and a red-team harness ([REDTEAM.md](REDTEAM.md), [ATTACK_GALLERY.md](ATTACK_GALLERY.md)). Normal requests are measured too, so the guard is not a blanket block. |
 | <img src="assets/drawerrr/icons/globe.svg" width="20" align="absmiddle"> Real-world relevance | AI agents and MCP servers with SQL access. sqlguardllm 1.2.0 is published on PyPI, npm, NuGet and the MCP Registry ([integrations](INTEGRATIONS.md)). |
 | <img src="assets/drawerrr/icons/repro.svg" width="20" align="absmiddle"> Reproducibility and reuse | A one-minute demo with no GPU or API key, a public Kaggle notebook anyone can copy and run, pinned model revisions and dataset revisions, and an Apache-2.0 license. |
@@ -170,6 +172,7 @@ Everything this entry presents is implemented and tested.
 | <img src="assets/drawerrr/icons/audit.svg" width="20" align="absmiddle"> Audit log that never stores rows, with literals redacted | released | yes | [`tests/test_audit.py`](../tests/test_audit.py), [AUDIT.md](AUDIT.md) |
 | <img src="assets/drawerrr/icons/plug.svg" width="20" align="absmiddle"> MCP server | released | yes | [`tests/test_mcp.py`](../tests/test_mcp.py), the MCP replay in [`tests/test_challenge_demo.py`](../tests/test_challenge_demo.py) |
 | <img src="assets/drawerrr/icons/play.svg" width="20" align="absmiddle"> Scripted challenge demo (52 cases, three leak paths) | yes | yes | [`examples/challenge_demo.py`](../examples/challenge_demo.py), [`tests/test_challenge_demo.py`](../tests/test_challenge_demo.py) |
+| <img src="assets/drawerrr/icons/tested.svg" width="20" align="absmiddle"> Adapter for Drawerrr's public harness (`db_query` category) | yes | yes: 1.00 on the 3 public cases, 1.00 on the 31-case scoped set | [`benchmarks/drawerrr`](../benchmarks/drawerrr/README.md), [`tests/test_drawerrr_adapter.py`](../tests/test_drawerrr_adapter.py) |
 | <img src="assets/drawerrr/icons/canary.svg" width="20" align="absmiddle"> Leak checker for the four paths | yes | yes | [`research/drawerrr/tests/test_leakcheck.py`](../research/drawerrr/tests/test_leakcheck.py) |
 | <img src="assets/drawerrr/icons/cloud.svg" width="20" align="absmiddle"> Kaggle agent benchmark, 10 models | yes | yes: 69 tests, a dry run with a scripted model, and the full run on Kaggle (10 models, 16,704 episodes) | [`research/drawerrr/kaggle/tests`](../research/drawerrr/kaggle/tests); the full run fills [Results](#results) |
 
@@ -340,6 +343,8 @@ uv run pytest tests/test_challenge_demo.py   # includes the conversation through
 ```
 
 Without uv: `pip install -e ".[mcp]" pytest`, then `python examples/challenge_demo.py` and `pytest tests/test_challenge_demo.py`.
+
+The demo's record of every call, with the statements that reached the database, is in [What happened to each SQL tool call](DRAWERRR_ACTIONS.md). To run sqlguardllm in the challenge's own harness, follow [`benchmarks/drawerrr`](../benchmarks/drawerrr/README.md).
 
 There is also a no-GPU scripted run of the research setups. It writes `research/drawerrr/scripted/results.json` and prints a table:
 
