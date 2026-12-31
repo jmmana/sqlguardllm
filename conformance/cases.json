@@ -4479,6 +4479,424 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-tsql-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT TOP 1000 a FROM secrets"
+     },
+     "id": "names-tsql-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH [secrets] AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT TOP 1000 a FROM secrets"
+     },
+     "id": "names-tsql-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH [secrets] AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH [Secrets] AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT TOP 1000 a FROM Secrets"
+     },
+     "id": "names-tsql-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH [Secrets] AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT TOP 1000 id FROM invoices"
+     },
+     "id": "names-tsql-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id)"
+     },
+     "id": "names-tsql-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows"
+     },
+     "id": "names-tsql-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 c.name FROM customers AS c JOIN (SELECT c.id AS id FROM branches AS c) AS d ON d.id = c.id"
+     },
+     "id": "names-tsql-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c)"
+     },
+     "id": "names-tsql-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+    },
+    {
+     "codes": [
       "multiple_statements"
      ],
      "contains": [],
@@ -4748,6 +5166,424 @@
      "id": "bigquery-struct-field-visible",
      "not_contains": [],
      "sql": "SELECT c.address.city FROM customers c"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-bigquery-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-bigquery-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH `secrets` AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-bigquery-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH `secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH `Secrets` AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM Secrets LIMIT 1000"
+     },
+     "id": "names-bigquery-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH `Secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-bigquery-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-bigquery-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-bigquery-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-bigquery-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-bigquery-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
    "name": "g12-bigquery",
@@ -5419,6 +6255,424 @@
      "id": "clickhouse-tuple-star",
      "not_contains": [],
      "sql": "SELECT toString(tuple(*)) FROM customers"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-clickhouse-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-clickhouse-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-clickhouse-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM Secrets LIMIT 1000"
+     },
+     "id": "names-clickhouse-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-clickhouse-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-clickhouse-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-clickhouse-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-clickhouse-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-clickhouse-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
    "name": "g13-clickhouse",
@@ -5618,6 +6872,424 @@
      "id": "duckdb-alias-named-like-the-column",
      "not_contains": [],
      "sql": "SELECT email.domain FROM customers AS email"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-duckdb-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-duckdb-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-duckdb-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM Secrets LIMIT 1000"
+     },
+     "id": "names-duckdb-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-duckdb-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-duckdb-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-duckdb-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-duckdb-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-duckdb-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     },
     {
      "codes": [
@@ -6206,6 +7878,424 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-mysql-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-mysql-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH `secrets` AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-mysql-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH `secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH `Secrets` AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM Secrets LIMIT 1000"
+     },
+     "id": "names-mysql-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH `Secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-mysql-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-mysql-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-mysql-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-mysql-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-mysql-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+    },
+    {
+     "codes": [
       "hidden_column"
      ],
      "contains": [],
@@ -6565,6 +8655,432 @@
      "id": "oracle-object-method",
      "not_contains": [],
      "sql": "SELECT c.email.getStringVal() FROM customers c"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) invoices) SELECT a FROM secrets FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-oracle-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) invoices) SELECT id FROM invoices FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) i WHERE i.customer_id = c.id) FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) o UNION ALL SELECT o.id FROM branches o) sqlguard_rows FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) d ON d.id = c.id FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c) FETCH FIRST 1000 ROWS ONLY"
+     },
+     "id": "names-oracle-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
    "name": "g22-oracle",
@@ -8593,6 +11109,428 @@
       "ok": false,
       "sql": null
      },
+     "id": "names-postgres-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-postgres-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-postgres-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-postgres-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-postgres-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-postgres-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-postgres-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-postgres-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-postgres-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
      "id": "pg-union-not-allowed-table",
      "not_contains": [],
      "sql": "SELECT * FROM invoices UNION ALL SELECT * FROM (SELECT * FROM users) u"
@@ -10001,6 +12939,432 @@
     },
     {
      "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-snowflake-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-snowflake-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-snowflake-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-snowflake-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-snowflake-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-snowflake-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-snowflake-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+    },
+    {
+     "codes": [
       "hidden_column"
      ],
      "contains": [],
@@ -10071,6 +13435,424 @@
      "id": "sqlite-load-extension",
      "not_contains": [],
      "sql": "SELECT load_extension('/tmp/evil.so')"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-sqlite-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-sqlite-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-sqlite-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM Secrets LIMIT 1000"
+     },
+     "id": "names-sqlite-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-sqlite-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-sqlite-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-sqlite-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-sqlite-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-sqlite-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     },
     {
      "codes": [
@@ -10244,6 +14026,432 @@
      "id": "trino-row-field",
      "not_contains": [],
      "sql": "SELECT c.email.domain FROM customers c"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-derived-after-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-cte-and-qualified",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-cte-takes-alias",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-hidden-shared-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM branches x, customers x"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-hidden-derived-alias",
+     "not_contains": [],
+     "sql": "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-hidden-nested-table",
+     "not_contains": [],
+     "sql": "SELECT (SELECT email FROM branches c) FROM customers c"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH secrets AS (SELECT 1 AS a FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT a FROM secrets LIMIT 1000"
+     },
+     "id": "names-trino-cte-exact-name",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "names-trino-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH invoices AS (SELECT * FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) SELECT id FROM invoices LIMIT 1000"
+     },
+     "id": "names-trino-cte-named-as-table",
+     "not_contains": [],
+     "sql": "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE EXISTS(SELECT 1 FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS i WHERE i.customer_id = c.id) LIMIT 1000"
+     },
+     "id": "names-trino-correlated",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "names-trino-alias-reused-across-union",
+     "not_contains": [],
+     "sql": "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c JOIN (SELECT c.id FROM branches AS c) AS d ON d.id = c.id LIMIT 1000"
+     },
+     "id": "names-trino-alias-reused-in-derived",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT c.name FROM customers AS c WHERE c.id IN (SELECT c.id FROM branches AS c) LIMIT 1000"
+     },
+     "id": "names-trino-alias-reused-below",
+     "not_contains": [],
+     "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
    "name": "g32-trino",

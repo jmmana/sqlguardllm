@@ -7,6 +7,19 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.2.5] - 2026-12-31
+
+A security release: upgrading is recommended for everyone.
+
+### Security (stricter)
+
+- Fixes a case where an alias could hide a table outside the policy. Upgrade.
+- A query where one name stands for two different sources may now be rejected (`table_not_allowed` or `hidden_column`) although it used to be allowed. Giving each source its own alias fixes a legitimate query.
+
+### Fixed
+
+- `Guard.explain()` no longer raises on a query that gives two sources the same alias.
+
 ## [1.2.4] - 2026-12-28
 
 A patch release for `sqlguardllm protect`. The guard's decisions are the same as in 1.2.3. If you use 1.2.2 or older, upgrade: those versions allow queries that return data the policy keeps closed, fixed in 1.2.3.

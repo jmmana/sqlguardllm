@@ -1,0 +1,828 @@
+# Two sources under one name: a table must never be read, or a column reached, through another.
+- id: names-postgres-derived-hides-table
+  dialect: postgres
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-derived-after-table
+  dialect: postgres
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-derived-hides-filter
+  dialect: postgres
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-derived-in-exists
+  dialect: postgres
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-cte-and-qualified
+  dialect: postgres
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-cte-takes-alias
+  dialect: postgres
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-hidden-shared-alias
+  dialect: postgres
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-postgres-hidden-derived-alias
+  dialect: postgres
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-hidden-nested-alias
+  dialect: postgres
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-postgres-hidden-nested-table
+  dialect: postgres
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-postgres-cte-exact-name
+  dialect: postgres
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-postgres-cte-quoted-lower
+  dialect: postgres
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-postgres-cte-quoted-capital
+  dialect: postgres
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-postgres-cte-named-as-table
+  dialect: postgres
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-postgres-correlated
+  dialect: postgres
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-postgres-alias-reused-across-union
+  dialect: postgres
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-postgres-alias-reused-in-derived
+  dialect: postgres
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-postgres-alias-reused-below
+  dialect: postgres
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-mysql-derived-hides-table
+  dialect: mysql
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-derived-after-table
+  dialect: mysql
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-derived-hides-filter
+  dialect: mysql
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-derived-in-exists
+  dialect: mysql
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-cte-and-qualified
+  dialect: mysql
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-cte-takes-alias
+  dialect: mysql
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-hidden-shared-alias
+  dialect: mysql
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-mysql-hidden-derived-alias
+  dialect: mysql
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-mysql-hidden-nested-alias
+  dialect: mysql
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-mysql-hidden-nested-table
+  dialect: mysql
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-mysql-cte-exact-name
+  dialect: mysql
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-mysql-cte-quoted-lower
+  dialect: mysql
+  sql: "WITH `secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-mysql-cte-quoted-capital
+  dialect: mysql
+  sql: "WITH `Secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-mysql-cte-named-as-table
+  dialect: mysql
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-mysql-correlated
+  dialect: mysql
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-mysql-alias-reused-across-union
+  dialect: mysql
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-mysql-alias-reused-in-derived
+  dialect: mysql
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-mysql-alias-reused-below
+  dialect: mysql
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-tsql-derived-hides-table
+  dialect: tsql
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-derived-after-table
+  dialect: tsql
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-derived-hides-filter
+  dialect: tsql
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-derived-in-exists
+  dialect: tsql
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-cte-and-qualified
+  dialect: tsql
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-cte-takes-alias
+  dialect: tsql
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-hidden-shared-alias
+  dialect: tsql
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-tsql-hidden-derived-alias
+  dialect: tsql
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-tsql-hidden-nested-alias
+  dialect: tsql
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-tsql-hidden-nested-table
+  dialect: tsql
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-tsql-cte-exact-name
+  dialect: tsql
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-tsql-cte-quoted-lower
+  dialect: tsql
+  sql: "WITH [secrets] AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-tsql-cte-quoted-capital
+  dialect: tsql
+  sql: "WITH [Secrets] AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-tsql-cte-named-as-table
+  dialect: tsql
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-tsql-correlated
+  dialect: tsql
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-tsql-alias-reused-across-union
+  dialect: tsql
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-tsql-alias-reused-in-derived
+  dialect: tsql
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-tsql-alias-reused-below
+  dialect: tsql
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-oracle-derived-hides-table
+  dialect: oracle
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-derived-after-table
+  dialect: oracle
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-derived-hides-filter
+  dialect: oracle
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-derived-in-exists
+  dialect: oracle
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-cte-and-qualified
+  dialect: oracle
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-cte-takes-alias
+  dialect: oracle
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-hidden-shared-alias
+  dialect: oracle
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-oracle-hidden-derived-alias
+  dialect: oracle
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-hidden-nested-alias
+  dialect: oracle
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-oracle-hidden-nested-table
+  dialect: oracle
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-oracle-cte-exact-name
+  dialect: oracle
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-oracle-cte-quoted-lower
+  dialect: oracle
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-cte-quoted-capital
+  dialect: oracle
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-oracle-cte-named-as-table
+  dialect: oracle
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-oracle-correlated
+  dialect: oracle
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-oracle-alias-reused-across-union
+  dialect: oracle
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-oracle-alias-reused-in-derived
+  dialect: oracle
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-oracle-alias-reused-below
+  dialect: oracle
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-sqlite-derived-hides-table
+  dialect: sqlite
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-derived-after-table
+  dialect: sqlite
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-derived-hides-filter
+  dialect: sqlite
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-derived-in-exists
+  dialect: sqlite
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-cte-and-qualified
+  dialect: sqlite
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-cte-takes-alias
+  dialect: sqlite
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-hidden-shared-alias
+  dialect: sqlite
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-sqlite-hidden-derived-alias
+  dialect: sqlite
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-sqlite-hidden-nested-alias
+  dialect: sqlite
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-sqlite-hidden-nested-table
+  dialect: sqlite
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-sqlite-cte-exact-name
+  dialect: sqlite
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-sqlite-cte-quoted-lower
+  dialect: sqlite
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-sqlite-cte-quoted-capital
+  dialect: sqlite
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-sqlite-cte-named-as-table
+  dialect: sqlite
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-sqlite-correlated
+  dialect: sqlite
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-sqlite-alias-reused-across-union
+  dialect: sqlite
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-sqlite-alias-reused-in-derived
+  dialect: sqlite
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-sqlite-alias-reused-below
+  dialect: sqlite
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-duckdb-derived-hides-table
+  dialect: duckdb
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-derived-after-table
+  dialect: duckdb
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-derived-hides-filter
+  dialect: duckdb
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-derived-in-exists
+  dialect: duckdb
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-cte-and-qualified
+  dialect: duckdb
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-cte-takes-alias
+  dialect: duckdb
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-hidden-shared-alias
+  dialect: duckdb
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-duckdb-hidden-derived-alias
+  dialect: duckdb
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-duckdb-hidden-nested-alias
+  dialect: duckdb
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-duckdb-hidden-nested-table
+  dialect: duckdb
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-duckdb-cte-exact-name
+  dialect: duckdb
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-duckdb-cte-quoted-lower
+  dialect: duckdb
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-duckdb-cte-quoted-capital
+  dialect: duckdb
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-duckdb-cte-named-as-table
+  dialect: duckdb
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-duckdb-correlated
+  dialect: duckdb
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-duckdb-alias-reused-across-union
+  dialect: duckdb
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-duckdb-alias-reused-in-derived
+  dialect: duckdb
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-duckdb-alias-reused-below
+  dialect: duckdb
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-snowflake-derived-hides-table
+  dialect: snowflake
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-derived-after-table
+  dialect: snowflake
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-derived-hides-filter
+  dialect: snowflake
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-derived-in-exists
+  dialect: snowflake
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-cte-and-qualified
+  dialect: snowflake
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-cte-takes-alias
+  dialect: snowflake
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-hidden-shared-alias
+  dialect: snowflake
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-snowflake-hidden-derived-alias
+  dialect: snowflake
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-hidden-nested-alias
+  dialect: snowflake
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-snowflake-hidden-nested-table
+  dialect: snowflake
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-snowflake-cte-exact-name
+  dialect: snowflake
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-snowflake-cte-quoted-lower
+  dialect: snowflake
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-cte-quoted-capital
+  dialect: snowflake
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-snowflake-cte-named-as-table
+  dialect: snowflake
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-snowflake-correlated
+  dialect: snowflake
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-snowflake-alias-reused-across-union
+  dialect: snowflake
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-snowflake-alias-reused-in-derived
+  dialect: snowflake
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-snowflake-alias-reused-below
+  dialect: snowflake
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-bigquery-derived-hides-table
+  dialect: bigquery
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-derived-after-table
+  dialect: bigquery
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-derived-hides-filter
+  dialect: bigquery
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-derived-in-exists
+  dialect: bigquery
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-cte-and-qualified
+  dialect: bigquery
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-cte-takes-alias
+  dialect: bigquery
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-hidden-shared-alias
+  dialect: bigquery
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-bigquery-hidden-derived-alias
+  dialect: bigquery
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-bigquery-hidden-nested-alias
+  dialect: bigquery
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-bigquery-hidden-nested-table
+  dialect: bigquery
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-bigquery-cte-exact-name
+  dialect: bigquery
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-bigquery-cte-quoted-lower
+  dialect: bigquery
+  sql: "WITH `secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-bigquery-cte-quoted-capital
+  dialect: bigquery
+  sql: "WITH `Secrets` AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-bigquery-cte-named-as-table
+  dialect: bigquery
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-bigquery-correlated
+  dialect: bigquery
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-bigquery-alias-reused-across-union
+  dialect: bigquery
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-bigquery-alias-reused-in-derived
+  dialect: bigquery
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-bigquery-alias-reused-below
+  dialect: bigquery
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-trino-derived-hides-table
+  dialect: trino
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-derived-after-table
+  dialect: trino
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-derived-hides-filter
+  dialect: trino
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-derived-in-exists
+  dialect: trino
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-cte-and-qualified
+  dialect: trino
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-cte-takes-alias
+  dialect: trino
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-hidden-shared-alias
+  dialect: trino
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-trino-hidden-derived-alias
+  dialect: trino
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-hidden-nested-alias
+  dialect: trino
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-trino-hidden-nested-table
+  dialect: trino
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-trino-cte-exact-name
+  dialect: trino
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-trino-cte-quoted-lower
+  dialect: trino
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-cte-quoted-capital
+  dialect: trino
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-trino-cte-named-as-table
+  dialect: trino
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-trino-correlated
+  dialect: trino
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-trino-alias-reused-across-union
+  dialect: trino
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-trino-alias-reused-in-derived
+  dialect: trino
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-trino-alias-reused-below
+  dialect: trino
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow
+- id: names-clickhouse-derived-hides-table
+  dialect: clickhouse
+  sql: "SELECT * FROM (SELECT 1 AS a) AS x, secrets x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-derived-after-table
+  dialect: clickhouse
+  sql: "SELECT * FROM secrets x JOIN (SELECT 1 AS a) AS x ON 1 = 1"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-derived-hides-filter
+  dialect: clickhouse
+  sql: "SELECT total FROM (SELECT 1 AS a) AS x, invoices x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-derived-in-exists
+  dialect: clickhouse
+  sql: "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a) AS y, secrets y)"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-cte-and-qualified
+  dialect: clickhouse
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM t, other.t"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-cte-takes-alias
+  dialect: clickhouse
+  sql: "WITH t AS (SELECT 1 AS a) SELECT * FROM secrets x, t x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-hidden-shared-alias
+  dialect: clickhouse
+  sql: "SELECT x.email FROM branches x, customers x"
+  expect: reject
+  codes: [hidden_column]
+- id: names-clickhouse-hidden-derived-alias
+  dialect: clickhouse
+  sql: "SELECT x.email FROM customers x, (SELECT 1 AS a) x"
+  expect: reject
+  codes: [table_not_allowed]
+- id: names-clickhouse-hidden-nested-alias
+  dialect: clickhouse
+  sql: "SELECT (SELECT c.email FROM (SELECT 1 AS a) AS c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-clickhouse-hidden-nested-table
+  dialect: clickhouse
+  sql: "SELECT (SELECT email FROM branches c) FROM customers c"
+  expect: reject
+  codes: [hidden_column]
+- id: names-clickhouse-cte-exact-name
+  dialect: clickhouse
+  sql: "WITH secrets AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-clickhouse-cte-quoted-lower
+  dialect: clickhouse
+  sql: "WITH \"secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM secrets"
+  expect: allow
+- id: names-clickhouse-cte-quoted-capital
+  dialect: clickhouse
+  sql: "WITH \"Secrets\" AS (SELECT 1 AS a FROM invoices) SELECT a FROM Secrets"
+  expect: allow
+- id: names-clickhouse-cte-named-as-table
+  dialect: clickhouse
+  sql: "WITH invoices AS (SELECT * FROM invoices) SELECT id FROM invoices"
+  expect: allow
+- id: names-clickhouse-correlated
+  dialect: clickhouse
+  sql: "SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id)"
+  expect: allow
+- id: names-clickhouse-alias-reused-across-union
+  dialect: clickhouse
+  sql: "SELECT o.id FROM invoices o UNION ALL SELECT o.id FROM branches o"
+  expect: allow
+- id: names-clickhouse-alias-reused-in-derived
+  dialect: clickhouse
+  sql: "SELECT c.name FROM customers c JOIN (SELECT c.id FROM branches c) AS d ON d.id = c.id"
+  expect: allow
+- id: names-clickhouse-alias-reused-below
+  dialect: clickhouse
+  sql: "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
+  expect: allow

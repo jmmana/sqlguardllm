@@ -8,13 +8,16 @@ can read whatever its author or the engine lets it read, so it is refused wherev
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from typing import cast
 
 from sqlglot import exp
+from sqlglot.errors import OptimizeError
 from sqlglot.optimizer.scope import Scope
 
 from sqlguardllm._compiled import Compiled
-from sqlguardllm._names import TableName, find, table_name
+from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
 from sqlguardllm.rules.functions import function_names
@@ -98,6 +101,27 @@ _ROW_FUNCTIONS = frozenset(
 _BUILTIN_SCHEMAS = frozenset({"pg_catalog"})
 
 
+# How each engine reads the same text written with and without quotes.
+_SAME_NAME_QUOTED = frozenset(
+    {"bigquery", "clickhouse", "databricks", "duckdb", "hive", "mysql", "spark", "spark2",
+     "sqlite", "tsql"}
+)  # fmt: skip
+_FOLDS: dict[str, Callable[[str], str]] = {
+    "oracle": str.upper,
+    "postgres": str.lower,
+    "redshift": str.lower,
+    "snowflake": str.upper,
+}
+
+
+def scope_sources(scope: Scope) -> list[exp.Table | Scope]:
+    """The sources a scope selects from. Never raises when two of them share an alias."""
+    try:
+        return [source for _, source in scope.selected_sources.values()]
+    except OptimizeError:  # such a query is rejected, or is describing a rejected one
+        return list(scope.sources.values())
+
+
 @dataclass(frozen=True)
 class PhysicalRef:
     """A reference to an allowlisted physical table, in the scope where it appears."""
@@ -158,6 +182,136 @@ def _refused_row_sources(root: exp.Expression, compiled: Compiled) -> list[str]:
     return refused
 
 
+def _same_name(one: exp.Identifier, other: exp.Identifier, dialect_name: str) -> bool:
+    """Whether the engine surely reads both identifiers as one name; in doubt, it does not."""
+    if one.this != other.this:
+        return False
+    if one.quoted == other.quoted or dialect_name in _SAME_NAME_QUOTED:
+        return True
+    fold = _FOLDS.get(dialect_name)
+    return fold is not None and fold(one.this) == one.this
+
+
+def _is_cte_reference(table: exp.Table, dialect_name: str) -> bool:
+    """Whether ``table`` names a ``WITH`` query visible where it appears.
+
+    sqlglot matches sources by their text alone, which is not enough to skip a table: a name
+    that is not surely a ``WITH`` query may be a real table.
+    """
+    name = table.this
+    if not isinstance(name, exp.Identifier) or table.args.get("db") or table.args.get("catalog"):
+        return False
+    node: exp.Expression = table
+    while node.parent is not None:
+        parent = cast(exp.Expression, node.parent)
+        visible: list[exp.Expression] = []
+        if isinstance(node, exp.CTE) and isinstance(parent, exp.With):
+            # An earlier query of the same WITH, or itself when recursive.
+            end = parent.expressions.index(node) + bool(parent.args.get("recursive"))
+            visible = parent.expressions[:end]
+        elif not isinstance(node, exp.With):
+            with_ = parent.args.get("with_") or parent.args.get("with")
+            visible = with_.expressions if isinstance(with_, exp.With) else []
+        for cte in visible:
+            alias = cte.args.get("alias")
+            if isinstance(alias, exp.TableAlias) and _same_name(alias.this, name, dialect_name):
+                return True
+        node = parent
+    return False
+
+
+def _protected_columns(name: TableName, compiled: Compiled) -> set[str]:
+    """The case-folded hidden, masked and untrusted columns of a table."""
+    columns: set[str] = set()
+    for entries in (compiled.hidden, compiled.masked, compiled.untrusted):
+        entry = find(entries.keys(), name, compiled.default_schema)
+        if entry is not None:
+            columns.update(column.casefold() for column in entries[entry])
+    return columns
+
+
+def _correlated_nodes(select: exp.Expression) -> Iterator[exp.Expression]:
+    """``select`` and everything inside it that can see its sources.
+
+    A subquery in ``FROM`` or ``JOIN`` can't, so only the node itself is listed.
+    """
+    pending = [select]
+    while pending:
+        node = pending.pop()
+        yield node
+        if (
+            node is not select
+            and isinstance(node, exp.Subquery)
+            and isinstance(node.parent, exp.From | exp.Join)
+            and node.arg_key == "this"
+        ):
+            continue
+        pending.extend(node.iter_expressions())
+
+
+def _source_name(node: exp.Expression) -> str | None:
+    """The name a row source is referred to by, or ``None`` when the node is not one."""
+    if isinstance(node, exp.CTE):
+        return None
+    alias = node.args.get("alias")
+    if isinstance(alias, exp.TableAlias) and alias.this is not None:
+        return str(alias.this.name)
+    return node.name if isinstance(node, exp.Table) else None
+
+
+def _may_read(select: exp.Expression, key: str, columns: set[str]) -> bool:
+    """Whether a protected column of the source ``key`` may be referred to inside ``select``."""
+    return any(
+        column.name.casefold() in columns and column.table.casefold() in ("", key)
+        for column in select.find_all(exp.Column)
+    )
+
+
+def _shared_names(refs: list[PhysicalRef], compiled: Compiled) -> list[str]:
+    """Protected tables whose name also stands for something else where it can be seen.
+
+    Column rules find a source by its name, and some engines look for a column in every source
+    of that name, so a protected table needs a name of its own.
+    """
+    found: list[str] = []
+    for ref in refs:
+        columns = _protected_columns(ref.name, compiled)
+        select = ref.table.find_ancestor(exp.Select)
+        if not columns or select is None:
+            continue
+        written = ref.table.alias_or_name
+        key = written.casefold()
+        same_table = {id(other.table) for other in refs if other.name == ref.name}
+        for node in _correlated_nodes(select):
+            if isinstance(node, exp.Column):
+                qualifier = node.args.get("table")
+                if (
+                    isinstance(qualifier, exp.Identifier)
+                    and qualifier.name.casefold() == key
+                    and node.name.casefold() in columns
+                    and norm(qualifier, compiled.dialect)
+                    != norm(_name_identifier(ref.table), compiled.dialect)
+                ):
+                    found.append(f"{ref.name}.{node.name}")
+                continue
+            other = _source_name(node)
+            if other is None or other.casefold() != key or id(node) in same_table:
+                continue
+            # Deeper down, the other source only matters if a protected column is read there.
+            inner = node.find_ancestor(exp.Select)
+            if inner is select or inner is None or _may_read(inner, key, columns):
+                found.append(f"{ref.name} (the name {written} stands for another source too)")
+    return found
+
+
+def _name_identifier(table: exp.Table) -> exp.Identifier:
+    """The identifier a table is referred to by: its alias, or its own name."""
+    alias = table.args.get("alias")
+    if isinstance(alias, exp.TableAlias) and isinstance(alias.this, exp.Identifier):
+        return alias.this
+    return cast(exp.Identifier, table.this)
+
+
 def collect_sources(
     root: exp.Expression, scopes: list[Scope], compiled: Compiled
 ) -> tuple[list[PhysicalRef], list[Violation]]:
@@ -172,7 +326,13 @@ def collect_sources(
             handled.add(id(table))
             source = scope.sources.get(table.alias_or_name)
             if isinstance(source, Scope):
-                continue  # a CTE or derived table: its own scope is checked separately
+                # A WITH query is checked in its own scope. Anything else under that name
+                # hides a table from the rules, so it is refused.
+                if not _is_cte_reference(table, compiled.dialect_name):
+                    written = table.sql(dialect=compiled.dialect_name)[:80]
+                    detail = f"{written} (ambiguous name)"
+                    violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, detail, lang))
+                continue
             if not isinstance(table.this, exp.Identifier):
                 shown = table.this if isinstance(table.this, exp.Expression) else table
                 fragment = shown.sql(dialect=compiled.dialect_name)[:80]
@@ -201,5 +361,8 @@ def collect_sources(
 
     for fragment in _refused_row_sources(root, compiled):
         violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, fragment, lang))
+
+    for detail in _shared_names(refs, compiled):
+        violations.append(violation(ViolationCode.HIDDEN_COLUMN, detail, lang))
 
     return refs, violations

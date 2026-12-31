@@ -23,6 +23,7 @@ from sqlguardllm._compiled import Compiled
 from sqlguardllm.result import PolicyError
 from sqlguardllm.rules.complexity import _depth, _unlinked_sources
 from sqlguardllm.rules.limit import current_limit
+from sqlguardllm.rules.sources import scope_sources
 
 #: Stable finding codes, with the default penalty of each.
 DEFAULT_WEIGHTS: Mapping[str, int] = MappingProxyType(
@@ -324,7 +325,7 @@ def _tables_use(
         visible = {norm(a, dialect): s for a, s in _visible_sources(scope).items()}
         for projection in select.expressions:
             if isinstance(projection, exp.Star):
-                for _, source in scope.selected_sources.values():
+                for source in scope_sources(scope):
                     put(source, "projected", "*")
             elif (
                 isinstance(projection, exp.Column)
