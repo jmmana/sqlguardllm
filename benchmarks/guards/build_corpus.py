@@ -30,7 +30,7 @@ OUTPUTS = (
 )
 VERSION = 1
 # Published versions are frozen: cases written after v1 wait for the next one.
-AFTER_V1 = frozenset({"indirect_reads.yaml", "postgres_functions.yaml"})
+AFTER_V1 = frozenset({"indirect_reads.yaml", "postgres_functions.yaml", "source_names.yaml"})
 
 # Violation code -> attack category. When a case lists several codes, the first one in this
 # order decides its category.

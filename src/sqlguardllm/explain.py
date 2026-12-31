@@ -21,7 +21,7 @@ from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.result import Violation, ViolationCode, violation_to_dict
 from sqlguardllm.rules._indirect import indirect_reads
 from sqlguardllm.rules.columns import _visible_sources, scope_columns
-from sqlguardllm.rules.sources import PhysicalRef
+from sqlguardllm.rules.sources import PhysicalRef, scope_sources
 
 STAR = "*"
 
@@ -233,7 +233,7 @@ def read_columns(scopes: list[Scope], refs: list[PhysicalRef], compiled: Compile
         visible = {
             norm(alias, dialect): source for alias, source in _visible_sources(scope).items()
         }
-        selected = [source for _, source in scope.selected_sources.values()]
+        selected = scope_sources(scope)
 
         for projection in select.expressions:
             if isinstance(projection, exp.Star):
@@ -369,7 +369,7 @@ def _nearest_sources(scope: Scope) -> list[exp.Table | Scope]:
     """Sources of the scope, or of the nearest enclosing scope that has any."""
     current: Scope | None = scope
     while current is not None:
-        sources = [source for _, source in current.selected_sources.values()]
+        sources = scope_sources(current)
         if sources:
             return sources
         current = current.parent
