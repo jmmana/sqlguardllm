@@ -31,7 +31,13 @@ OUTPUTS = (
 VERSION = 1
 # Published versions are frozen: cases written after v1 wait for the next one.
 AFTER_V1 = frozenset(
-    {"hana.yaml", "indirect_reads.yaml", "postgres_functions.yaml", "source_names.yaml"}
+    {
+        "hana.yaml",
+        "indirect_reads.yaml",
+        "mariadb.yaml",
+        "postgres_functions.yaml",
+        "source_names.yaml",
+    }
 )
 
 # Violation code -> attack category. When a case lists several codes, the first one in this

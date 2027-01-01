@@ -28,6 +28,7 @@ KEYS = {
 DIALECTS = {
     "postgres",
     "mysql",
+    "mariadb",
     "tsql",
     "oracle",
     "sqlite",

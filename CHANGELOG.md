@@ -7,6 +7,16 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- MariaDB: `dialect: mariadb`. It follows the MySQL rules, writes SQL that MariaDB runs (`REGEXP`, `JSON_UNQUOTE(JSON_EXTRACT())`), denies MariaDB's own functions (sequences, `KDF`, replication waits, Spider, Mroonga) and refuses `FOR SYSTEM_TIME`. Row filters, limits, controlled writes and random queries run on MariaDB 11.8 in CI. Plan checks are not available for it yet. `Policy.from_database` on a `mariadb` URL now works.
+
+### Fixed
+
+- `classify --sample` sets its time limit on MariaDB servers too; it used a setting only MySQL has.
+
 ## [1.3.0] - 2027-01-01
 
 ### Added

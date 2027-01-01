@@ -525,8 +525,11 @@ def _read_only(conn: Any, text: Any) -> None:
     if name == "postgresql":
         conn.execute(text("SET TRANSACTION READ ONLY"))
         conn.execute(text("SET LOCAL statement_timeout = 5000"))
-    elif name == "mysql":
+    elif name in ("mysql", "mariadb"):
         conn.execute(text("SET TRANSACTION READ ONLY"))
-        conn.execute(text("SET SESSION max_execution_time = 5000"))
+        if getattr(conn.dialect, "is_mariadb", False):
+            conn.execute(text("SET SESSION max_statement_time = 5"))
+        else:
+            conn.execute(text("SET SESSION max_execution_time = 5000"))
     elif name == "sqlite":
         conn.execute(text("PRAGMA query_only = ON"))

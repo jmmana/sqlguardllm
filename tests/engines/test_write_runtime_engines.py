@@ -25,6 +25,7 @@ ENGINES = {
     "sqlite": ("sqlite", "sqlite://"),
     "postgres": ("postgres", os.environ.get("SQLGUARD_PG_URL")),
     "mysql": ("mysql", os.environ.get("SQLGUARD_MYSQL_URL")),
+    "mariadb": ("mariadb", os.environ.get("SQLGUARD_MARIADB_URL")),
     "tsql": ("tsql", os.environ.get("SQLGUARD_MSSQL_URL")),
 }
 TABLE = "sg_orders"

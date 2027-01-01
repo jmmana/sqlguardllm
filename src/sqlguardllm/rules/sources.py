@@ -22,7 +22,7 @@ from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
 from sqlguardllm.rules.functions import function_names
 
-_DUAL_DIALECTS = frozenset({"oracle", "mysql"})
+_DUAL_DIALECTS = frozenset({"oracle", "mysql", "mariadb"})
 
 # Functions that build their rows only from their arguments. The first set holds the sqlglot class
 # of the calls it parses into one; the second, the names of the calls it leaves as written.
@@ -103,8 +103,8 @@ _BUILTIN_SCHEMAS = frozenset({"pg_catalog"})
 
 # How each engine reads the same text written with and without quotes.
 _SAME_NAME_QUOTED = frozenset(
-    {"bigquery", "clickhouse", "databricks", "duckdb", "hive", "mysql", "spark", "spark2",
-     "sqlite", "tsql"}
+    {"bigquery", "clickhouse", "databricks", "duckdb", "hive", "mariadb", "mysql", "spark",
+     "spark2", "sqlite", "tsql"}
 )  # fmt: skip
 _FOLDS: dict[str, Callable[[str], str]] = {
     "oracle": str.upper,

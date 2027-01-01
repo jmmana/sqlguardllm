@@ -84,7 +84,7 @@ Lugares donde el árbol de sqlglot no decía lo que haría el motor real. Cada u
 | `TOP n PERCENT`, `FETCH FIRST n PERCENT` y `WITH TIES` | sqlglot guarda las banderas en `limit_options`; la regla del límite miraba en otro lugar, así que `max_rows` se eludía | Todo límite inexacto se reemplaza por un límite simple de `max_rows` |
 | Nombres de columna con otra capitalización en MySQL (encontrado por el fuzzer) | MySQL ignora la capitalización de las columnas, aunque estén entrecomilladas, pero el dialecto MySQL de sqlglot distingue mayúsculas, así que `SELECT EMAIL FROM customers` se saltaba la regla de columnas ocultas | Las columnas ocultas y enmascaradas se comparan sin distinguir mayúsculas en todos los dialectos, lo que solo puede rechazar o enmascarar más |
 
-Los ataques base y las consultas permitidas se ejecutan en los diez dialectos soportados, y el SQL reescrito corre en PostgreSQL 16, MySQL 8, SQL Server 2022, DuckDB y SQLite.
+Los ataques base y las consultas permitidas se ejecutan en todos los dialectos soportados, y el SQL reescrito corre en PostgreSQL 16, MySQL 8, MariaDB 11.8, SQL Server 2022, DuckDB y SQLite.
 
 ## Fuzzing con datos canario (resumen)
 

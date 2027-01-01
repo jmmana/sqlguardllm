@@ -1,8 +1,9 @@
 """The rewritten SQL really runs, and really filters, on real engines.
 
-DuckDB and SQLite run everywhere. PostgreSQL, MySQL and SQL Server run when their URL is set
-(``SQLGUARD_PG_URL``, ``SQLGUARD_MYSQL_URL``, ``SQLGUARD_MSSQL_URL``); CI sets them with service
-containers (.github/workflows/engines.yml). With SQLGUARD_REQUIRE_ENGINES=1 a missing engine fails.
+DuckDB and SQLite run everywhere. PostgreSQL, MySQL, MariaDB and SQL Server run when their URL is
+set (``SQLGUARD_PG_URL``, ``SQLGUARD_MYSQL_URL``, ``SQLGUARD_MARIADB_URL``,
+``SQLGUARD_MSSQL_URL``); CI sets them with service containers (.github/workflows/engines.yml).
+With SQLGUARD_REQUIRE_ENGINES=1 a missing engine fails.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ ENGINES = {
     "duckdb": ("duckdb", "duckdb:///:memory:"),
     "postgres": ("postgres", os.environ.get("SQLGUARD_PG_URL")),
     "mysql": ("mysql", os.environ.get("SQLGUARD_MYSQL_URL")),
+    "mariadb": ("mariadb", os.environ.get("SQLGUARD_MARIADB_URL")),
     "tsql": ("tsql", os.environ.get("SQLGUARD_MSSQL_URL")),
 }
 ROWS = [(1, 1, 100), (2, 1, 50), (3, 2, 70), (4, 3, 900)]  # id, branch_id, total

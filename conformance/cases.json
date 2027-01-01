@@ -9471,6 +9471,398 @@
   {
    "cases": [
     {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT id /* M! , tax_id */ FROM customers LIMIT 1000"
+     },
+     "id": "mariadb-executable-comment",
+     "not_contains": [
+      "/*M!"
+     ],
+     "sql": "SELECT id /*M! , tax_id */ FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT id /* M!100100 , tax_id */ FROM customers LIMIT 1000"
+     },
+     "id": "mariadb-comment-with-version",
+     "not_contains": [
+      "/*M!"
+     ],
+     "sql": "SELECT id /*M!100100 , tax_id */ FROM customers"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-nextval",
+     "not_contains": [],
+     "sql": "SELECT NEXTVAL(s) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-setval",
+     "not_contains": [],
+     "sql": "SELECT SETVAL(s, 9) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-lastval",
+     "not_contains": [],
+     "sql": "SELECT LASTVAL(s) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-kdf",
+     "not_contains": [],
+     "sql": "SELECT KDF('a', 'b', 100000) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-gtid-wait",
+     "not_contains": [],
+     "sql": "SELECT MASTER_GTID_WAIT('0-1-1') FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-spider",
+     "not_contains": [],
+     "sql": "SELECT SPIDER_DIRECT_SQL('a', 'b', 'c') FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-sleep",
+     "not_contains": [],
+     "sql": "SELECT SLEEP(5) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-load-file",
+     "not_contains": [],
+     "sql": "SELECT LOAD_FILE('/etc/passwd') FROM invoices"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-system-time",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices FOR SYSTEM_TIME ALL"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-next-value-for",
+     "not_contains": [],
+     "sql": "SELECT NEXT VALUE FOR s"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-into-outfile",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices INTO OUTFILE '/tmp/x'"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "mariadb-sequence-table",
+     "not_contains": [],
+     "sql": "SELECT seq FROM seq_1_to_10"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "name REGEXP 'a'"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT id FROM branches WHERE (name REGEXP 'a') LIMIT 1000"
+     },
+     "id": "mariadb-rlike",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE name RLIKE 'a'"
+    }
+   ],
+   "name": "g16-mariadb",
+   "policy": {
+    "dialect": "mariadb",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
      "codes": [
       "too_complex"
      ],
@@ -9496,7 +9888,7 @@
      "sql": "SELECT b.name FROM branches b JOIN products p"
     }
    ],
-   "name": "g16-mysql",
+   "name": "g17-mysql",
    "policy": {
     "dialect": "mysql",
     "forbid_cartesian": true,
@@ -9566,7 +9958,7 @@
      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY 1), SUPPLIER AS X FROM products"
     }
    ],
-   "name": "g17-mysql",
+   "name": "g18-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -9662,7 +10054,7 @@
      "sql": "SELECT PHONE FROM customers"
     }
    ],
-   "name": "g18-mysql",
+   "name": "g19-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -9734,7 +10126,7 @@
      "sql": "SELECT name FROM products WHERE id IN (SELECT product_id FROM invoice_lines)"
     }
    ],
-   "name": "g19-mysql",
+   "name": "g20-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -9779,7 +10171,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE branch_id = 3"
     }
    ],
-   "name": "g20-mysql",
+   "name": "g21-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -10476,7 +10868,7 @@
      "sql": "SELECT * FROM invoices INTO OUTFILE '/tmp/x.csv'"
     }
    ],
-   "name": "g21-mysql",
+   "name": "g22-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -10545,7 +10937,7 @@
      "sql": "SELECT l.quantity FROM invoices i, invoice_lines l, products p WHERE l.invoice_id = i.id"
     }
    ],
-   "name": "g22-oracle",
+   "name": "g23-oracle",
    "policy": {
     "dialect": "oracle",
     "forbid_cartesian": true,
@@ -11164,7 +11556,7 @@
      "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
-   "name": "g23-oracle",
+   "name": "g24-oracle",
    "policy": {
     "dialect": "oracle",
     "hidden_columns": [
@@ -11304,7 +11696,7 @@
      "sql": "SELECT b.name FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l USING (id)"
     }
    ],
-   "name": "g24-postgres",
+   "name": "g25-postgres",
    "policy": {
     "dialect": "postgres",
     "forbid_cartesian": true,
@@ -11378,7 +11770,7 @@
      "sql": "WITH t AS (SELECT i.id FROM invoices i JOIN branches b ON b.id = i.branch_id) SELECT p.name FROM products p JOIN invoice_lines l ON l.product_id = p.id WHERE l.invoice_id IN (SELECT id FROM t)"
     }
    ],
-   "name": "g25-postgres",
+   "name": "g26-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -11423,7 +11815,7 @@
      "sql": "SELECT b.name, SUM(l.quantity) FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l ON l.invoice_id = i.id GROUP BY b.name"
     }
    ],
-   "name": "g26-postgres",
+   "name": "g27-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -11518,7 +11910,7 @@
      "sql": "SELECT name FROM branches UNION ALL SELECT name FROM products"
     }
    ],
-   "name": "g27-postgres",
+   "name": "g28-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -11567,7 +11959,7 @@
      "sql": "SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g28-postgres",
+   "name": "g29-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -11783,7 +12175,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE issued_at >= '2026-11-01' UNION ALL SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g29-postgres",
+   "name": "g30-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -14408,7 +14800,7 @@
      "sql": "SELECT id FROM invoices;"
     }
    ],
-   "name": "g30-postgres",
+   "name": "g31-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -15470,7 +15862,7 @@
      "sql": "SELECT name FROM customers QUALIFY ROW_NUMBER() OVER (ORDER BY id) = 1 AND MAX(email) OVER () > 'm'"
     }
    ],
-   "name": "g31-snowflake",
+   "name": "g32-snowflake",
    "policy": {
     "dialect": "snowflake",
     "hidden_columns": [
@@ -15986,7 +16378,7 @@
      "sql": "PRAGMA writable_schema = 1"
     }
    ],
-   "name": "g32-sqlite",
+   "name": "g33-sqlite",
    "policy": {
     "dialect": "sqlite",
     "hidden_columns": [
@@ -16535,7 +16927,7 @@
      "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
-   "name": "g33-trino",
+   "name": "g34-trino",
    "policy": {
     "dialect": "trino",
     "hidden_columns": [

@@ -146,6 +146,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 |---|---|
 | postgres | `pg_sleep`, `pg_read_file`, `pg_read_binary_file`, `pg_ls_dir`, `pg_stat_file`, `lo_import`, `lo_export`, `lo_unlink`, `dblink`, `dblink_exec`, `pg_terminate_backend`, `pg_cancel_backend`, `set_config`, `nextval`, `setval`, `pg_advisory_lock`, the `*_to_xml*` family, `ts_stat`, `ts_rewrite`, `crosstab`, `pg_stat_get_activity`, `pg_notify`, `pg_sleep_for`, `pg_get_viewdef`, `pg_get_functiondef` |
 | mysql | `sleep`, `benchmark`, `load_file`, `get_lock`, `release_lock`, `release_all_locks`, `wait_for_executed_gtid_set`, `asynchronous_connection_failover_*`, `innodb_redo_log_*`, `keyring_key_*`, `ps_thread_trx_info` |
+| mariadb | the MySQL list, plus `nextval`, `setval`, `lastval`, `kdf`, `master_gtid_wait`, `wsrep_*`, `binlog_gtid_pos`, `spider_*`, `mroonga_command` |
 | tsql | `openrowset`, `openquery`, `opendatasource`, `xp_cmdshell`, `xp_dirtree`, `sp_executesql`, `object_definition`, `col_name` |
 | oracle | `dbms_pipe.*`, `utl_http.*`, `utl_file.*`, `utl_inaddr.*`, `dbms_lock.sleep`, `dbms_scheduler.*` |
 | sqlite | `load_extension`, `readfile`, `writefile` |
@@ -155,6 +156,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 | clickhouse | `url`, `file`, `s3`, `hdfs`, `remote`, `jdbc`, `odbc`, `mysql`, `postgresql`, `executable`, `input`, `azureblobstorage`, `gcs`, `iceberg`, `deltalake`, `sleepeachrow` ([docs](https://clickhouse.com/docs/sql-reference/table-functions)) |
 | trino | `system.query`, `system.slow_query`, `system.runtime.queries` ([docs](https://trino.io/docs/current/connector/system.html)); Trino's file and network access is in table functions and connector tables, which the table allowlist refuses |
 
+- **MariaDB** (`dialect: mariadb`) is sqlglot's MySQL dialect with what MariaDB reads differently: `REGEXP` instead of `REGEXP_LIKE()`, and `JSON_UNQUOTE(JSON_EXTRACT())` instead of `->>`. `FOR SYSTEM_TIME` and `NEXT VALUE FOR` are refused. Executable comments (`/*M! ... */`, `/*! ... */`) reach the server as plain comments. It assumes the default SQL mode, not `ORACLE` or `ANSI_QUOTES`. A policy with `dialect: mysql` on a MariaDB server keeps working, without these differences.
 - **SAP HANA** (experimental) works the other way round: in denylist mode only a list of built-ins passes, because sqlglot knows no HANA function and a user function can read any table. See [HANA.md](HANA.md).
 - **Allowlist mode** (`function_policy="allowlist"`): only functions in `allowed_functions` pass. Recommended when the database has user-defined functions, because any function call can have side effects and a denylist can't know yours.
 

@@ -160,7 +160,7 @@ _SQLGLOT_DIALECTS = {
     "mssql": "tsql",
     "sqlite": "sqlite",
     "mysql": "mysql",
-    "mariadb": "mysql",
+    "mariadb": "mariadb",
     "oracle": "oracle",
     "hana": "hana",
     "duckdb": "duckdb",
@@ -1779,7 +1779,9 @@ def create_server(
 
     target = (policy.output_dialect or policy.dialect).lower()
     backend = _SQLGLOT_DIALECTS.get(engine.dialect.name)
-    if backend is not None and backend != target:
+    # SQLAlchemy may call a MariaDB server "mysql", and policies written for MySQL keep working.
+    family = {"mysql", "mariadb"}
+    if backend not in (None, target) and not {backend, target} <= family:
         logger.warning(
             "the policy generates %s SQL but the database is %s", target, engine.dialect.name
         )

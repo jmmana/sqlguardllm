@@ -34,6 +34,7 @@ _SENTINEL = "__sqlguardllm_masked__"
 HASH_TEMPLATES: dict[str, str] = {
     "postgres": f"ENCODE(SHA256(CONVERT_TO(CAST({_SENTINEL} AS TEXT), 'UTF8')), 'hex')",
     "mysql": f"SHA2(CAST({_SENTINEL} AS CHAR), 256)",
+    "mariadb": f"SHA2(CAST({_SENTINEL} AS CHAR), 256)",
     "tsql": f"LOWER(CONVERT(VARCHAR(64), HASHBYTES('SHA2_256', "
     f"CAST({_SENTINEL} AS NVARCHAR(MAX))), 2))",
     "oracle": f"LOWER(RAWTOHEX(STANDARD_HASH(TO_CHAR({_SENTINEL}), 'SHA256')))",

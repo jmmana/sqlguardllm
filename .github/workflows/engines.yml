@@ -2,7 +2,7 @@ name: Engines
 
 # The rewritten SQL runs on real PostgreSQL 16, MySQL 8 and SQL Server 2022 (plus DuckDB and
 # SQLite in-process) and returns only the rows the row filters allow. Every night, and on demand,
-# the deep fuzzing profile (tests/fuzz) checks 20,000 generated queries on all five engines.
+# the deep fuzzing profile (tests/fuzz) checks 20,000 generated queries on all six engines.
 
 on:
   push:
@@ -51,6 +51,15 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest-only" --health-interval 5s
           --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: test-only
+          MARIADB_DATABASE: sg
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s
+          --health-timeout 5s --health-retries 20
       mssql:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -75,6 +84,7 @@ jobs:
           SQLGUARD_REQUIRE_ENGINES: "1"
           SQLGUARD_PG_URL: postgresql+psycopg://postgres:test-only@localhost:5432/postgres
           SQLGUARD_MYSQL_URL: mysql+pymysql://root:test-only@127.0.0.1:3306/sg
+          SQLGUARD_MARIADB_URL: mariadb+pymysql://root:test-only@127.0.0.1:3307/sg
           SQLGUARD_MSSQL_URL: mssql+pymssql://sa:Test-only-1234@localhost:1433/master
         run: uv run pytest tests/engines -v
 
@@ -207,6 +217,15 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest-only" --health-interval 5s
           --health-timeout 5s --health-retries 20
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: test-only
+          MARIADB_DATABASE: sg
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s
+          --health-timeout 5s --health-retries 20
       mssql:
         image: mcr.microsoft.com/mssql/server:2022-latest
         env:
@@ -236,6 +255,7 @@ jobs:
           SQLGUARD_REQUIRE_ENGINES: "1"
           SQLGUARD_PG_URL: postgresql+psycopg://postgres:test-only@localhost:5432/postgres
           SQLGUARD_MYSQL_URL: mysql+pymysql://root:test-only@127.0.0.1:3306/sg
+          SQLGUARD_MARIADB_URL: mariadb+pymysql://root:test-only@127.0.0.1:3307/sg
           SQLGUARD_MSSQL_URL: mssql+pymssql://sa:Test-only-1234@localhost:1433/master
         run: uv run pytest tests/fuzz -m fuzz -v
       - name: Keep the statistics and any new regression case
