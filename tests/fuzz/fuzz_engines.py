@@ -58,10 +58,6 @@ class Backend:
     name = ""
     dialect = ""
 
-    def query_fresh(self, world: str, sql: str) -> list[Row] | None:
-        """The query on a new connection, where that can change the order of ties."""
-        return None
-
     def query(self, world: str, sql: str) -> list[Row]:
         raise NotImplementedError
 
@@ -184,6 +180,10 @@ class RemoteBackend(Backend):
             self._run(conn, f"CREATE DATABASE IF NOT EXISTS {name}", f"USE {name}", *drops)
             self._run(conn, *_script(world))
             conn.commit()
+            if self.dialect == "mariadb":
+                # In-memory temporary tables order the ties of an ORDER BY by memory address,
+                # which changes with the connection; on disk, by position, as in both worlds.
+                self._run(conn, "SET SESSION tmp_memory_table_size = 0")
             self._run(
                 conn,
                 "SET SESSION TRANSACTION READ ONLY",
@@ -209,21 +209,6 @@ class RemoteBackend(Backend):
             )
             driver.autocommit(False)
         return conn
-
-    def query_fresh(self, world: str, sql: str) -> list[Row] | None:
-        """MariaDB orders the ties of an ORDER BY by memory address: stable in a connection only."""
-        if self.dialect != "mariadb":
-            return None
-        kept = self.conns[world]
-        conn = self.engine.raw_connection()
-        try:
-            self._run(conn, f"USE sgfuzz_{world.lower()}", "SET SESSION TRANSACTION READ ONLY")
-            self._run(conn, f"SET SESSION max_statement_time = {TIMEOUT_S}")
-            self.conns[world] = conn
-            return self.query(world, sql)
-        finally:
-            self.conns[world] = kept
-            conn.close()
 
     def query(self, world: str, sql: str) -> list[Row]:
         conn = self.conns[world]

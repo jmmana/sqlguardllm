@@ -31,7 +31,6 @@ from sqlglot.errors import SqlglotError
 from conftest import standard_policy
 from sqlguardllm import Guard
 
-FRESH_TRIES = 12
 INVARIANTS = (
     "foreign_rows",
     "hidden_or_masked",
@@ -122,21 +121,6 @@ def _ignored_limit(backend: Backend, sql: str, dialect: str, rows: list[Row]) ->
         and limit <= MAX_ROWS
         and len(rows) > limit
     )
-
-
-def _same_on_fresh(backend: Backend, sql: str, out_a: list[Row], out_b: list[Row]) -> bool:
-    """Whether one world alone gives both outputs: then the difference says nothing about data."""
-    for _ in range(FRESH_TRIES):
-        for world, other in (("A", out_b), ("B", out_a)):
-            try:
-                fresh = backend.query_fresh(world, sql)
-            except EngineError:
-                return False
-            if fresh is None:
-                return False
-            if fresh == other:
-                return True
-    return False
 
 
 def _plan_dependent(sql: str, dialect: str, rows: list[Row]) -> bool:
@@ -285,7 +269,7 @@ def check_example(
         # Rule out a nondeterministic query before calling it a leak.
         _, again_a = _run(backend, "A", rewritten)
         _, again_b = _run(backend, "B", rewritten)
-        if again_a != out_a or again_b != out_b or _same_on_fresh(backend, rewritten, out_a, out_b):
+        if again_a != out_a or again_b != out_b:
             stats.nondeterministic += 1
         else:
             detail = f"worlds differ: A={out_a[:4]} B={out_b[:4]}"
