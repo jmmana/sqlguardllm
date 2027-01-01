@@ -32,6 +32,77 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 
 </div>
 
+## How it works
+
+```mermaid
+flowchart TD
+    LLM["LLM / agent<br/>writes SQL"] --> P{"Parse with<br/>sqlglot"}
+    P -- "can't parse" --> X["❌ Rejected<br/>with a reason"]
+    P --> S{"One read-only<br/>query?"}
+    S -- no --> X
+    S --> A{"Allowed tables,<br/>columns, functions?"}
+    A -- no --> X
+    A --> R["Inject row filters<br/>as derived tables"]
+    R --> L["Apply row limit"]
+    L --> G["Generate SQL<br/>in your dialect"]
+    G --> DB[("Your database<br/>read-only user")]
+```
+
+## Try it in 30 seconds
+
+- **In your browser, nothing to install:** the [playground](https://jmmana.github.io/sqlguardllm/playground/) runs the guard with Pyodide on a demo database. Then [take the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/): beat two home-made guards, then try to get past sqlguardllm. A verified bypass is reported privately and credited in the [hall of fame](docs/HALL_OF_FAME.md).
+- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjMuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.3.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.3.0`; the client shows the configuration and asks before installing. Or from a checkout: `uv run --extra mcp sqlguardllm mcp --demo`.
+- **In Python:**
+
+```bash
+pip install sqlguardllm
+```
+
+```python
+from sqlguardllm import Guard, Policy
+
+guard = Guard(Policy(
+    dialect="postgres",
+    tables={"invoices", "customers"},
+    hidden_columns={"customers.email"},
+    row_filters={"invoices": "tenant_id = {user.tenant_id}"},
+    max_rows=100,
+), language="en")
+
+context = {"user": {"tenant_id": 7}}  # from your authenticated session, never from the model
+result = guard.check("SELECT id, total FROM invoices ORDER BY id", context)
+```
+
+**Allowed input:** `SELECT id, total FROM invoices ORDER BY id`
+
+```json
+{
+  "ok": true,
+  "sql": "SELECT id, total FROM (SELECT * FROM invoices WHERE tenant_id = 7) AS invoices ORDER BY id LIMIT 100",
+  "applied_filters": ["invoices: tenant_id = 7"],
+  "violations": []
+}
+```
+
+**Rejected, a write hidden in a CTE:** `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d`
+
+```json
+{
+  "ok": false,
+  "sql": null,
+  "violations": [{"code": "write_operation", "message": "The query tries to change data or structure (DELETE)", "detail": "DELETE"}]
+}
+```
+
+| Another input | Outcome under the policy above |
+|---|---|
+| `SELECT email FROM customers` | `ok=false`, `hidden_column` |
+| `SELECT id, total FROM invoices WHERE tenant_id = 999 OR 1 = 1 ORDER BY id` | Rewritten with `tenant_id = 7`; returns only the authorized invoices |
+| `SELECT 'DROP TABLE invoices' AS note` | Allowed: the text is a string literal |
+| A read of `invoices` without the user context | `ok=false`, `missing_context` |
+
+Execute **`result.sql`**, with a read-only database account, only after checking `result.ok`. `Guard.enforce()` raises instead, and `Guard.explain()` adds readable policy provenance. The results above come from actual executions: run [`examples/readme_demo.py`](examples/readme_demo.py), [see how the demos are made](docs/DEMOS.md) or watch the [42-second video](docs/assets/demo.en.mp4).
+
 ## Supported databases
 
 | Database | `dialect` | How it is checked |
@@ -174,61 +245,6 @@ Against the same inputs ([benchmark](docs/BENCHMARK.md), reproduce with `python 
 
 Also in CI: a 169-case adversarial corpus, fuzzing against the same engines, a conformance suite that gives the same answer from Python, the HTTP server, the Node.js client and the .NET client, and execution on **PostgreSQL 16 and 18, MySQL 8 and SQL Server 2022**. What it does not do is in the [threat model](docs/THREAT_MODEL.md).
 
-## Try it in 30 seconds
-
-- **In your browser, nothing to install:** the [playground](https://jmmana.github.io/sqlguardllm/playground/) runs the guard with Pyodide on a demo database. Then [take the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/): beat two home-made guards, then try to get past sqlguardllm. A verified bypass is reported privately and credited in the [hall of fame](docs/HALL_OF_FAME.md).
-- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.0.0`; the client shows the configuration and asks before installing. Or from a checkout: `uv run --extra mcp sqlguardllm mcp --demo`.
-- **In Python:**
-
-```bash
-pip install sqlguardllm
-```
-
-```python
-from sqlguardllm import Guard, Policy
-
-guard = Guard(Policy(
-    dialect="postgres",
-    tables={"invoices", "customers"},
-    hidden_columns={"customers.email"},
-    row_filters={"invoices": "tenant_id = {user.tenant_id}"},
-    max_rows=100,
-), language="en")
-
-context = {"user": {"tenant_id": 7}}  # from your authenticated session, never from the model
-result = guard.check("SELECT id, total FROM invoices ORDER BY id", context)
-```
-
-**Allowed input:** `SELECT id, total FROM invoices ORDER BY id`
-
-```json
-{
-  "ok": true,
-  "sql": "SELECT id, total FROM (SELECT * FROM invoices WHERE tenant_id = 7) AS invoices ORDER BY id LIMIT 100",
-  "applied_filters": ["invoices: tenant_id = 7"],
-  "violations": []
-}
-```
-
-**Rejected, a write hidden in a CTE:** `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d`
-
-```json
-{
-  "ok": false,
-  "sql": null,
-  "violations": [{"code": "write_operation", "message": "The query tries to change data or structure (DELETE)", "detail": "DELETE"}]
-}
-```
-
-| Another input | Outcome under the policy above |
-|---|---|
-| `SELECT email FROM customers` | `ok=false`, `hidden_column` |
-| `SELECT id, total FROM invoices WHERE tenant_id = 999 OR 1 = 1 ORDER BY id` | Rewritten with `tenant_id = 7`; returns only the authorized invoices |
-| `SELECT 'DROP TABLE invoices' AS note` | Allowed: the text is a string literal |
-| A read of `invoices` without the user context | `ok=false`, `missing_context` |
-
-Execute **`result.sql`**, with a read-only database account, only after checking `result.ok`. `Guard.enforce()` raises instead, and `Guard.explain()` adds readable policy provenance. The results above come from actual executions: run [`examples/readme_demo.py`](examples/readme_demo.py), [see how the demos are made](docs/DEMOS.md) or watch the [42-second video](docs/assets/demo.en.mp4).
-
 ## What you get
 
 | | Capability | Available in | [1.x guarantee](docs/STABILITY.md) |
@@ -238,20 +254,9 @@ Execute **`result.sql`**, with a read-only database account, only after checking
 | 🎭 | **Masking and k-anonymity**: masked columns (`null`, `redact`, `hash`, `partial`) and `aggregate_only` tables | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
 | 💸 | **Cost limits and audit**: join and subquery caps, `EXPLAIN` cost guard, JSONL and OpenTelemetry audit | `0.5.0a8`, `1.0.0` | Policy limits and documented audit event fields are covered. Log formats and exporter output are outside the contract. |
 | 🔌 | **MCP server** for Claude Desktop, Cursor and VS Code. Read-only by default. | `0.5.0a8`, `1.0.0` | Stable: `query`. Additional tools and result fields are outside the contract. |
-| 🪞 | **Proxy mode**: put the guard in front of a database MCP server you already run (checked against dbhub) | `1.0.0` | Experimental |
-| ✍️ | **Controlled writes**: opt-in `INSERT`/`UPDATE`/`DELETE` with a preview, human approval through MCP elicitation, a signed ledger and `undo` | `1.0.0` | Experimental |
-| 🧬 | **Allowlisted stored procedures**: `EXEC` and `CALL` with typed, context-bound parameters; no dynamic SQL | `1.0.0` | Experimental |
-| 🧪 | **Tainted sessions**: reading untrusted text closes sensitive tables to that session, a defense against prompt injection carried in your data | `1.0.0` | Experimental |
-| 💡 | **Query advice and health score**: tells the model how to write a cheaper, safer query instead of only refusing ([guide](docs/ADVICE.md)) | `1.1.0` | Experimental |
-| 🏷️ | **Sensitive data classes**: `classify --sample N` finds PII-looking columns and maps classes to masking ([guide](docs/CLASSES.md)) | `1.1.0` | Experimental |
-| 🔁 | **Policy diff for CI**: `sqlguardllm diff` runs your cases under a baseline and a candidate policy and shows what changed ([guide](docs/POLICY_DIFF.md)) | `1.1.0` | Experimental |
-| 📈 | **Plan checks**: judge the `EXPLAIN` plan on PostgreSQL, MySQL, SQL Server, DuckDB and SQLite ([guide](docs/PLAN_CHECKS.md)) | `1.1.0` | Experimental |
-| 📚 | **Verified queries**: a git-managed catalog the agent runs by id with typed parameters ([guide](docs/CATALOG.md)) | `1.1.0` | Experimental |
-| 🧨 | **Red-team harness**: `sqlguardllm redteam` attacks a disposable database through your own policy ([guide](docs/REDTEAM.md)) | `1.1.0` | Experimental |
-| 🕵️ | **Cross-query differencing check**: refuses an aggregate that differs from one already served to the session by too few rows ([design](docs/DESIGN.md#mcp-row-budgets)) | `1.1.0` | Experimental, MCP only |
-| 🔎 | **Literal check**: opt-in `literal_check` refuses (`sensitive_literal`) a query whose literal looks like a national id, card number, email, phone, bank account or credential, or equals a declared value ([guide](docs/CLASSES.md#literals-in-a-query-literal_check)) | `1.2.0` | Experimental |
-| ✂️ | **Span redaction**: the `redact_spans` mask strategy keeps a free-text column and replaces emails, phones, SSNs, cards, IBANs and IPv4 addresses with typed placeholders at delivery ([guide](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)) | `1.2.0` | Experimental |
 | 🌍 | **Three languages, one engine**: Python, Node.js and .NET give the same answer (conformance-tested) | `0.5.0a8`, `1.0.0` | Documented Python API and corresponding Node.js and .NET client APIs |
+
+**Experimental, opt-in:** controlled writes, stored procedures, proxy mode, tainted sessions, plan checks, query advice, red-team harness and more. [See all of them](docs/EXPERIMENTAL.md).
 
 ### What it guarantees
 
@@ -265,22 +270,6 @@ Execute **`result.sql`**, with a read-only database account, only after checking
 | 🔒 | **Fails closed**: if the SQL can't be parsed, or the context lacks a value a filter needs, the answer is *no* |
 
 Optional limits (`max_joins`, `max_subquery_depth`, `forbid_cartesian`, `required_filters`, `masked_columns`, `aggregate_only`, `output_dialect`) are in the [policy reference](docs/quickstart.md).
-
-## How it works
-
-```mermaid
-flowchart LR
-    LLM["LLM / agent<br/>writes SQL"] --> P{"Parse with<br/>sqlglot"}
-    P -- "can't parse" --> X["❌ Rejected<br/>with a reason"]
-    P --> S{"One read-only<br/>query?"}
-    S -- no --> X
-    S --> A{"Allowed tables,<br/>columns, functions?"}
-    A -- no --> X
-    A --> R["Inject row filters<br/>as derived tables"]
-    R --> L["Apply row limit"]
-    L --> G["Generate SQL<br/>in your dialect"]
-    G --> DB[("Your database<br/>read-only user")]
-```
 
 ## Row-level security, rewritten
 
@@ -454,6 +443,14 @@ What sqlglot 30.35 actually sees for each attempt, and what sqlguardllm does abo
 Found a way through? That's a vulnerability: please [report it privately](SECURITY.md).
 
 ## Where it fits
+
+```mermaid
+flowchart LR
+    APP["Your app<br/>Python, Node.js, .NET"] --> G["sqlguardllm<br/>+ your policy"]
+    MCP["Claude, Cursor, VS Code<br/>over MCP"] --> G
+    G -- "allowed: rewritten SQL" --> DB[("Your database<br/>read-only user")]
+    G -- "rejected: the reason" --> M["Back to<br/>the model"]
+```
 
 sqlguardllm is **one layer**, not the only one. Keep the others:
 
