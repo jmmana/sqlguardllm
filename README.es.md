@@ -99,25 +99,31 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 
 ## Bases de datos compatibles
 
-| Base de datos | Creado | Pruebas | Base real | Ataques | Listo |
-|---|:-:|:-:|:-:|:-:|:-:|
-| **PostgreSQL** `postgres` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| **SQL Server** `tsql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| **MySQL** `mysql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| **SQLite** `sqlite` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| **DuckDB** `duckdb` | 🟢 | 🟢 | 🟢 | 🟡 | 🟢 |
-| **Oracle** `oracle` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| **Snowflake** `snowflake` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| **BigQuery** `bigquery` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| **ClickHouse** `clickhouse` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| **Trino** `trino` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| **[SAP HANA](docs/es/HANA.md)** `hana` | 🟡 | 🟢 | 🟡 | 🔴 | 🔴 |
+Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relational+dbms), enero de 2027). ClickHouse no aparece en ese ranking.
+
+| # | Base de datos | Creado | Pruebas | Base real | Ataques | Listo |
+|:-:|---|:-:|:-:|:-:|:-:|:-:|
+| 1 | **[Oracle](https://docs.oracle.com/en/database/)** `oracle` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| 2 | **[MySQL](https://dev.mysql.com/doc/)** `mysql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| 3 | **[SQL Server](https://learn.microsoft.com/sql/)** `tsql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| 4 | **[PostgreSQL](https://www.postgresql.org/docs/)** `postgres` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| 5 | **[Snowflake](https://docs.snowflake.com/)** `snowflake` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| 6 | **[Databricks](https://docs.databricks.com/)** `databricks` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
+| 7 | **[SQLite](https://www.sqlite.org/docs.html)** `sqlite` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| 8 | **[Azure SQL](https://learn.microsoft.com/azure/azure-sql/)** `tsql` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| 9 | **[Apache Hive](https://hive.apache.org/)** `hive` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
+| 10 | **[BigQuery](https://cloud.google.com/bigquery/docs)** `bigquery` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| 11 | **[SAP HANA](docs/es/HANA.md)** `hana` | 🟡 | 🟢 | 🟡 | 🔴 | 🔴 |
+| 12 | **[Teradata](https://docs.teradata.com/)** `teradata` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
+| 13 | **[DuckDB](https://duckdb.org/docs/)** `duckdb` | 🟢 | 🟢 | 🟢 | 🟡 | 🟢 |
+| 14 | **[Trino](https://trino.io/docs/current/)** `trino` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| 15 | **[ClickHouse](https://clickhouse.com/docs)** `clickhouse` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
 
 🟢 Sí · 🟡 En parte: pruébalo antes con tus consultas · 🔴 Todavía no
 
-**Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB: solo consultas al azar).
+**Creado**: 🟡 significa que se acepta, pero aún no tiene funciones denegadas propias (SAP HANA: experimental). **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB: solo consultas al azar).
 
-Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, usa el nombre que aparece junto a cada base: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
+Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, usa el nombre que aparece junto a cada base: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
 
 ## AI Data Leakage Safety Challenge: el canario nunca sale de la base de datos
 
