@@ -32,6 +32,77 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 
 </div>
 
+## Cómo funciona
+
+```mermaid
+flowchart TD
+    LLM["IA / agente<br/>escribe SQL"] --> P{"Analiza con<br/>sqlglot"}
+    P -- "no se entiende" --> X["❌ Rechazado<br/>con el motivo"]
+    P --> S{"¿Una consulta de<br/>solo lectura?"}
+    S -- no --> X
+    S --> A{"¿Tablas, columnas y<br/>funciones permitidas?"}
+    A -- no --> X
+    A --> R["Inyecta filtros por fila<br/>como tablas derivadas"]
+    R --> L["Aplica el<br/>límite de filas"]
+    L --> G["Genera el SQL<br/>en tu dialecto"]
+    G --> DB[("Tu base de datos<br/>usuario de solo lectura")]
+```
+
+## Pruébalo en 30 segundos
+
+- **En tu navegador, sin instalar nada:** el [playground](https://jmmana.github.io/sqlguardllm/playground/) ejecuta el guardián con Pyodide sobre una base de datos de demostración. Después [acepta el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/): vence a dos guardias caseras y luego intenta pasar sqlguardllm. Un bypass verificado se reporta en privado y se reconoce en el [salón de la fama](docs/HALL_OF_FAME.md).
+- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjMuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.3.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.3.0`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run --extra mcp sqlguardllm mcp --demo`.
+- **En Python:**
+
+```bash
+pip install sqlguardllm
+```
+
+```python
+from sqlguardllm import Guard, Policy
+
+guard = Guard(Policy(
+    dialect="postgres",
+    tables={"invoices", "customers"},
+    hidden_columns={"customers.email"},
+    row_filters={"invoices": "tenant_id = {user.tenant_id}"},
+    max_rows=100,
+), language="en")
+
+context = {"user": {"tenant_id": 7}}  # from your authenticated session, never from the model
+result = guard.check("SELECT id, total FROM invoices ORDER BY id", context)
+```
+
+**Entrada permitida:** `SELECT id, total FROM invoices ORDER BY id`
+
+```json
+{
+  "ok": true,
+  "sql": "SELECT id, total FROM (SELECT * FROM invoices WHERE tenant_id = 7) AS invoices ORDER BY id LIMIT 100",
+  "applied_filters": ["invoices: tenant_id = 7"],
+  "violations": []
+}
+```
+
+**Rechazada, una escritura escondida en un CTE:** `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d`
+
+```json
+{
+  "ok": false,
+  "sql": null,
+  "violations": [{"code": "write_operation", "message": "The query tries to change data or structure (DELETE)", "detail": "DELETE"}]
+}
+```
+
+| Otra entrada | Resultado con la política anterior |
+|---|---|
+| `SELECT email FROM customers` | `ok=false`, `hidden_column` |
+| `SELECT id, total FROM invoices WHERE tenant_id = 999 OR 1 = 1 ORDER BY id` | Se reescribe con `tenant_id = 7`; devuelve solo las facturas autorizadas |
+| `SELECT 'DROP TABLE invoices' AS note` | Se permite: el texto es un literal |
+| Una lectura de `invoices` sin el contexto del usuario | `ok=false`, `missing_context` |
+
+Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo después de comprobar `result.ok`. `Guard.enforce()` lanza una excepción en su lugar, y `Guard.explain()` añade el origen legible de las políticas aplicadas. Los resultados anteriores salen de ejecuciones reales: ejecuta [`examples/readme_demo.py`](examples/readme_demo.py), [mira cómo se hacen las demos](docs/DEMOS.md) o ve el [video de 42 segundos](docs/assets/demo.es.mp4).
+
 ## Bases de datos compatibles
 
 | Base de datos | `dialect` | Cómo se comprueba |
@@ -174,61 +245,6 @@ Contra las mismas entradas ([benchmark](docs/BENCHMARK.md), reprodúcelo con `py
 
 También en CI: un corpus adversarial de 169 casos, fuzzing contra los mismos motores, una suite de conformidad que da la misma respuesta desde Python, el servidor HTTP, el cliente de Node.js y el cliente .NET, y ejecución en **PostgreSQL 16 y 18, MySQL 8 y SQL Server 2022**. Lo que no hace está en el [modelo de amenazas](docs/THREAT_MODEL.md).
 
-## Pruébalo en 30 segundos
-
-- **En tu navegador, sin instalar nada:** el [playground](https://jmmana.github.io/sqlguardllm/playground/) ejecuta el guardián con Pyodide sobre una base de datos de demostración. Después [acepta el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/): vence a dos guardias caseras y luego intenta pasar sqlguardllm. Un bypass verificado se reporta en privado y se reconoce en el [salón de la fama](docs/HALL_OF_FAME.md).
-- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjAuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.0.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.0.0`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run --extra mcp sqlguardllm mcp --demo`.
-- **En Python:**
-
-```bash
-pip install sqlguardllm
-```
-
-```python
-from sqlguardllm import Guard, Policy
-
-guard = Guard(Policy(
-    dialect="postgres",
-    tables={"invoices", "customers"},
-    hidden_columns={"customers.email"},
-    row_filters={"invoices": "tenant_id = {user.tenant_id}"},
-    max_rows=100,
-), language="en")
-
-context = {"user": {"tenant_id": 7}}  # from your authenticated session, never from the model
-result = guard.check("SELECT id, total FROM invoices ORDER BY id", context)
-```
-
-**Entrada permitida:** `SELECT id, total FROM invoices ORDER BY id`
-
-```json
-{
-  "ok": true,
-  "sql": "SELECT id, total FROM (SELECT * FROM invoices WHERE tenant_id = 7) AS invoices ORDER BY id LIMIT 100",
-  "applied_filters": ["invoices: tenant_id = 7"],
-  "violations": []
-}
-```
-
-**Rechazada, una escritura escondida en un CTE:** `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d`
-
-```json
-{
-  "ok": false,
-  "sql": null,
-  "violations": [{"code": "write_operation", "message": "The query tries to change data or structure (DELETE)", "detail": "DELETE"}]
-}
-```
-
-| Otra entrada | Resultado con la política anterior |
-|---|---|
-| `SELECT email FROM customers` | `ok=false`, `hidden_column` |
-| `SELECT id, total FROM invoices WHERE tenant_id = 999 OR 1 = 1 ORDER BY id` | Se reescribe con `tenant_id = 7`; devuelve solo las facturas autorizadas |
-| `SELECT 'DROP TABLE invoices' AS note` | Se permite: el texto es un literal |
-| Una lectura de `invoices` sin el contexto del usuario | `ok=false`, `missing_context` |
-
-Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo después de comprobar `result.ok`. `Guard.enforce()` lanza una excepción en su lugar, y `Guard.explain()` añade el origen legible de las políticas aplicadas. Los resultados anteriores salen de ejecuciones reales: ejecuta [`examples/readme_demo.py`](examples/readme_demo.py), [mira cómo se hacen las demos](docs/DEMOS.md) o ve el [video de 42 segundos](docs/assets/demo.es.mp4).
-
 ## Lo que obtienes
 
 | | Capacidad | Disponible en | [Garantía 1.x](docs/es/STABILITY.md) |
@@ -238,20 +254,9 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 | 🎭 | **Enmascarado y k-anonimato**: columnas enmascaradas (`null`, `redact`, `hash`, `partial`) y tablas `aggregate_only` | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
 | 💸 | **Límites de costo y auditoría**: topes de joins y subconsultas, control de costo con `EXPLAIN`, auditoría en JSONL y OpenTelemetry | `0.5.0a8`, `1.0.0` | La garantía cubre los límites de la política y los campos documentados de los eventos de auditoría. Los formatos de registro y la salida de los exportadores quedan fuera del contrato. |
 | 🔌 | **Servidor MCP** para Claude Desktop, Cursor y VS Code. Solo lectura por defecto. | `0.5.0a8`, `1.0.0` | Estable: `query`. Las herramientas y los campos de resultado adicionales quedan fuera del contrato. |
-| 🪞 | **Modo proxy**: pon el guardián delante de un servidor MCP de base de datos que ya ejecutas (comprobado con dbhub) | `1.0.0` | Experimental |
-| ✍️ | **Escrituras controladas**: `INSERT`/`UPDATE`/`DELETE` opcionales con vista previa, aprobación humana mediante elicitación MCP, un registro firmado y `undo` | `1.0.0` | Experimental |
-| 🧬 | **Procedimientos almacenados en lista blanca**: `EXEC` y `CALL` con parámetros tipados y vinculados al contexto; sin SQL dinámico | `1.0.0` | Experimental |
-| 🧪 | **Sesiones contaminadas**: leer texto no confiable cierra las tablas sensibles para esa sesión, una defensa contra la inyección de prompt que viaja en tus datos | `1.0.0` | Experimental |
 | 🌍 | **Tres lenguajes, un motor**: Python, Node.js y .NET dan la misma respuesta (probado por conformidad) | `0.5.0a8`, `1.0.0` | API documentada de Python y API correspondientes de los clientes Node.js y .NET |
-| 💡 | **Consejos de consulta y puntaje de salud**: le dice al modelo cómo escribir una consulta más barata y segura en vez de solo rechazar ([guía](docs/ADVICE.md)) | `1.1.0` | Experimental |
-| 🏷️ | **Clases de datos sensibles**: `classify --sample N` encuentra columnas que parecen PII y asigna clases al enmascarado ([guía](docs/CLASSES.md)) | `1.1.0` | Experimental |
-| 🔁 | **Diff de políticas para CI**: `sqlguardllm diff` ejecuta tus casos con una política base y una candidata y muestra qué cambió ([guía](docs/POLICY_DIFF.md)) | `1.1.0` | Experimental |
-| 📈 | **Comprobaciones de plan**: juzga el plan de `EXPLAIN` en PostgreSQL, MySQL, SQL Server, DuckDB y SQLite ([guía](docs/PLAN_CHECKS.md)) | `1.1.0` | Experimental |
-| 📚 | **Consultas verificadas**: un catálogo en git que el agente ejecuta por id con parámetros tipados ([guía](docs/CATALOG.md)) | `1.1.0` | Experimental |
-| 🧨 | **Arnés de red team**: `sqlguardllm redteam` ataca una base desechable a través de tu propia política ([guía](docs/REDTEAM.md)) | `1.1.0` | Experimental |
-| 🕵️ | **Comprobación de diferenciación entre consultas**: rechaza un agregado que difiere de uno ya servido a la sesión por muy pocas filas ([diseño](docs/DESIGN.md#mcp-row-budgets)) | `1.1.0` | Experimental, solo MCP |
-| 🔎 | **Comprobación de literales**: `literal_check` opcional rechaza (`sensitive_literal`) una consulta con un literal que parece cédula, tarjeta, correo, teléfono, cuenta bancaria o credencial, o igual a un valor declarado ([guía](docs/CLASSES.md#literals-in-a-query-literal_check)) | `1.2.0` | Experimental |
-| ✂️ | **Redacción por fragmentos**: la estrategia de máscara `redact_spans` conserva una columna de texto libre y reemplaza correos, teléfonos, SSN, tarjetas, IBAN y direcciones IPv4 por marcadores tipados al entregar ([guía](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)) | `1.2.0` | Experimental |
+
+**Experimental y opcional:** escrituras controladas, procedimientos almacenados, modo proxy, sesiones contaminadas, comprobaciones de plan, consejos de consulta, arnés de red team y más. [Ver todas](docs/es/EXPERIMENTAL.md).
 
 ### Qué garantiza
 
@@ -265,22 +270,6 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 | 🔒 | **Falla cerrado**: si el SQL no se puede analizar, o al contexto le falta un valor que exige un filtro, la respuesta es *no* |
 
 Los límites opcionales (`max_joins`, `max_subquery_depth`, `forbid_cartesian`, `required_filters`, `masked_columns`, `aggregate_only`, `output_dialect`) están en la [referencia de políticas](docs/quickstart.md).
-
-## Cómo funciona
-
-```mermaid
-flowchart LR
-    LLM["IA / agente<br/>escribe SQL"] --> P{"Analiza con<br/>sqlglot"}
-    P -- "no se entiende" --> X["❌ Rechazado<br/>con el motivo"]
-    P --> S{"¿Una consulta de<br/>solo lectura?"}
-    S -- no --> X
-    S --> A{"¿Tablas, columnas y<br/>funciones permitidas?"}
-    A -- no --> X
-    A --> R["Inyecta filtros por fila<br/>como tablas derivadas"]
-    R --> L["Aplica el<br/>límite de filas"]
-    L --> G["Genera el SQL<br/>en tu dialecto"]
-    G --> DB[("Tu base de datos<br/>usuario de solo lectura")]
-```
 
 ## Seguridad por fila, reescrita
 
@@ -454,6 +443,14 @@ Lo que sqlglot 30.35 realmente ve en cada intento y qué hace sqlguardllm. Cada 
 ¿Encontraste cómo saltártelo? Es una vulnerabilidad: por favor [repórtala en privado](SECURITY.md).
 
 ## Dónde encaja
+
+```mermaid
+flowchart LR
+    APP["Tu app<br/>Python, Node.js, .NET"] --> G["sqlguardllm<br/>+ tu política"]
+    MCP["Claude, Cursor, VS Code<br/>por MCP"] --> G
+    G -- "permitida: SQL reescrito" --> DB[("Tu base de datos<br/>usuario de solo lectura")]
+    G -- "rechazada: el motivo" --> M["De vuelta<br/>al modelo"]
+```
 
 sqlguardllm es **una capa**, no la única. Mantén las demás:
 

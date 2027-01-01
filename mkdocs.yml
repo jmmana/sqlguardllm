@@ -38,6 +38,9 @@ nav:
   - Rules: DESIGN.md
   - Policy reference: policy-reference.md
   - Stored procedures: PROCEDURES.md
+  - Experimental features:
+      - English: EXPERIMENTAL.md
+      - Español: es/EXPERIMENTAL.md
   - SAP HANA (experimental):
       - English: HANA.md
       - Español: es/HANA.md
