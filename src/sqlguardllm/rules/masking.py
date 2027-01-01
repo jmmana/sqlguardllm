@@ -205,7 +205,9 @@ def mask_expression(column: exp.Expression, strategy: str, output_dialect: str) 
         # redact_spans cannot be done in SQL: fail closed to the whole-value mask.
         return exp.Literal.string("***")
     if strategy == "partial":
-        text = exp.cast(column.copy(), exp.DataType.build("VARCHAR(4000)"))
+        # On HANA, VARCHAR would lose non-ASCII text. The default parser reads both names.
+        kind = "NVARCHAR(4000)" if output_dialect == "hana" else "VARCHAR(4000)"
+        text = exp.cast(column.copy(), exp.DataType.build(kind))
         visible = exp.Substring(
             this=text,
             start=exp.Literal.number(1),

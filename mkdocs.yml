@@ -38,6 +38,9 @@ nav:
   - Rules: DESIGN.md
   - Policy reference: policy-reference.md
   - Stored procedures: PROCEDURES.md
+  - SAP HANA (experimental):
+      - English: HANA.md
+      - Español: es/HANA.md
   - API reference: api.md
   - Threat model:
       - English: THREAT_MODEL.md

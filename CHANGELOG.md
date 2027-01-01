@@ -7,6 +7,12 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.3.0] - 2027-01-01
+
+### Added
+
+- SAP HANA (experimental): `dialect: hana` checks read-only queries with a small dialect of its own, since sqlglot has none. It refuses what it does not reproduce token by token, functions outside a built-in list, `SYS`, `_SYS_*`, `PUBLIC` and `M_*` objects, `WITH HINT`, writes, procedures and `output_dialect`. The other dialects do not change. Joins, `WITH`, aggregates, window functions and `LIMIT` were run against SAP HANA 2.0, express edition; the rest is checked statically. See [docs/HANA.md](docs/HANA.md).
+
 ## [1.2.5] - 2026-12-31
 
 A security release: upgrading is recommended for everyone.

@@ -13,7 +13,7 @@ from sqlguardllm import Guard, Policy, ViolationCode
 
 DIALECTS = [
     "postgres", "mysql", "tsql", "oracle", "sqlite", "duckdb", "snowflake", "bigquery",
-    "trino", "clickhouse", "redshift", "databricks",
+    "trino", "clickhouse", "redshift", "databricks", "hana",
 ]  # fmt: skip
 
 

@@ -9,7 +9,7 @@ from sqlguardllm import Guard, ViolationCode
 
 DIALECTS = [
     "postgres", "mysql", "tsql", "oracle", "sqlite",
-    "duckdb", "snowflake", "bigquery", "trino", "clickhouse",
+    "duckdb", "snowflake", "bigquery", "trino", "clickhouse", "hana",
 ]  # fmt: skip
 
 REJECTED = [
