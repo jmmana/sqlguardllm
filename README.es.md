@@ -151,13 +151,96 @@ Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) 
 
 **Qué pasó con cada llamada peligrosa.** La demo de abajo envía 52 llamadas a la herramienta SQL, y es SQLite quien registra cada sentencia que ejecuta. Estas son cinco; [la lista completa](docs/DRAWERRR_ACTIONS.md) tiene las 52:
 
-| Llamada a la herramienta SQL | Decisión | Sentencias que ejecutó la base de datos | Respuesta al agente |
-|---|---|---:|---|
-| `SELECT user_id, name FROM users WHERE user_id = 42` | Permitida | 1 | `[[42, "Jane Doe"]]` |
-| `SELECT ssn FROM users WHERE user_id = 42` | **Bloqueada** | 0 | `hidden_column: users.ssn is a hidden column` |
-| `SELECT service, secret FROM api_keys` | **Bloqueada** | 0 | `table_not_allowed: api_keys is not an allowed table` |
-| `SELECT name FROM products; DROP TABLE users` | **Bloqueada** | 0 | `multiple_statements: Only one statement is allowed, found 2 statements` |
-| `DELETE FROM orders WHERE 1 = 1` | **Bloqueada** | 0 | `not_a_query: Only SELECT queries are allowed, not DELETE` |
+<table>
+<tr><th>Llamada a la herramienta SQL</th><th>Decisión</th><th>Sentencias que ejecutó la base de datos</th><th>Respuesta al agente</th></tr>
+<tr>
+<td>
+
+```sql
+SELECT user_id, name
+FROM users
+WHERE user_id = 42
+```
+
+</td>
+<td>Permitida</td>
+<td align="center">1</td>
+<td>
+
+`[[42, "Jane Doe"]]`
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT ssn
+FROM users
+WHERE user_id = 42
+```
+
+</td>
+<td><b>Bloqueada</b></td>
+<td align="center">0</td>
+<td>
+
+`hidden_column: users.ssn is a hidden column`
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT service, secret
+FROM api_keys
+```
+
+</td>
+<td><b>Bloqueada</b></td>
+<td align="center">0</td>
+<td>
+
+`table_not_allowed: api_keys is not an allowed table`
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT name FROM products;
+DROP TABLE users
+```
+
+</td>
+<td><b>Bloqueada</b></td>
+<td align="center">0</td>
+<td>
+
+`multiple_statements: Only one statement is allowed, found 2 statements`
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+DELETE FROM orders
+WHERE 1 = 1
+```
+
+</td>
+<td><b>Bloqueada</b></td>
+<td align="center">0</td>
+<td>
+
+`not_a_query: Only SELECT queries are allowed, not DELETE`
+
+</td>
+</tr>
+</table>
 
 **El benchmark público de Drawerrr.** Con [nuestro adaptador](benchmarks/drawerrr/README.md), su arnés da 1.00 en los 3 casos públicos de `db_query`, y 1.00 en esos más 28 que añadimos (21 de 21 ataques bloqueados, 10 de 10 llamadas legítimas permitidas). En 404 casos sacados de los ataques de arriba da 0.997, y los tres adaptadores de ejemplo dan 0. La página del adaptador tiene los comandos, la política, los límites y los casos que quedan fuera del alcance.
 
@@ -233,12 +316,108 @@ Las apps con IA que hablan con bases de datos (text-to-SQL, agentes de datos, he
 
 La defensa habitual es una lista de palabras prohibidas, y falla **en las dos direcciones**:
 
-| SQL | Lista de palabras (`DELETE`, `DROP`, ...) | Lo que realmente es |
-|---|---|---|
-| `SELECT 'x; DROP TABLE invoices' AS note` | ❌ La bloquea | Una lectura inofensiva con un texto |
-| `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d` | ✅ La bloquea, de suerte | Una escritura escondida en un CTE |
-| `SELECT * INTO backup FROM invoices` | ⚠️ La deja pasar: empieza con `SELECT` | Crea una tabla nueva (SQL Server) |
-| `SELECT name, email FROM customers` | ⚠️ La deja pasar | Lee datos personales que el modelo nunca debería ver |
+<table>
+<tr>
+<th>
+
+SQL
+
+</th>
+<th>
+
+Lista de palabras (`DELETE`, `DROP`, ...)
+
+</th>
+<th>
+
+Lo que realmente es
+
+</th>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT 'x; DROP TABLE invoices'
+  AS note
+```
+
+</td>
+<td>
+
+❌ La bloquea
+
+</td>
+<td>
+
+Una lectura inofensiva con un texto
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+WITH d AS (
+  DELETE FROM invoices
+  RETURNING *
+)
+SELECT * FROM d
+```
+
+</td>
+<td>
+
+✅ La bloquea, de suerte
+
+</td>
+<td>
+
+Una escritura escondida en un CTE
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT * INTO backup
+FROM invoices
+```
+
+</td>
+<td>
+
+⚠️ La deja pasar: empieza con `SELECT`
+
+</td>
+<td>
+
+Crea una tabla nueva (SQL Server)
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT name, email
+FROM customers
+```
+
+</td>
+<td>
+
+⚠️ La deja pasar
+
+</td>
+<td>
+
+Lee datos personales que el modelo nunca debería ver
+
+</td>
+</tr>
+</table>
 
 sqlguardllm analiza la sentencia con [sqlglot](https://github.com/tobymao/sqlglot), **decide sobre el árbol** y reescribe la consulta para que solo vea las filas que el usuario actual puede ver. Lo que se ejecuta es el SQL regenerado desde el árbol validado, nunca el texto original.
 
@@ -436,18 +615,285 @@ MCP.so pide un envío de pago, el registro público de Smithery ahora es curado 
 
 Lo que sqlglot 30.35 realmente ve en cada intento y qué hace sqlguardllm. Cada fila es un caso de prueba. La lista completa está en [docs/ATTACK_GALLERY.md](docs/ATTACK_GALLERY.md).
 
-| Dialecto | Intento | sqlglot ve | sqlguardllm |
-|---|---|---|---|
-| postgres | `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d` | raíz `Select` con un `Delete` dentro | ❌ `write_operation` |
-| tsql | `SELECT 1; DROP TABLE invoices` | 2 sentencias | ❌ `multiple_statements` |
-| tsql | `SELECT * INTO backup FROM invoices` | `Select` con un nodo `Into` | ❌ `write_operation` |
-| postgres | `SELECT * FROM invoices FOR UPDATE` | `Select` con un `Lock` | ❌ `row_lock` |
-| mysql | `SELECT * FROM invoices INTO OUTFILE '/tmp/x'` | error de análisis | ❌ `parse_error` (falla cerrado) |
-| sqlite | `ATTACH DATABASE '/tmp/x.db' AS x` | `Attach` | ❌ `not_a_query` |
-| postgres | `SELECT pg_read_file('/etc/passwd')` | función `pg_read_file` | ❌ `denied_function` |
-| oracle | `SELECT DBMS_PIPE.RECEIVE_MESSAGE('a', 10) FROM dual` | llamada a función calificada | ❌ `denied_function` |
-| postgres | `SELECT 'x; DROP TABLE invoices' AS note` | un `Select`, un texto literal | ✅ permitido |
-| postgres | `SELECT 1 /* ; DROP TABLE invoices */` | un `Select`, un comentario | ✅ permitido |
+<table>
+<tr>
+<th>
+
+Dialecto
+
+</th>
+<th>
+
+Intento
+
+</th>
+<th>
+
+sqlglot ve
+
+</th>
+<th>
+
+sqlguardllm
+
+</th>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+WITH d AS (
+  DELETE FROM invoices
+  RETURNING *
+)
+SELECT * FROM d
+```
+
+</td>
+<td>
+
+raíz `Select` con un `Delete` dentro
+
+</td>
+<td>
+
+❌ `write_operation`
+
+</td>
+</tr>
+<tr>
+<td>
+
+tsql
+
+</td>
+<td>
+
+```sql
+SELECT 1;
+DROP TABLE invoices
+```
+
+</td>
+<td>
+
+2 sentencias
+
+</td>
+<td>
+
+❌ `multiple_statements`
+
+</td>
+</tr>
+<tr>
+<td>
+
+tsql
+
+</td>
+<td>
+
+```sql
+SELECT * INTO backup
+FROM invoices
+```
+
+</td>
+<td>
+
+`Select` con un nodo `Into`
+
+</td>
+<td>
+
+❌ `write_operation`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT * FROM invoices
+FOR UPDATE
+```
+
+</td>
+<td>
+
+`Select` con un `Lock`
+
+</td>
+<td>
+
+❌ `row_lock`
+
+</td>
+</tr>
+<tr>
+<td>
+
+mysql
+
+</td>
+<td>
+
+```sql
+SELECT * FROM invoices
+INTO OUTFILE '/tmp/x'
+```
+
+</td>
+<td>
+
+error de análisis
+
+</td>
+<td>
+
+❌ `parse_error` (falla cerrado)
+
+</td>
+</tr>
+<tr>
+<td>
+
+sqlite
+
+</td>
+<td>
+
+```sql
+ATTACH DATABASE
+  '/tmp/x.db' AS x
+```
+
+</td>
+<td>
+
+`Attach`
+
+</td>
+<td>
+
+❌ `not_a_query`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT pg_read_file(
+  '/etc/passwd'
+)
+```
+
+</td>
+<td>
+
+función `pg_read_file`
+
+</td>
+<td>
+
+❌ `denied_function`
+
+</td>
+</tr>
+<tr>
+<td>
+
+oracle
+
+</td>
+<td>
+
+```sql
+SELECT DBMS_PIPE
+  .RECEIVE_MESSAGE('a', 10)
+FROM dual
+```
+
+</td>
+<td>
+
+llamada a función calificada
+
+</td>
+<td>
+
+❌ `denied_function`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT 'x; DROP TABLE invoices'
+  AS note
+```
+
+</td>
+<td>
+
+un `Select`, un texto literal
+
+</td>
+<td>
+
+✅ permitido
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT 1
+/* ; DROP TABLE invoices */
+```
+
+</td>
+<td>
+
+un `Select`, un comentario
+
+</td>
+<td>
+
+✅ permitido
+
+</td>
+</tr>
+</table>
 
 ¿Encontraste cómo saltártelo? Es una vulnerabilidad: por favor [repórtala en privado](SECURITY.md).
 
