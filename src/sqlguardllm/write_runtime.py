@@ -165,7 +165,7 @@ class WriteRuntime:
         return name
 
     def _suffix(self) -> str:
-        if self._dialect in ("postgres", "mysql"):
+        if self._dialect in ("postgres", "mysql", "mariadb"):
             return " FOR UPDATE"
         return ""
 

@@ -24,8 +24,8 @@ from sqlguardllm._names import TableName, norm, table_name
 from sqlguardllm.rules._whole_row import schema_columns
 
 # A dotted name is never a path into a column here: PostgreSQL needs parentheses (`(col).field`),
-# SQL Server only has method calls, MySQL and SQLite have no such types.
-_NO_PATH_DIALECTS = frozenset({"postgres", "mysql", "sqlite", "tsql"})
+# SQL Server only has method calls, MySQL, MariaDB and SQLite have no such types.
+_NO_PATH_DIALECTS = frozenset({"postgres", "mysql", "mariadb", "sqlite", "tsql"})
 # `a.b` falls back to field `b` of column `a` when table `a` has no column `b`.
 _FALLBACK_DIALECTS = frozenset({"duckdb", "spark", "spark2", "databricks", "hive"})
 # The only nodes that can hold an indirect read. Most nodes are none of these.

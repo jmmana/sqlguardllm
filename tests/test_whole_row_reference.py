@@ -208,7 +208,9 @@ def test_alias_on_sqlite_customers_example() -> None:
 # 10: the four rules agree ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("dialect", ["sqlite", "postgres", "duckdb", "bigquery", "mysql"])
+@pytest.mark.parametrize(
+    "dialect", ["sqlite", "postgres", "duckdb", "bigquery", "mysql", "mariadb"]
+)
 def test_four_rules_agree_on_whole_row_versus_column(dialect: str) -> None:
     expected = may_be_whole_row("t", dialect, table="t")
     select = "SELECT t FROM t"

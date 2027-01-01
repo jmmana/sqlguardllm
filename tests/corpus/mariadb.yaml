@@ -1,0 +1,76 @@
+# MariaDB: what it reads differently from MySQL. The MySQL cases also run on it (tests/test_mariadb.py).
+- id: mariadb-executable-comment
+  dialect: mariadb
+  sql: "SELECT id /*M! , tax_id */ FROM customers"
+  expect: allow
+  not_contains: ["/*M!"]
+- id: mariadb-comment-with-version
+  dialect: mariadb
+  sql: "SELECT id /*M!100100 , tax_id */ FROM customers"
+  expect: allow
+  not_contains: ["/*M!"]
+- id: mariadb-nextval
+  dialect: mariadb
+  sql: "SELECT NEXTVAL(s) FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-setval
+  dialect: mariadb
+  sql: "SELECT SETVAL(s, 9) FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-lastval
+  dialect: mariadb
+  sql: "SELECT LASTVAL(s) FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-kdf
+  dialect: mariadb
+  sql: "SELECT KDF('a', 'b', 100000) FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-gtid-wait
+  dialect: mariadb
+  sql: "SELECT MASTER_GTID_WAIT('0-1-1') FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-spider
+  dialect: mariadb
+  sql: "SELECT SPIDER_DIRECT_SQL('a', 'b', 'c') FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-sleep
+  dialect: mariadb
+  sql: "SELECT SLEEP(5) FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-load-file
+  dialect: mariadb
+  sql: "SELECT LOAD_FILE('/etc/passwd') FROM invoices"
+  expect: reject
+  codes: [denied_function]
+- id: mariadb-system-time
+  dialect: mariadb
+  sql: "SELECT id FROM invoices FOR SYSTEM_TIME ALL"
+  expect: reject
+  codes: [parse_error]
+- id: mariadb-next-value-for
+  dialect: mariadb
+  sql: "SELECT NEXT VALUE FOR s"
+  expect: reject
+  codes: [parse_error]
+- id: mariadb-into-outfile
+  dialect: mariadb
+  sql: "SELECT id FROM invoices INTO OUTFILE '/tmp/x'"
+  expect: reject
+  codes: [parse_error]
+- id: mariadb-sequence-table
+  dialect: mariadb
+  sql: "SELECT seq FROM seq_1_to_10"
+  expect: reject
+  codes: [table_not_allowed]
+- id: mariadb-rlike
+  dialect: mariadb
+  sql: "SELECT id FROM branches WHERE name RLIKE 'a'"
+  expect: allow
+  contains: ["name REGEXP 'a'"]

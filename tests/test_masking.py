@@ -114,6 +114,7 @@ def test_masked_columns_outside_the_select_list_are_rejected(sql: str) -> None:
     [
         ("postgres", "ENCODE(SHA256(CONVERT_TO(CAST(email AS TEXT), 'UTF8')), 'hex') AS email"),
         ("mysql", "SHA2(CAST(email AS CHAR), 256) AS email"),
+        ("mariadb", "SHA2(CAST(email AS CHAR), 256) AS email"),
         ("tsql", "HASHBYTES('SHA2_256'"),
         ("oracle", "STANDARD_HASH(TO_CHAR(email), 'SHA256')"),
         ("snowflake", "SHA2(CAST(email AS VARCHAR), 256) AS email"),

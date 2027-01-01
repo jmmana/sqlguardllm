@@ -8,7 +8,7 @@ from conftest import CONTEXT, standard_policy
 from sqlguardllm import Guard, ViolationCode
 
 DIALECTS = [
-    "postgres", "mysql", "tsql", "oracle", "sqlite",
+    "postgres", "mysql", "mariadb", "tsql", "oracle", "sqlite",
     "duckdb", "snowflake", "bigquery", "trino", "clickhouse", "hana",
 ]  # fmt: skip
 

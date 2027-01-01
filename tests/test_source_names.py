@@ -12,7 +12,7 @@ import pytest
 from sqlguardllm import Guard, Policy, ViolationCode
 
 DIALECTS = [
-    "postgres", "mysql", "tsql", "oracle", "sqlite", "duckdb", "snowflake", "bigquery",
+    "postgres", "mysql", "mariadb", "tsql", "oracle", "sqlite", "duckdb", "snowflake", "bigquery",
     "trino", "clickhouse", "redshift", "databricks", "hana",
 ]  # fmt: skip
 
@@ -45,7 +45,7 @@ def test_a_shared_name_hides_nothing(dialect: str, sql: str) -> None:
     assert not result.ok, result.sql
 
 
-@pytest.mark.parametrize("dialect", ["mysql", "clickhouse"])
+@pytest.mark.parametrize("dialect", ["mysql", "mariadb", "clickhouse"])
 def test_hidden_column_through_another_spelling_of_an_alias(dialect: str) -> None:
     result = guard(dialect).check("SELECT C.email FROM customers c")
     assert result.codes == {ViolationCode.HIDDEN_COLUMN}

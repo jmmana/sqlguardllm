@@ -20,7 +20,7 @@ from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
-from sqlguardllm.dialects import Hana  # noqa: F401 - registers "hana" in sqlglot
+from sqlguardllm.dialects import Hana, MariaDB  # noqa: F401 - registers them in sqlglot
 from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy

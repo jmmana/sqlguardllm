@@ -364,6 +364,31 @@ BY_DIALECT: dict[str, frozenset[str]] = {
 }
 
 
+# MariaDB has the functions of MySQL, and these of its own.
+BY_DIALECT["mariadb"] = BY_DIALECT["mysql"] | {
+    # Sequences: the first two change them, the last one reads one that is not in the policy
+    "nextval",
+    "setval",
+    "lastval",
+    # Wait for replication or for the cluster, up to forever
+    "master_gtid_wait",
+    "wsrep_sync_wait_upto_gtid",
+    # A position in the binary log, and the state of the cluster
+    "binlog_gtid_pos",
+    "wsrep_last_seen_gtid",
+    "wsrep_last_written_gtid",
+    # As many rounds of hashing as the query asks for
+    "kdf",
+    # Run SQL on another server (Spider), or a command in Mroonga
+    "spider_direct_sql",
+    "spider_bg_direct_sql",
+    "spider_copy_tables",
+    "spider_flush_table_mon_list",
+    "spider_ping_table",
+    "mroonga_command",
+}
+
+
 def default_denylist(dialect: str) -> frozenset[str]:
     """The built-in denylist for a dialect."""
     return COMMON | BY_DIALECT.get(dialect, frozenset())

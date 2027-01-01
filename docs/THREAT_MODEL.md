@@ -69,7 +69,7 @@ Places where sqlglot's tree did not say what the real engine would do. Each was 
 | `TOP n PERCENT`, `FETCH FIRST n PERCENT` and `WITH TIES` (0.3.0a1) | sqlglot keeps the flags in `limit_options`; the limit rule looked elsewhere, so `max_rows` was bypassed | Any inexact limit is replaced with a plain limit of `max_rows` |
 | Column names in another case on MySQL (fixed, found by the fuzzer) | MySQL ignores the case of column names, even quoted, but sqlglot's MySQL dialect is case-sensitive (MySQL table names can be), so `SELECT EMAIL FROM customers` skipped the hidden-column rule and `PHONE` skipped masking | Hidden and masked columns are matched case-insensitively in every dialect, which can only reject or mask more |
 
-The baseline attacks and allowed queries run in all ten supported dialects (`tests/test_dialect_matrix.py`), and the rewritten SQL runs on PostgreSQL 16, MySQL 8, SQL Server 2022, DuckDB and SQLite (`tests/engines/`, `.github/workflows/engines.yml`).
+The baseline attacks and allowed queries run in every supported dialect (`tests/test_dialect_matrix.py`), and the rewritten SQL runs on PostgreSQL 16, MySQL 8, MariaDB 11.8, SQL Server 2022, DuckDB and SQLite (`tests/engines/`, `.github/workflows/engines.yml`).
 
 ## Fuzzing with canary data
 
@@ -82,7 +82,7 @@ The corpus holds the attacks someone thought of. `tests/fuzz/` searches for the 
 
 Every example is also checked for `max_rows`, for `check()` never raising (and never rejecting without a reason), and for idempotence: the guard accepts its own output, and checking it again changes nothing, or, where a row filter or a mask is applied again (by design), returns the same rows.
 
-A pull request runs 300 examples on SQLite and DuckDB with a fixed seed (a few seconds); every night `.github/workflows/engines.yml` runs 20,000 with a new seed on PostgreSQL 16, MySQL 8, SQL Server 2022, DuckDB and SQLite. The seed and the count are printed, so any run replays exactly, and a failure is shrunk to a short query and appended to `tests/corpus/fuzz_regressions.yaml`, which the corpus test, the fuzz regression test and the conformance clients replay from then on. Statistics of a run are in `research/results/fuzz.json`.
+A pull request runs 300 examples on SQLite and DuckDB with a fixed seed (a few seconds); every night `.github/workflows/engines.yml` runs 20,000 with a new seed on PostgreSQL 16, MySQL 8, MariaDB 11.8, SQL Server 2022, DuckDB and SQLite. The seed and the count are printed, so any run replays exactly, and a failure is shrunk to a short query and appended to `tests/corpus/fuzz_regressions.yaml`, which the corpus test, the fuzz regression test and the conformance clients replay from then on. Statistics of a run are in `research/results/fuzz.json`.
 
 ### What it cannot prove
 

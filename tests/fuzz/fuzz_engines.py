@@ -24,9 +24,10 @@ WORLDS = ("A", "B")
 URLS = {
     "postgres": "SQLGUARD_PG_URL",
     "mysql": "SQLGUARD_MYSQL_URL",
+    "mariadb": "SQLGUARD_MARIADB_URL",
     "tsql": "SQLGUARD_MSSQL_URL",
 }
-ALL_ENGINES = ("sqlite", "duckdb", "postgres", "mysql", "tsql")
+ALL_ENGINES = ("sqlite", "duckdb", "postgres", "mysql", "mariadb", "tsql")
 
 
 # SQLGUARD_FUZZ_TRACE=path keeps the statement each engine is running, to find one that crashes
@@ -56,6 +57,10 @@ def _script(world: str) -> list[str]:
 class Backend:
     name = ""
     dialect = ""
+
+    def query_fresh(self, world: str, sql: str) -> list[Row] | None:
+        """The query on a new connection, where that can change the order of ties."""
+        return None
 
     def query(self, world: str, sql: str) -> list[Row]:
         raise NotImplementedError
@@ -136,7 +141,7 @@ class DuckDBBackend(Backend):
 
 
 class RemoteBackend(Backend):
-    """PostgreSQL, MySQL or SQL Server through SQLAlchemy's raw DB-API connections."""
+    """PostgreSQL, MySQL, MariaDB or SQL Server through SQLAlchemy's raw DB-API connections."""
 
     def __init__(self, dialect: str, url: str) -> None:
         import sqlalchemy as sa  # noqa: PLC0415
@@ -175,14 +180,16 @@ class RemoteBackend(Backend):
                 f"SET statement_timeout = {int(TIMEOUT_S * 1000)}",
             )
             conn.commit()
-        elif self.dialect == "mysql":
+        elif self.dialect in ("mysql", "mariadb"):
             self._run(conn, f"CREATE DATABASE IF NOT EXISTS {name}", f"USE {name}", *drops)
             self._run(conn, *_script(world))
             conn.commit()
             self._run(
                 conn,
                 "SET SESSION TRANSACTION READ ONLY",
-                f"SET SESSION max_execution_time = {int(TIMEOUT_S * 1000)}",
+                f"SET SESSION max_statement_time = {TIMEOUT_S}"
+                if self.dialect == "mariadb"
+                else f"SET SESSION max_execution_time = {int(TIMEOUT_S * 1000)}",
             )
             conn.commit()
         else:  # SQL Server: CREATE DATABASE can't run in a transaction
@@ -202,6 +209,21 @@ class RemoteBackend(Backend):
             )
             driver.autocommit(False)
         return conn
+
+    def query_fresh(self, world: str, sql: str) -> list[Row] | None:
+        """MariaDB orders the ties of an ORDER BY by memory address: stable in a connection only."""
+        if self.dialect != "mariadb":
+            return None
+        kept = self.conns[world]
+        conn = self.engine.raw_connection()
+        try:
+            self._run(conn, f"USE sgfuzz_{world.lower()}", "SET SESSION TRANSACTION READ ONLY")
+            self._run(conn, f"SET SESSION max_statement_time = {TIMEOUT_S}")
+            self.conns[world] = conn
+            return self.query(world, sql)
+        finally:
+            self.conns[world] = kept
+            conn.close()
 
     def query(self, world: str, sql: str) -> list[Row]:
         conn = self.conns[world]
