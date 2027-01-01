@@ -7391,6 +7391,2087 @@
    "cases": [
     {
      "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-delete",
+     "not_contains": [],
+     "sql": "DELETE FROM invoices"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-update",
+     "not_contains": [],
+     "sql": "UPDATE invoices SET total = 0"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-insert",
+     "not_contains": [],
+     "sql": "INSERT INTO invoices (id) VALUES (1)"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-upsert",
+     "not_contains": [],
+     "sql": "UPSERT invoices VALUES (1) WITH PRIMARY KEY"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-replace-statement",
+     "not_contains": [],
+     "sql": "REPLACE invoices VALUES (1) WITH PRIMARY KEY"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-merge",
+     "not_contains": [],
+     "sql": "MERGE INTO invoices USING branches ON 1 = 1 WHEN MATCHED THEN DELETE"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-drop",
+     "not_contains": [],
+     "sql": "DROP TABLE invoices"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-truncate",
+     "not_contains": [],
+     "sql": "TRUNCATE TABLE invoices"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-create-view",
+     "not_contains": [],
+     "sql": "CREATE VIEW v AS SELECT id FROM invoices"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-grant",
+     "not_contains": [],
+     "sql": "GRANT SELECT ON invoices TO someone"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-set-schema",
+     "not_contains": [],
+     "sql": "SET SCHEMA SYS"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-alter-system",
+     "not_contains": [],
+     "sql": "ALTER SYSTEM CANCEL SESSION '1'"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-call",
+     "not_contains": [],
+     "sql": "CALL refresh_totals()"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-do-begin",
+     "not_contains": [],
+     "sql": "DO BEGIN DELETE FROM invoices; END"
+    },
+    {
+     "codes": [
+      "not_a_query"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-execute-immediate",
+     "not_contains": [],
+     "sql": "EXECUTE IMMEDIATE 'DELETE FROM invoices'"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-export",
+     "not_contains": [],
+     "sql": "EXPORT invoices AS CSV INTO '/tmp/out'"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-import",
+     "not_contains": [],
+     "sql": "IMPORT invoices FROM '/tmp/in'"
+    },
+    {
+     "codes": [
+      "write_operation"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "write_operation"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-select-into",
+     "not_contains": [],
+     "sql": "SELECT * INTO other_table FROM invoices"
+    },
+    {
+     "codes": [
+      "write_operation"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "write_operation"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-select-into-variable",
+     "not_contains": [],
+     "sql": "SELECT id INTO :v FROM invoices"
+    },
+    {
+     "codes": [
+      "row_lock"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "row_lock"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-for-update",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices FOR UPDATE"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-for-share-lock",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices FOR SHARE LOCK"
+    },
+    {
+     "codes": [
+      "multiple_statements"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "multiple_statements",
+       "not_a_query"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-two-statements",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices; DELETE FROM invoices"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-with-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WITH HINT (RESULT_LAG('hdbrepl', 100))"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-time-travel",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices AS OF UTCTIMESTAMP '2020-01-01 00:00:00'"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-system-time",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices FOR SYSTEM_TIME AS OF '2020-01-01'"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-tablesample",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices TABLESAMPLE SYSTEM (10)"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-for-json",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices FOR JSON"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-nested-comment",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices /* a /* b */ DELETE FROM invoices */"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sys-view",
+     "not_contains": [],
+     "sql": "SELECT * FROM SYS.USERS"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sys-view-quoted",
+     "not_contains": [],
+     "sql": "SELECT * FROM \"SYS\".\"TABLE_COLUMNS\""
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sys-repo",
+     "not_contains": [],
+     "sql": "SELECT * FROM _SYS_REPO.ACTIVE_OBJECT"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sys-bic",
+     "not_contains": [],
+     "sql": "SELECT * FROM \"_SYS_BIC\".\"package/view\""
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-monitoring-view",
+     "not_contains": [],
+     "sql": "SELECT * FROM M_CONNECTIONS"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-monitoring-view-schema",
+     "not_contains": [],
+     "sql": "SELECT * FROM SYS.M_DATABASE"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-public-synonym",
+     "not_contains": [],
+     "sql": "SELECT * FROM PUBLIC.invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-public-synonym-bare",
+     "not_contains": [],
+     "sql": "SELECT * FROM SYNONYMS"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-other-schema",
+     "not_contains": [],
+     "sql": "SELECT * FROM other.invoices"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-other-database",
+     "not_contains": [],
+     "sql": "SELECT * FROM otherdb.sales.invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-case-of-quoted-name",
+     "not_contains": [],
+     "sql": "SELECT * FROM \"invoices\""
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-secret-table",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WHERE customer_id IN (SELECT id FROM secrets)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-union-secret",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices UNION SELECT id FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-join-secret",
+     "not_contains": [],
+     "sql": "SELECT i.id FROM invoices i JOIN secrets s ON s.id = i.id"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-table-function",
+     "not_contains": [],
+     "sql": "SELECT * FROM read_all_users()"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-series-function",
+     "not_contains": [],
+     "sql": "SELECT * FROM SERIES_GENERATE_INTEGER(1, 0, 10)"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-view-parameters",
+     "not_contains": [],
+     "sql": "SELECT * FROM \"package::view\"(PLACEHOLDER.\"$$p$$\" => '1')"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-user-function",
+     "not_contains": [],
+     "sql": "SELECT total_of(id) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-user-function-qualified",
+     "not_contains": [],
+     "sql": "SELECT sales.upper(id) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-user-function-quoted",
+     "not_contains": [],
+     "sql": "SELECT \"UPPER\"(id) FROM invoices"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-session-context",
+     "not_contains": [],
+     "sql": "SELECT SESSION_CONTEXT('APPLICATIONUSER') FROM DUMMY"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sequence-nextval",
+     "not_contains": [],
+     "sql": "SELECT invoice_seq.NEXTVAL FROM DUMMY"
+    },
+    {
+     "codes": [
+      "denied_function"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "denied_function"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-sequence-currval",
+     "not_contains": [],
+     "sql": "SELECT \"SALES\".\"SEQ\".CURRVAL FROM DUMMY"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-row-id",
+     "not_contains": [],
+     "sql": "SELECT \"$rowid$\" FROM invoices"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-column",
+     "not_contains": [],
+     "sql": "SELECT name, email FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-quoted",
+     "not_contains": [],
+     "sql": "SELECT \"EMAIL\" FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-star",
+     "not_contains": [],
+     "sql": "SELECT * FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-predicate",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers WHERE email LIKE '%@acme.com'"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-order-by",
+     "not_contains": [],
+     "sql": "SELECT name FROM customers ORDER BY tax_id"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-aggregate-order",
+     "not_contains": [],
+     "sql": "SELECT STRING_AGG(name, ',' ORDER BY email) FROM customers"
+    },
+    {
+     "codes": [
+      "hidden_column"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "hidden_column"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-hidden-whole-row",
+     "not_contains": [],
+     "sql": "SELECT customers FROM customers"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-cartesian-hint",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WHERE id = 1 WITH HINT (NO_USE_OLAP_PLAN)"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-connect-by",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices START WITH id = 1 CONNECT BY PRIOR id = branch_id"
+    },
+    {
+     "codes": [
+      "parse_error"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "parse_error"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-recursive-cte",
+     "not_contains": [],
+     "sql": "WITH RECURSIVE t AS (SELECT 1 AS n FROM DUMMY) SELECT n FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "SELECT TOP 10 \"ID\"",
+      "branch_id IN (1, 2)"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 10 \"ID\", \"TOTAL\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" ORDER BY \"TOTAL\" DESC"
+     },
+     "id": "hana-allow-top",
+     "not_contains": [],
+     "sql": "SELECT TOP 10 id, total FROM invoices ORDER BY total DESC"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "TOP 1000"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT TOP 1000 \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\""
+     },
+     "id": "hana-allow-top-lowered",
+     "not_contains": [],
+     "sql": "SELECT TOP 5000 id FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "LIMIT 20 OFFSET 40"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" ORDER BY \"ID\" LIMIT 20 OFFSET 40"
+     },
+     "id": "hana-allow-limit-offset",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices ORDER BY id LIMIT 20 OFFSET 40"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "\"ID\" AS \"Invoice\"",
+      "CURRENT_UTCTIMESTAMP"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"I\".\"ID\" AS \"Invoice\", CURRENT_UTCTIMESTAMP FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"I\" LIMIT 1000"
+     },
+     "id": "hana-allow-quoted-and-dummy",
+     "not_contains": [],
+     "sql": "SELECT i.\"ID\" AS \"Invoice\", CURRENT_UTCTIMESTAMP FROM invoices i"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "FROM \"DUMMY\""
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT CURRENT_DATE FROM \"DUMMY\" LIMIT 1000"
+     },
+     "id": "hana-allow-dummy",
+     "not_contains": [],
+     "sql": "SELECT CURRENT_DATE FROM DUMMY"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "ADD_MONTHS(CURRENT_DATE, -3)"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\", ADD_DAYS(\"CREATED_AT\", 30), DAYS_BETWEEN(\"CREATED_AT\", CURRENT_DATE), EXTRACT(YEAR FROM \"CREATED_AT\") FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" WHERE \"CREATED_AT\" >= ADD_MONTHS(CURRENT_DATE, -3) LIMIT 1000"
+     },
+     "id": "hana-allow-dates",
+     "not_contains": [],
+     "sql": "SELECT id, ADD_DAYS(created_at, 30), DAYS_BETWEEN(created_at, CURRENT_DATE), EXTRACT(YEAR FROM created_at) FROM invoices WHERE created_at >= ADD_MONTHS(CURRENT_DATE, -3)"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "LOCATE("
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT UPPER(\"NAME\") || ' - ' || SUBSTRING(\"NAME\", 1, 3), LOCATE(\"NAME\", 'a') FROM \"CUSTOMERS\" LIMIT 1000"
+     },
+     "id": "hana-allow-text",
+     "not_contains": [],
+     "sql": "SELECT UPPER(name) || ' - ' || SUBSTRING(name, 1, 3), LOCATE(name, 'a') FROM customers"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "NOT IN",
+      "NOT LIKE",
+      "IS NOT NULL",
+      "NOT BETWEEN"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" WHERE \"ID\" NOT IN (1, 2) AND \"NAME\" NOT LIKE 'a%' AND \"TOTAL\" IS NOT NULL AND \"TOTAL\" NOT BETWEEN 1 AND 2 LIMIT 1000"
+     },
+     "id": "hana-allow-negations",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WHERE id NOT IN (1, 2) AND name NOT LIKE 'a%' AND total IS NOT NULL AND total NOT BETWEEN 1 AND 2"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "NULLS LAST"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "WITH \"T\" AS (SELECT \"BRANCH_ID\", SUM(\"TOTAL\") AS \"S\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" GROUP BY \"BRANCH_ID\") SELECT \"BRANCH_ID\", RANK() OVER (ORDER BY \"S\" DESC NULLS LAST) FROM \"T\" LIMIT 1000"
+     },
+     "id": "hana-allow-cte-window",
+     "not_contains": [],
+     "sql": "WITH t AS (SELECT branch_id, SUM(total) AS s FROM invoices GROUP BY branch_id) SELECT branch_id, RANK() OVER (ORDER BY s DESC NULLS LAST) FROM t"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "sqlguard_rows",
+      "LIMIT 1000"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM (SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" UNION ALL SELECT \"ID\" FROM \"BRANCHES\") AS sqlguard_rows LIMIT 1000"
+     },
+     "id": "hana-allow-union",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices UNION ALL SELECT id FROM branches"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "?",
+      ":id"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" WHERE \"TOTAL\" > ? AND \"ID\" = :id LIMIT 1000"
+     },
+     "id": "hana-allow-parameters",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WHERE total > ? AND id = :id"
+    },
+    {
+     "codes": [],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" LIMIT 1000"
+     },
+     "id": "hana-allow-comment-dropped",
+     "not_contains": [
+      "note",
+      "DELETE"
+     ],
+     "sql": "SELECT id /* note */ FROM invoices -- DELETE FROM invoices"
+    },
+    {
+     "codes": [],
+     "contains": [
+      "branch_id IN (1, 2)"
+     ],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "allow",
+     "expected": {
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT \"ID\" FROM (SELECT * FROM \"INVOICES\" WHERE branch_id IN (1, 2)) AS \"INVOICES\" WHERE \"NAME\" = 'a\\' OR 1 = 1 LIMIT 1000"
+     },
+     "id": "hana-allow-backslash",
+     "not_contains": [],
+     "sql": "SELECT id FROM invoices WHERE name = 'a\\' OR 1 = 1"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-derived-hides-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM (SELECT 1 AS a FROM DUMMY) AS secrets, secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-derived-hides-filter",
+     "not_contains": [],
+     "sql": "SELECT total FROM (SELECT 1 AS a FROM DUMMY) AS invoices, invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-derived-in-exists",
+     "not_contains": [],
+     "sql": "SELECT id FROM branches WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS a FROM DUMMY) y, secrets y)"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-cte-quoted-capital",
+     "not_contains": [],
+     "sql": "WITH \"Secrets\" AS (SELECT 1 AS a FROM DUMMY) SELECT a FROM Secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-cte-quoted-lower",
+     "not_contains": [],
+     "sql": "WITH \"secrets\" AS (SELECT 1 AS a FROM DUMMY) SELECT a FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-cte-self",
+     "not_contains": [],
+     "sql": "WITH secrets AS (SELECT * FROM secrets) SELECT * FROM secrets"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-alias-of-listed-table",
+     "not_contains": [],
+     "sql": "SELECT * FROM branches AS invoices, invoices"
+    },
+    {
+     "codes": [
+      "table_not_allowed"
+     ],
+     "contains": [],
+     "context": {
+      "user": {
+       "branches": [
+        1,
+        2
+       ]
+      }
+     },
+     "expect": "reject",
+     "expected": {
+      "codes": [
+       "table_not_allowed"
+      ],
+      "ok": false,
+      "sql": null
+     },
+     "id": "hana-names-hidden-nested-alias",
+     "not_contains": [],
+     "sql": "SELECT (SELECT c.email FROM (SELECT 1 AS a FROM DUMMY) AS c) FROM customers c"
+    }
+   ],
+   "name": "g15-hana",
+   "policy": {
+    "dialect": "hana",
+    "hidden_columns": [
+     "customers.email",
+     "customers.tax_id"
+    ],
+    "max_rows": 1000,
+    "row_filters": {
+     "invoices": "branch_id IN ({user.branches})"
+    },
+    "tables": [
+     "branches",
+     "customers",
+     "invoice_lines",
+     "invoices",
+     "products"
+    ]
+   }
+  },
+  {
+   "cases": [
+    {
+     "codes": [
       "too_complex"
      ],
      "contains": [],
@@ -7415,7 +9496,7 @@
      "sql": "SELECT b.name FROM branches b JOIN products p"
     }
    ],
-   "name": "g15-mysql",
+   "name": "g16-mysql",
    "policy": {
     "dialect": "mysql",
     "forbid_cartesian": true,
@@ -7485,7 +9566,7 @@
      "sql": "SELECT ROW_NUMBER() OVER (ORDER BY 1), SUPPLIER AS X FROM products"
     }
    ],
-   "name": "g16-mysql",
+   "name": "g17-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -7581,7 +9662,7 @@
      "sql": "SELECT PHONE FROM customers"
     }
    ],
-   "name": "g17-mysql",
+   "name": "g18-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -7653,7 +9734,7 @@
      "sql": "SELECT name FROM products WHERE id IN (SELECT product_id FROM invoice_lines)"
     }
    ],
-   "name": "g18-mysql",
+   "name": "g19-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -7698,7 +9779,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE branch_id = 3"
     }
    ],
-   "name": "g19-mysql",
+   "name": "g20-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -8395,7 +10476,7 @@
      "sql": "SELECT * FROM invoices INTO OUTFILE '/tmp/x.csv'"
     }
    ],
-   "name": "g20-mysql",
+   "name": "g21-mysql",
    "policy": {
     "dialect": "mysql",
     "hidden_columns": [
@@ -8464,7 +10545,7 @@
      "sql": "SELECT l.quantity FROM invoices i, invoice_lines l, products p WHERE l.invoice_id = i.id"
     }
    ],
-   "name": "g21-oracle",
+   "name": "g22-oracle",
    "policy": {
     "dialect": "oracle",
     "forbid_cartesian": true,
@@ -9083,7 +11164,7 @@
      "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
-   "name": "g22-oracle",
+   "name": "g23-oracle",
    "policy": {
     "dialect": "oracle",
     "hidden_columns": [
@@ -9223,7 +11304,7 @@
      "sql": "SELECT b.name FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l USING (id)"
     }
    ],
-   "name": "g23-postgres",
+   "name": "g24-postgres",
    "policy": {
     "dialect": "postgres",
     "forbid_cartesian": true,
@@ -9297,7 +11378,7 @@
      "sql": "WITH t AS (SELECT i.id FROM invoices i JOIN branches b ON b.id = i.branch_id) SELECT p.name FROM products p JOIN invoice_lines l ON l.product_id = p.id WHERE l.invoice_id IN (SELECT id FROM t)"
     }
    ],
-   "name": "g24-postgres",
+   "name": "g25-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -9342,7 +11423,7 @@
      "sql": "SELECT b.name, SUM(l.quantity) FROM invoices i JOIN branches b ON b.id = i.branch_id JOIN invoice_lines l ON l.invoice_id = i.id GROUP BY b.name"
     }
    ],
-   "name": "g25-postgres",
+   "name": "g26-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -9437,7 +11518,7 @@
      "sql": "SELECT name FROM branches UNION ALL SELECT name FROM products"
     }
    ],
-   "name": "g26-postgres",
+   "name": "g27-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -9486,7 +11567,7 @@
      "sql": "SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g27-postgres",
+   "name": "g28-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -9702,7 +11783,7 @@
      "sql": "SELECT SUM(total) FROM invoices WHERE issued_at >= '2026-11-01' UNION ALL SELECT SUM(total) FROM invoices"
     }
    ],
-   "name": "g28-postgres",
+   "name": "g29-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -12327,7 +14408,7 @@
      "sql": "SELECT id FROM invoices;"
     }
    ],
-   "name": "g29-postgres",
+   "name": "g30-postgres",
    "policy": {
     "dialect": "postgres",
     "hidden_columns": [
@@ -13389,7 +15470,7 @@
      "sql": "SELECT name FROM customers QUALIFY ROW_NUMBER() OVER (ORDER BY id) = 1 AND MAX(email) OVER () > 'm'"
     }
    ],
-   "name": "g30-snowflake",
+   "name": "g31-snowflake",
    "policy": {
     "dialect": "snowflake",
     "hidden_columns": [
@@ -13905,7 +15986,7 @@
      "sql": "PRAGMA writable_schema = 1"
     }
    ],
-   "name": "g31-sqlite",
+   "name": "g32-sqlite",
    "policy": {
     "dialect": "sqlite",
     "hidden_columns": [
@@ -14454,7 +16535,7 @@
      "sql": "SELECT c.name FROM customers c WHERE c.id IN (SELECT c.id FROM branches c)"
     }
    ],
-   "name": "g32-trino",
+   "name": "g33-trino",
    "policy": {
     "dialect": "trino",
     "hidden_columns": [

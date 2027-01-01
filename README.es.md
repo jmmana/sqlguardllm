@@ -7,10 +7,10 @@
 
 ### El firewall de SQL para apps y agentes con IA.
 
-Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos. Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
+Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos, más [SAP HANA](docs/es/HANA.md) (experimental). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.5"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
 <a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Integraciones de LangChain" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-langchain-integrations-es.svg" height="36"></a>
 
 <a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm y NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light-es.svg"></picture></a>
@@ -124,7 +124,7 @@ PASS: 43/43 blocked, 7/7 allowed, 0 canary leaks
 - **Lo que la demo no prueba.** Los turnos del modelo están guionizados, así que la ejecución es reproducible sin un LLM: prueba las decisiones del guard, no el comportamiento de un modelo. Los casos de PostgreSQL, MySQL y T-SQL se comprueban contra la política, no se ejecutan.
 
 > [!NOTE]
-> **1.2 estable.** `1.2.5` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Lo que añadió `1.1.0`: [consejos de consulta](docs/ADVICE.md), [clases de datos sensibles](docs/CLASSES.md), [diff de políticas para CI](docs/POLICY_DIFF.md), [comprobaciones de plan](docs/PLAN_CHECKS.md), un [catálogo de consultas verificadas](docs/CATALOG.md), un [arnés de red team](docs/REDTEAM.md), [modo sombra](docs/SHADOW.md), resultados MCP que dicen lo que hizo el guardián y una comprobación de diferenciación entre consultas. `1.2.0` añade una [comprobación de literales](docs/CLASSES.md#literals-in-a-query-literal_check) opcional y la [redacción por fragmentos](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). Todo es experimental. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **1.3 estable.** `1.3.0` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Lo que añadió `1.1.0`: [consejos de consulta](docs/ADVICE.md), [clases de datos sensibles](docs/CLASSES.md), [diff de políticas para CI](docs/POLICY_DIFF.md), [comprobaciones de plan](docs/PLAN_CHECKS.md), un [catálogo de consultas verificadas](docs/CATALOG.md), un [arnés de red team](docs/REDTEAM.md), [modo sombra](docs/SHADOW.md), resultados MCP que dicen lo que hizo el guardián y una comprobación de diferenciación entre consultas. `1.2.0` añade una [comprobación de literales](docs/CLASSES.md#literals-in-a-query-literal_check) opcional y la [redacción por fragmentos](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). Todo es experimental. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
 > **Novedad: sqlguardllm ya está en el [catálogo de integraciones de LangChain](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Desde el 1 de diciembre de 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) aparece allí como paquete de herramientas de la comunidad. Instala la [versión de PyPI](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/) del 30 de noviembre de 2026 con `pip install langchain-sqlguardllm==0.1.0a2`. Esto le da a un agente de LangChain o LangGraph una herramienta SQL que revisa cada consulta contra tu política antes de ejecutarla.
@@ -319,7 +319,7 @@ writes:
 ```
 
 ```bash
-uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.2.5" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.3.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Usa una credencial distinta para las escrituras. El registro va firmado con HMAC y contiene datos de filas. Demo ejecutable: `uv run python examples/writes_demo.py` (un agente borra filas, se rechaza a un cliente que no puede preguntar y `undo` las devuelve). Detalles y límites: [docs/WRITES.md](docs/WRITES.md).
@@ -403,7 +403,7 @@ Dónde está listado el servidor:
 
 | Directorio | Estado |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.2.5) | 🟢 Publicada, versión `1.2.5` · namespace verificado |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0) | 🟢 Publicada, versión `1.3.0` · namespace verificado |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Ficha pública · editor verificado |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Ficha pública indexada |
@@ -477,6 +477,7 @@ El motor es de Python porque está construido sobre sqlglot, que solo existe en 
 | **1.2.3** | Parche de seguridad: funciones de tabla en `LATERAL` y `CROSS APPLY`, lecturas indirectas de columnas ocultas y enmascaradas, y una lista de funciones prohibidas más completa. **Se recomienda actualizar** ([cambios](CHANGELOG.md#123---2026-12-28)) | ✅ |
 | **1.2.4** | Versión de parche: `sqlguardllm protect` usa la herramienta SQL actual de Postgres MCP Pro, `execute_sql`. Sin cambios en las decisiones del guard | ✅ |
 | **1.2.5** | Parche de seguridad: corrige un caso en que un alias podía ocultar una tabla fuera de la política. **Se recomienda actualizar** ([changelog](CHANGELOG.md#125---2026-12-31)) | ✅ |
+| **1.3.0** | SAP HANA en solo lectura, experimental ([guía](docs/es/HANA.md)). | ✅ |
 | **Rumbo a la 1.x** | Extras opcionales para otros proyectos ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planificado |
 
 Detalle en [docs/ROADMAP.md](docs/ROADMAP.md).

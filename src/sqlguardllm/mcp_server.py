@@ -162,6 +162,7 @@ _SQLGLOT_DIALECTS = {
     "mysql": "mysql",
     "mariadb": "mysql",
     "oracle": "oracle",
+    "hana": "hana",
     "duckdb": "duckdb",
     "snowflake": "snowflake",
     "bigquery": "bigquery",

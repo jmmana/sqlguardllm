@@ -20,6 +20,7 @@ from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
+from sqlguardllm.dialects import Hana  # noqa: F401 - registers "hana" in sqlglot
 from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy
@@ -39,6 +40,7 @@ from sqlguardllm.rules.aggregate_only import (
 from sqlguardllm.rules.columns import check_columns
 from sqlguardllm.rules.complexity import check_complexity
 from sqlguardllm.rules.functions import check_functions
+from sqlguardllm.rules.hana import check_hana, unchecked_tables
 from sqlguardllm.rules.limit import apply_limit, current_limit
 from sqlguardllm.rules.literals import check_literals, parse_literal_check
 from sqlguardllm.rules.masking import HASH_TEMPLATES, MaskPlan, apply_masks, plan_masks
@@ -74,6 +76,11 @@ def _compile(policy: Policy, language: str) -> Compiled:
         Dialect.get_or_raise(output_name)
     except (ValueError, SqlglotError) as exc:
         raise PolicyError(f"unknown output_dialect {policy.output_dialect!r}") from exc
+    if "hana" in (dialect_name, output_name):
+        if dialect_name != output_name:
+            raise PolicyError("hana can't be combined with a different output_dialect")
+        if policy.writes is not None or policy.procedures is not None:
+            raise PolicyError("hana is read-only: writes and procedures are not supported")
 
     tables = (
         tuple(parse_table_entry(t, dialect, dialect_name) for t in sorted(policy.tables))
@@ -81,6 +88,12 @@ def _compile(policy: Policy, language: str) -> Compiled:
         else None
     )
     default_schema = norm(policy.default_schema, dialect) if policy.default_schema else None
+    if (
+        dialect_name == "hana"
+        and default_schema is not None
+        and (default_schema in ("SYS", "PUBLIC") or default_schema.startswith("_SYS"))
+    ):
+        raise PolicyError(f"hana: {policy.default_schema!r} can't be the default schema")
 
     hidden_entries, masked_entries = effective_columns(policy)
     hidden: dict[TableName, set[str]] = {}
@@ -468,12 +481,19 @@ class Guard:
         if root is None:
             return _State(violations)
 
+        if compiled.dialect_name == "hana":
+            refused = check_hana(sql, root, compiled)
+            if refused:
+                return _State(refused)
+
         try:
             scopes = traverse_scope(root)
         except (SqlglotError, TypeError, ValueError, RecursionError) as exc:
             return _State([violation(ViolationCode.PARSE_ERROR, _first_line(exc), lang)])
 
         refs, problems = collect_sources(root, scopes, compiled)
+        if compiled.dialect_name == "hana" and not problems:
+            problems = unchecked_tables(root, [ref.table for ref in refs], compiled)
         problems += check_columns(scopes, compiled)
         problems += check_functions(root, compiled)
         problems += check_complexity(root, scopes, compiled)

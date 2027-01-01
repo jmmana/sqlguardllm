@@ -345,6 +345,8 @@ def collect_sources(
                 and compiled.dialect_name in _DUAL_DIALECTS
             ):
                 continue
+            if name == TableName("DUMMY") and compiled.dialect_name == "hana":
+                continue  # HANA's one-row table
             if (
                 compiled.tables is not None
                 and find(compiled.tables, name, compiled.default_schema) is None

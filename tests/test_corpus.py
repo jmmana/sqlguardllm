@@ -36,6 +36,7 @@ DIALECTS = {
     "bigquery",
     "trino",
     "clickhouse",
+    "hana",
 }
 CODES = {code.value for code in ViolationCode}
 
