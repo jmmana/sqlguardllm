@@ -105,21 +105,25 @@ Execute **`result.sql`**, with a read-only database account, only after checking
 
 ## Supported databases
 
-| Database | `dialect` | How it is checked |
-|---|---|---|
-| PostgreSQL | `postgres` | Runs on the real engine |
-| SQL Server | `tsql` | Runs on the real engine |
-| MySQL | `mysql` | Runs on the real engine |
-| SQLite | `sqlite` | Runs on the real engine |
-| DuckDB | `duckdb` | Runs on the real engine |
-| Oracle | `oracle` | Test matrix and its own denied functions; not run on a real engine |
-| Snowflake | `snowflake` | Test matrix and its own denied functions; not run on a real engine |
-| BigQuery | `bigquery` | Test matrix and its own denied functions; not run on a real engine |
-| ClickHouse | `clickhouse` | Test matrix and its own denied functions; not run on a real engine |
-| Trino | `trino` | Test matrix and its own denied functions; not run on a real engine |
-| SAP HANA | `hana` | Experimental, read-only; main syntax run by hand on HANA 2.0 express ([guide](docs/HANA.md)) |
+| Database | Built | Tests | Real DB | Attacks | Ready |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **PostgreSQL** `postgres` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **SQL Server** `tsql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **MySQL** `mysql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **SQLite** `sqlite` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **DuckDB** `duckdb` | 🟢 | 🟢 | 🟢 | 🟡 | 🟢 |
+| **Oracle** `oracle` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **Snowflake** `snowflake` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **BigQuery** `bigquery` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **ClickHouse** `clickhouse` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **Trino** `trino` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **[SAP HANA](docs/HANA.md)** `hana` | 🟡 | 🟢 | 🟡 | 🔴 | 🔴 |
 
-Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) is accepted, but is outside the test matrix: try it with your own queries first. Use the name in the `dialect` column: `mssql`, `postgresql` and `mariadb` are refused as unknown.
+🟢 Yes · 🟡 Partly: try it with your own queries first · 🔴 Not yet
+
+**Tests**: the same attacks and allowed queries in every dialect. **Real DB**: the SQL runs on that database in CI (SAP HANA: by hand, and its support is experimental). **Attacks**: the [822 attacks](docs/BEFORE_AFTER.md) that work without the guard (DuckDB: random queries only).
+
+Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) is accepted, but is outside the test matrix: try it with your own queries first. In `dialect`, use the name next to each database: `mssql`, `postgresql` and `mariadb` are refused as unknown.
 
 ## AI Data Leakage Safety Challenge: the canary never leaves the database
 

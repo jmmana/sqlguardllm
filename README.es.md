@@ -105,21 +105,25 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 
 ## Bases de datos compatibles
 
-| Base de datos | `dialect` | Cómo se comprueba |
-|---|---|---|
-| PostgreSQL | `postgres` | Se ejecuta en el motor real |
-| SQL Server | `tsql` | Se ejecuta en el motor real |
-| MySQL | `mysql` | Se ejecuta en el motor real |
-| SQLite | `sqlite` | Se ejecuta en el motor real |
-| DuckDB | `duckdb` | Se ejecuta en el motor real |
-| Oracle | `oracle` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
-| Snowflake | `snowflake` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
-| BigQuery | `bigquery` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
-| ClickHouse | `clickhouse` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
-| Trino | `trino` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
-| SAP HANA | `hana` | Experimental, solo lectura; sintaxis principal ejecutada a mano en HANA 2.0 express ([guía](docs/es/HANA.md)) |
+| Base de datos | Creado | Pruebas | Base real | Ataques | Listo |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **PostgreSQL** `postgres` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **SQL Server** `tsql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **MySQL** `mysql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **SQLite** `sqlite` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
+| **DuckDB** `duckdb` | 🟢 | 🟢 | 🟢 | 🟡 | 🟢 |
+| **Oracle** `oracle` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **Snowflake** `snowflake` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **BigQuery** `bigquery` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **ClickHouse** `clickhouse` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **Trino** `trino` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+| **[SAP HANA](docs/es/HANA.md)** `hana` | 🟡 | 🟢 | 🟡 | 🔴 | 🔴 |
 
-Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. Usa el nombre de la columna `dialect`: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
+🟢 Sí · 🟡 En parte: pruébalo antes con tus consultas · 🔴 Todavía no
+
+**Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB: solo consultas al azar).
+
+Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, usa el nombre que aparece junto a cada base: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
 
 ## AI Data Leakage Safety Challenge: el canario nunca sale de la base de datos
 
