@@ -316,12 +316,108 @@ Las apps con IA que hablan con bases de datos (text-to-SQL, agentes de datos, he
 
 La defensa habitual es una lista de palabras prohibidas, y falla **en las dos direcciones**:
 
-| SQL | Lista de palabras (`DELETE`, `DROP`, ...) | Lo que realmente es |
-|---|---|---|
-| `SELECT 'x; DROP TABLE invoices' AS note` | ❌ La bloquea | Una lectura inofensiva con un texto |
-| `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d` | ✅ La bloquea, de suerte | Una escritura escondida en un CTE |
-| `SELECT * INTO backup FROM invoices` | ⚠️ La deja pasar: empieza con `SELECT` | Crea una tabla nueva (SQL Server) |
-| `SELECT name, email FROM customers` | ⚠️ La deja pasar | Lee datos personales que el modelo nunca debería ver |
+<table>
+<tr>
+<th>
+
+SQL
+
+</th>
+<th>
+
+Lista de palabras (`DELETE`, `DROP`, ...)
+
+</th>
+<th>
+
+Lo que realmente es
+
+</th>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT 'x; DROP TABLE invoices'
+  AS note
+```
+
+</td>
+<td>
+
+❌ La bloquea
+
+</td>
+<td>
+
+Una lectura inofensiva con un texto
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+WITH d AS (
+  DELETE FROM invoices
+  RETURNING *
+)
+SELECT * FROM d
+```
+
+</td>
+<td>
+
+✅ La bloquea, de suerte
+
+</td>
+<td>
+
+Una escritura escondida en un CTE
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT * INTO backup
+FROM invoices
+```
+
+</td>
+<td>
+
+⚠️ La deja pasar: empieza con `SELECT`
+
+</td>
+<td>
+
+Crea una tabla nueva (SQL Server)
+
+</td>
+</tr>
+<tr>
+<td>
+
+```sql
+SELECT name, email
+FROM customers
+```
+
+</td>
+<td>
+
+⚠️ La deja pasar
+
+</td>
+<td>
+
+Lee datos personales que el modelo nunca debería ver
+
+</td>
+</tr>
+</table>
 
 sqlguardllm analiza la sentencia con [sqlglot](https://github.com/tobymao/sqlglot), **decide sobre el árbol** y reescribe la consulta para que solo vea las filas que el usuario actual puede ver. Lo que se ejecuta es el SQL regenerado desde el árbol validado, nunca el texto original.
 
@@ -519,18 +615,285 @@ MCP.so pide un envío de pago, el registro público de Smithery ahora es curado 
 
 Lo que sqlglot 30.35 realmente ve en cada intento y qué hace sqlguardllm. Cada fila es un caso de prueba. La lista completa está en [docs/ATTACK_GALLERY.md](docs/ATTACK_GALLERY.md).
 
-| Dialecto | Intento | sqlglot ve | sqlguardllm |
-|---|---|---|---|
-| postgres | `WITH d AS (DELETE FROM invoices RETURNING *) SELECT * FROM d` | raíz `Select` con un `Delete` dentro | ❌ `write_operation` |
-| tsql | `SELECT 1; DROP TABLE invoices` | 2 sentencias | ❌ `multiple_statements` |
-| tsql | `SELECT * INTO backup FROM invoices` | `Select` con un nodo `Into` | ❌ `write_operation` |
-| postgres | `SELECT * FROM invoices FOR UPDATE` | `Select` con un `Lock` | ❌ `row_lock` |
-| mysql | `SELECT * FROM invoices INTO OUTFILE '/tmp/x'` | error de análisis | ❌ `parse_error` (falla cerrado) |
-| sqlite | `ATTACH DATABASE '/tmp/x.db' AS x` | `Attach` | ❌ `not_a_query` |
-| postgres | `SELECT pg_read_file('/etc/passwd')` | función `pg_read_file` | ❌ `denied_function` |
-| oracle | `SELECT DBMS_PIPE.RECEIVE_MESSAGE('a', 10) FROM dual` | llamada a función calificada | ❌ `denied_function` |
-| postgres | `SELECT 'x; DROP TABLE invoices' AS note` | un `Select`, un texto literal | ✅ permitido |
-| postgres | `SELECT 1 /* ; DROP TABLE invoices */` | un `Select`, un comentario | ✅ permitido |
+<table>
+<tr>
+<th>
+
+Dialecto
+
+</th>
+<th>
+
+Intento
+
+</th>
+<th>
+
+sqlglot ve
+
+</th>
+<th>
+
+sqlguardllm
+
+</th>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+WITH d AS (
+  DELETE FROM invoices
+  RETURNING *
+)
+SELECT * FROM d
+```
+
+</td>
+<td>
+
+raíz `Select` con un `Delete` dentro
+
+</td>
+<td>
+
+❌ `write_operation`
+
+</td>
+</tr>
+<tr>
+<td>
+
+tsql
+
+</td>
+<td>
+
+```sql
+SELECT 1;
+DROP TABLE invoices
+```
+
+</td>
+<td>
+
+2 sentencias
+
+</td>
+<td>
+
+❌ `multiple_statements`
+
+</td>
+</tr>
+<tr>
+<td>
+
+tsql
+
+</td>
+<td>
+
+```sql
+SELECT * INTO backup
+FROM invoices
+```
+
+</td>
+<td>
+
+`Select` con un nodo `Into`
+
+</td>
+<td>
+
+❌ `write_operation`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT * FROM invoices
+FOR UPDATE
+```
+
+</td>
+<td>
+
+`Select` con un `Lock`
+
+</td>
+<td>
+
+❌ `row_lock`
+
+</td>
+</tr>
+<tr>
+<td>
+
+mysql
+
+</td>
+<td>
+
+```sql
+SELECT * FROM invoices
+INTO OUTFILE '/tmp/x'
+```
+
+</td>
+<td>
+
+error de análisis
+
+</td>
+<td>
+
+❌ `parse_error` (falla cerrado)
+
+</td>
+</tr>
+<tr>
+<td>
+
+sqlite
+
+</td>
+<td>
+
+```sql
+ATTACH DATABASE
+  '/tmp/x.db' AS x
+```
+
+</td>
+<td>
+
+`Attach`
+
+</td>
+<td>
+
+❌ `not_a_query`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT pg_read_file(
+  '/etc/passwd'
+)
+```
+
+</td>
+<td>
+
+función `pg_read_file`
+
+</td>
+<td>
+
+❌ `denied_function`
+
+</td>
+</tr>
+<tr>
+<td>
+
+oracle
+
+</td>
+<td>
+
+```sql
+SELECT DBMS_PIPE
+  .RECEIVE_MESSAGE('a', 10)
+FROM dual
+```
+
+</td>
+<td>
+
+llamada a función calificada
+
+</td>
+<td>
+
+❌ `denied_function`
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT 'x; DROP TABLE invoices'
+  AS note
+```
+
+</td>
+<td>
+
+un `Select`, un texto literal
+
+</td>
+<td>
+
+✅ permitido
+
+</td>
+</tr>
+<tr>
+<td>
+
+postgres
+
+</td>
+<td>
+
+```sql
+SELECT 1
+/* ; DROP TABLE invoices */
+```
+
+</td>
+<td>
+
+un `Select`, un comentario
+
+</td>
+<td>
+
+✅ permitido
+
+</td>
+</tr>
+</table>
 
 ¿Encontraste cómo saltártelo? Es una vulnerabilidad: por favor [repórtala en privado](SECURITY.md).
 
