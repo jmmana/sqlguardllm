@@ -35,17 +35,11 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 ## Cómo funciona
 
 ```mermaid
-flowchart TD
-    LLM["IA / agente<br/>escribe SQL"] --> P{"Analiza con<br/>sqlglot"}
-    P -- "no se entiende" --> X["❌ Rechazado<br/>con el motivo"]
-    P --> S{"¿Una consulta de<br/>solo lectura?"}
-    S -- no --> X
-    S --> A{"¿Tablas, columnas y<br/>funciones permitidas?"}
-    A -- no --> X
-    A --> R["Inyecta filtros por fila<br/>como tablas derivadas"]
-    R --> L["Aplica el<br/>límite de filas"]
-    L --> G["Genera el SQL<br/>en tu dialecto"]
-    G --> DB[("Tu base de datos<br/>usuario de solo lectura")]
+flowchart LR
+    LLM["IA / agente<br/>escribe SQL"] --> C["1. Revisa<br/>solo lectura<br/>tablas, columnas y<br/>funciones permitidas"]
+    C -- "sí" --> R["2. Reescribe<br/>filtros por fila<br/>límite de filas"]
+    R --> DB[("Tu base de datos<br/>usuario de solo lectura")]
+    C -- "no" --> X["❌ Rechazada<br/>con el motivo"]
 ```
 
 ## Pruébalo en 30 segundos

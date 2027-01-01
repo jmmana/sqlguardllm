@@ -35,17 +35,11 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 ## How it works
 
 ```mermaid
-flowchart TD
-    LLM["LLM / agent<br/>writes SQL"] --> P{"Parse with<br/>sqlglot"}
-    P -- "can't parse" --> X["❌ Rejected<br/>with a reason"]
-    P --> S{"One read-only<br/>query?"}
-    S -- no --> X
-    S --> A{"Allowed tables,<br/>columns, functions?"}
-    A -- no --> X
-    A --> R["Inject row filters<br/>as derived tables"]
-    R --> L["Apply row limit"]
-    L --> G["Generate SQL<br/>in your dialect"]
-    G --> DB[("Your database<br/>read-only user")]
+flowchart LR
+    LLM["LLM / agent<br/>writes SQL"] --> C["1. Check<br/>read-only<br/>allowed tables,<br/>columns, functions"]
+    C -- "yes" --> R["2. Rewrite<br/>row filters<br/>row limit"]
+    R --> DB[("Your database<br/>read-only user")]
+    C -- "no" --> X["❌ Rejected<br/>with a reason"]
 ```
 
 ## Try it in 30 seconds
