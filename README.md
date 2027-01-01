@@ -7,7 +7,7 @@
 
 ### The SQL firewall for LLM apps and agents.
 
-Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit, in 30+ dialects, plus [SAP HANA](docs/HANA.md) (experimental). Writes, stored procedures and untrusted data are opt-in and controlled.
+Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit. Tested on PostgreSQL, SQL Server, MySQL, SQLite and DuckDB, with built-in rules for Oracle, Snowflake, BigQuery, ClickHouse and Trino, plus experimental SAP HANA ([full list](#supported-databases)). Writes, stored procedures and untrusted data are opt-in and controlled.
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry.svg" height="36"></a>
@@ -31,6 +31,24 @@ Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the te
 <img src="docs/assets/demo.en.gif" alt="sqlguardllm blocks a DELETE hidden inside a CTE and a query on a hidden column, and rewrites an allowed query with the user's row filter and a row limit" width="100%">
 
 </div>
+
+## Supported databases
+
+| Database | `dialect` | How it is checked |
+|---|---|---|
+| PostgreSQL | `postgres` | Runs on the real engine |
+| SQL Server | `tsql` | Runs on the real engine |
+| MySQL | `mysql` | Runs on the real engine |
+| SQLite | `sqlite` | Runs on the real engine |
+| DuckDB | `duckdb` | Runs on the real engine |
+| Oracle | `oracle` | Test matrix and its own denied functions; not run on a real engine |
+| Snowflake | `snowflake` | Test matrix and its own denied functions; not run on a real engine |
+| BigQuery | `bigquery` | Test matrix and its own denied functions; not run on a real engine |
+| ClickHouse | `clickhouse` | Test matrix and its own denied functions; not run on a real engine |
+| Trino | `trino` | Test matrix and its own denied functions; not run on a real engine |
+| SAP HANA | `hana` | Experimental, read-only; main syntax run by hand on HANA 2.0 express ([guide](docs/HANA.md)) |
+
+Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) is accepted, but is outside the test matrix: try it with your own queries first. Use the name in the `dialect` column: `mssql`, `postgresql` and `mariadb` are refused as unknown.
 
 ## AI Data Leakage Safety Challenge: the canary never leaves the database
 
