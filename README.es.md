@@ -101,27 +101,31 @@ Ejecuta **`result.sql`**, con una cuenta de base de datos de solo lectura, solo 
 
 Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relational+dbms), enero de 2027). ClickHouse no aparece en ese ranking.
 
-| # | Base de datos | Creado | Pruebas | Base real | Ataques | Listo |
-|:-:|---|:-:|:-:|:-:|:-:|:-:|
-| 1 | **[Oracle](https://docs.oracle.com/en/database/)** `oracle` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| 2 | **[MySQL](https://dev.mysql.com/doc/)** `mysql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| 3 | **[SQL Server](https://learn.microsoft.com/sql/)** `tsql` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| 4 | **[PostgreSQL](https://www.postgresql.org/docs/)** `postgres` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| 5 | **[Snowflake](https://docs.snowflake.com/)** `snowflake` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| 6 | **[Databricks](https://docs.databricks.com/)** `databricks` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
-| 7 | **[SQLite](https://www.sqlite.org/docs.html)** `sqlite` | 🟢 | 🟢 | 🟢 | 🟢 | 🟢 |
-| 8 | **[Azure SQL](https://learn.microsoft.com/azure/azure-sql/)** `tsql` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| 9 | **[Apache Hive](https://hive.apache.org/)** `hive` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
-| 10 | **[BigQuery](https://cloud.google.com/bigquery/docs)** `bigquery` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| 11 | **[SAP HANA](docs/es/HANA.md)** `hana` | 🟡 | 🟢 | 🟡 | 🔴 | 🔴 |
-| 12 | **[Teradata](https://docs.teradata.com/)** `teradata` | 🟡 | 🔴 | 🔴 | 🔴 | 🔴 |
-| 13 | **[DuckDB](https://duckdb.org/docs/)** `duckdb` | 🟢 | 🟢 | 🟢 | 🟡 | 🟢 |
-| 14 | **[Trino](https://trino.io/docs/current/)** `trino` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
-| 15 | **[ClickHouse](https://clickhouse.com/docs)** `clickhouse` | 🟢 | 🟢 | 🔴 | 🔴 | 🟡 |
+<div align="center">
 
-🟢 Sí · 🟡 En parte: pruébalo antes con tus consultas · 🔴 Todavía no
+| # | Base de datos | Creado | Pruebas | Base real | Ataques | Listo | Versión probada | Límite de filas |
+|:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 1 | **[Oracle](https://docs.oracle.com/en/database/)** `oracle` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `FETCH FIRST` |
+| 2 | **[MySQL](https://dev.mysql.com/doc/)** `mysql` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 8, 8.4 | `LIMIT` |
+| 3 | **[SQL Server](https://learn.microsoft.com/sql/)** `tsql` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 2022 | `TOP` |
+| 4 | **[PostgreSQL](https://www.postgresql.org/docs/)** `postgres` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 16, 17, 18 | `LIMIT` |
+| 5 | **[Snowflake](https://docs.snowflake.com/)** `snowflake` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `LIMIT` |
+| 6 | **[Databricks](https://docs.databricks.com/)** `databricks` | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — | `LIMIT` |
+| 7 | **[SQLite](https://www.sqlite.org/docs.html)** `sqlite` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 3.55 | `LIMIT` |
+| 8 | **[Azure SQL](https://learn.microsoft.com/azure/azure-sql/)** `tsql` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `TOP` |
+| 9 | **[Apache Hive](https://hive.apache.org/)** `hive` | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — | `LIMIT` |
+| 10 | **[BigQuery](https://cloud.google.com/bigquery/docs)** `bigquery` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `LIMIT` |
+| 11 | **[SAP HANA](docs/es/HANA.md)** `hana` | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | 2.0 express | `LIMIT` |
+| 12 | **[Teradata](https://docs.teradata.com/)** `teradata` | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — | `TOP` |
+| 13 | **[DuckDB](https://duckdb.org/docs/)** `duckdb` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 2.0 | `LIMIT` |
+| 14 | **[Trino](https://trino.io/docs/current/)** `trino` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `LIMIT` |
+| 15 | **[ClickHouse](https://clickhouse.com/docs)** `clickhouse` | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — | `LIMIT` |
 
-**Creado**: 🟡 significa que se acepta, pero aún no tiene funciones denegadas propias (SAP HANA: experimental). **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB: solo consultas al azar).
+</div>
+
+<img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Sí · <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> En parte: pruébalo antes con tus consultas · <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> Todavía no
+
+**Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias (SAP HANA: experimental). **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB: solo consultas al azar).
 
 Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, usa el nombre que aparece junto a cada base: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
 
@@ -414,13 +418,13 @@ Dónde está listado el servidor:
 
 | Directorio | Estado |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0) | 🟢 Publicada, versión `1.3.0` · namespace verificado |
-| [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | 🟢 Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Publicada, versión `1.3.0` · namespace verificado |
+| [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Ficha pública · editor verificado |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Ficha pública indexada |
 | [nl2sql.ai](https://www.nl2sql.ai/tools/sqlguardllm) | Ficha pública en Text-to-SQL |
-| [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | 🟡 Pull request abierto para revisión |
-| [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/blob/main/shared/TOOLS.md#guardrails-and-policy-enforcement) | 🟢 Listada en el catálogo de herramientas en Guardrails & Policy Enforcement · LLM10, ASI02 · [PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
+| [Awesome MCP Servers](https://github.com/punkpeye/awesome-mcp-servers/pull/21180) | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> Pull request abierto para revisión |
+| [OWASP GenAI Crosswalk](https://github.com/GenAI-Security-Project/crosswalk/blob/main/shared/TOOLS.md#guardrails-and-policy-enforcement) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Listada en el catálogo de herramientas en Guardrails & Policy Enforcement · LLM10, ASI02 · [PR #447](https://github.com/GenAI-Security-Project/crosswalk/pull/447) |
 
 [![Glama MCP](https://glama.ai/mcp/servers/jmmana/sqlguardllm/badges/score.svg)](https://glama.ai/mcp/servers/jmmana/sqlguardllm)
 [![M8ven Score](https://m8ven.ai/badge/mcp/jmmana-sqlguardllm-cgxqvd?v=e3aae5c27a8afc906427323a97643351)](https://m8ven.ai/mcp/jmmana-sqlguardllm-cgxqvd?s=readme)
