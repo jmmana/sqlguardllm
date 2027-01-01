@@ -7,7 +7,7 @@
 
 ### El firewall de SQL para apps y agentes con IA.
 
-Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas, en más de 30 dialectos, más [SAP HANA](docs/es/HANA.md) (experimental). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
+Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas. Probado en PostgreSQL, SQL Server, MySQL, SQLite y DuckDB, con reglas propias para Oracle, Snowflake, BigQuery, ClickHouse y Trino, más SAP HANA experimental ([lista completa](#bases-de-datos-compatibles)). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.3.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
@@ -31,6 +31,24 @@ Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no so
 <img src="docs/assets/demo.es.gif" alt="sqlguardllm bloquea un DELETE escondido en un CTE y una consulta sobre una columna oculta, y reescribe una consulta permitida con el filtro del usuario y un límite de filas" width="100%">
 
 </div>
+
+## Bases de datos compatibles
+
+| Base de datos | `dialect` | Cómo se comprueba |
+|---|---|---|
+| PostgreSQL | `postgres` | Se ejecuta en el motor real |
+| SQL Server | `tsql` | Se ejecuta en el motor real |
+| MySQL | `mysql` | Se ejecuta en el motor real |
+| SQLite | `sqlite` | Se ejecuta en el motor real |
+| DuckDB | `duckdb` | Se ejecuta en el motor real |
+| Oracle | `oracle` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
+| Snowflake | `snowflake` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
+| BigQuery | `bigquery` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
+| ClickHouse | `clickhouse` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
+| Trino | `trino` | Matriz de pruebas y funciones denegadas propias; no se ejecuta en un motor real |
+| SAP HANA | `hana` | Experimental, solo lectura; sintaxis principal ejecutada a mano en HANA 2.0 express ([guía](docs/es/HANA.md)) |
+
+Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `databricks`, `spark`, `teradata`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. Usa el nombre de la columna `dialect`: `mssql`, `postgresql` y `mariadb` se rechazan por desconocidos.
 
 ## AI Data Leakage Safety Challenge: el canario nunca sale de la base de datos
 
