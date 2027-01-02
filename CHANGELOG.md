@@ -7,6 +7,8 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.7.0] - 2027-01-02
+
 For developers who connect an agent to an ERP database.
 
 ### Added
