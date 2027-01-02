@@ -547,6 +547,8 @@ sqlguardllm proxy --policy policy.yaml --map map.yaml -- npx -y @bytebase/dbhub 
 
 SQL tools named in the map go through the guard and receive the rewritten SQL; every other tool is hidden and refused. Checked against dbhub 2.1.0; example maps for Postgres MCP Pro and SQL Server servers are in [`examples/proxy/`](examples/proxy/). See [docs/PROXY.md](docs/PROXY.md).
 
+Is the server built with FastMCP? Add the guard inside it with one line, `mcp.add_middleware(SqlGuardMiddleware(guard, {"run_query": "query"}))`, or without code in servers such as mcp-clickhouse ([guide](docs/FASTMCP.md), experimental).
+
 No map to write by hand: `sqlguardllm protect` (experimental) finds dbhub, Postgres MCP Pro or MCP Toolbox in your Claude Desktop, Cursor or VS Code config, drafts a policy (PII-looking columns hidden or masked) and rewrites the entry. It is a dry run unless you pass `--apply`, and `--undo` restores the backup. See [docs/PROTECT.md](docs/PROTECT.md).
 
 **Shadow mode** (`1.1.0`, experimental) runs a candidate policy beside the active one and reports the differences without changing any decision. See [docs/SHADOW.md](docs/SHADOW.md).

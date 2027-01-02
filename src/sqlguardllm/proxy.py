@@ -281,7 +281,7 @@ def _privacy_error(code: str, message: str) -> dict[str, Any]:
     return {**_tool_error(f"{code}: {message}"), "structuredContent": {"code": code}}
 
 
-def _violation_text(violations: Sequence[Violation]) -> str:
+def violation_text(violations: Sequence[Violation]) -> str:
     return "\n".join(f"{item.code.value}: {item.message}" for item in violations)
 
 
@@ -321,6 +321,15 @@ def _sql_like_arguments(tool: Mapping[str, Any]) -> list[str]:
         key
         for key, spec in properties.items()
         if isinstance(key, str) and key.strip().lower() in _SQL_LIKE_NAMES and _may_be_string(spec)
+    )
+
+
+def sql_like_names(arguments: Mapping[str, Any]) -> list[str]:
+    """The arguments of a call with text and a name that suggests SQL."""
+    return sorted(
+        name
+        for name, value in arguments.items()
+        if name.strip().lower() in _SQL_LIKE_NAMES and isinstance(value, str)
     )
 
 
@@ -551,7 +560,7 @@ class Proxy:
             )
             return reply(_tool_error("guard_error: the query could not be checked"))
         if not result.ok or result.sql is None:
-            return reply(_tool_error(_violation_text(result.violations)))
+            return reply(_tool_error(violation_text(result.violations)))
         budgets = self._row_budgets
         cohort_source = budgets.cohort_source(result.tables) if budgets is not None else None
         if cohort_source is not None:

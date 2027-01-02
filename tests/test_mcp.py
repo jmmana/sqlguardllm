@@ -24,12 +24,12 @@ from mcp.types import CallToolResult, TextContent
 from sqlalchemy import create_engine, event
 
 from sqlguardllm import AuditLog, Policy
+from sqlguardllm._db_errors import without_values
 from sqlguardllm.cli import _read_row_budgets, main
 from sqlguardllm.mcp_server import (
     _begin_read_only,
     _has_timeout,
     _jsonable,
-    _without_values,
     create_server,
 )
 from sqlguardllm.result_delivery import ResultPolicy
@@ -380,7 +380,7 @@ def test_database_errors_are_short_and_do_not_echo_the_sql(server: MCPServer[Any
     ],
 )
 def test_database_errors_do_not_carry_data(detail: str, shown: str) -> None:
-    result = _without_values(detail, "SELECT nope FROM people")
+    result = without_values(detail, "SELECT nope FROM people")
     assert result.startswith(shown)
     for value in ("Ann", "Brien", "A ", "first", "12345"):
         assert value not in result

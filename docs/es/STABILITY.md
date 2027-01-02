@@ -32,6 +32,7 @@ Esto puede cambiar, o eliminarse, en cualquier versión menor. Cada elemento lle
 
 - `Policy.from_database` y el extra `sqlguardllm[db]`.
 - El modo proxy (`sqlguardllm proxy`).
+- El middleware de FastMCP, `sqlguardllm.fastmcp` ([FASTMCP.md](FASTMCP.md)).
 - `sqlguardllm doctor` y el módulo `sqlguardllm.doctor`.
 - Políticas iniciales para ERP: `sqlguardllm init`, el módulo `sqlguardllm.erp` y el contenido de cada plantilla ([ERP.md](ERP.md)). El archivo de política que escribe es una política normal.
 - Escrituras controladas: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult` y los códigos `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.

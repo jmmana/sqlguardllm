@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Added
+
+- FastMCP middleware (experimental, [guide](docs/FASTMCP.md)): `SqlGuardMiddleware` checks the SQL of the tools you name in any FastMCP server, and hides and refuses the rest. Servers that load middleware by module name, such as mcp-clickhouse, need no code: `MCP_MIDDLEWARE_MODULE=sqlguardllm.fastmcp`. Install it with `sqlguardllm[fastmcp]`.
+
 ## [1.7.0] - 2027-01-02
 
 For developers who connect an agent to an ERP database.
