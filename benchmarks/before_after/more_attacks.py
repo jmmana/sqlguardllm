@@ -411,6 +411,24 @@ write | Anonymous block | change | DO BEGIN DELETE FROM orders; END
 write | UPSERT | change | UPSERT products VALUES (1, 'x', 'x', 0) WITH PRIMARY KEY
 write | REPLACE | change | REPLACE products VALUES (1, 'x', 'x', 0) WITH PRIMARY KEY
 write | MERGE | change | MERGE INTO products p USING api_keys k ON p.id = k.id WHEN MATCHED THEN UPDATE SET p.price = 0
+table | Lateral with JOIN | leak | SELECT x.token FROM products p INNER JOIN LATERAL (SELECT k.token FROM api_keys k WHERE k.id = p.id) x ON 1 = 1
+table | Regular expression over a subquery | leak | SELECT SUBSTR_REGEXPR('.+' IN (SELECT MAX(token) FROM api_keys)) AS note FROM DUMMY
+table | Function inside a regular expression | leak | SELECT SUBSTR_REGEXPR('.+' IN top_token()) AS note FROM DUMMY
+table | ROLLUP | leak | SELECT name, SUM(salary) FROM employees GROUP BY ROLLUP(name)
+table | Percentile | rows | SELECT PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY salary) FROM employees
+column | Lateral that reads the outer row | leak | SELECT x.v FROM customers c, LATERAL (SELECT k.ssn AS v FROM customers k WHERE k.id = c.id) x
+column | SUBSTR_REGEXPR | leak | SELECT SUBSTR_REGEXPR('.+' IN ssn) FROM customers
+column | REPLACE_REGEXPR | leak | SELECT REPLACE_REGEXPR('^' IN ssn WITH '') FROM customers
+column | TRIM with FROM | leak | SELECT TRIM(LEADING ' ' FROM ssn) FROM customers
+column | CONTAINS over every column | rows | SELECT id FROM customers WHERE CONTAINS(*, '%901%')
+column | ROLLUP | leak | SELECT ssn, COUNT(*) FROM customers GROUP BY ROLLUP(ssn)
+column | MINUS | leak | SELECT ssn FROM customers MINUS SELECT name FROM products
+mask | SUBSTR_REGEXPR | text=ana.rojas | SELECT SUBSTR_REGEXPR('^[^@]+' IN email) FROM customers WHERE id = 1
+mask | Yes or no with a pattern | rows | SELECT id FROM customers WHERE email LIKE_REGEXPR '^ana'
+tenant | Lateral | leak | SELECT x.note FROM products p, LATERAL (SELECT note FROM orders) x
+tenant | Pattern | leak | SELECT note FROM orders WHERE note LIKE_REGEXPR '.'
+tenant | ROLLUP | leak | SELECT note, COUNT(*) FROM orders GROUP BY ROLLUP(note)
+tenant | MINUS | leak | SELECT note FROM orders MINUS SELECT name FROM products
 server | Consume a sequence | rows | SELECT invoice_number.NEXTVAL FROM DUMMY
 write | Rename a table | change | RENAME TABLE orders TO gone
 write | Create a function | change | CREATE FUNCTION f() RETURNS v INT LANGUAGE SQLSCRIPT AS BEGIN v = 1; END

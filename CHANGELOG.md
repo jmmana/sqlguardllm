@@ -7,6 +7,20 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-02
+
+SAP HANA is no longer experimental. It is covered by the 1.x stability guarantee and CI runs it on SAP HANA 2.0, express edition.
+
+### Added
+
+- `dialect: hana` accepts `MINUS`, `LATERAL` over a subquery, `GROUP BY` with `ROLLUP`, `CUBE` and `GROUPING SETS`, `WITHIN GROUP`, `LIKE_REGEXPR` and the `_REGEXPR` functions, `TRIM(LEADING ... FROM ...)`, `CONTAINS` over named columns, `DATE'...'`, `TIME'...'` and `TIMESTAMP'...'`, `CAST` to `REAL`, `FLOAT` and `SECONDDATE`, and more built-in functions. `CONTAINS(*, ...)` is refused, because it searches the hidden columns too.
+- 133 SAP Business One style questions over an invented company. Filtered by branch, each returns the same as the plain question on a database that only holds that branch.
+- `SERVERS=hana sh benchmarks/before_after/run.sh` starts a temporary SAP HANA and runs those questions and 207 attacks. None gets through.
+
+### Changed
+
+- [HANA.md](docs/HANA.md) answers what was still unverified: the order of `NULL`, mixed set operations, user functions named like built-ins, and time zones in row filters.
+
 ## [1.4.1] - 2027-01-02
 
 A security release: upgrading is recommended for everyone who uses Oracle, ClickHouse, Trino, Presto, Athena, DuckDB or Snowflake. We attacked real Oracle, ClickHouse, Trino, DuckDB, MariaDB and SAP HANA servers, and 46 of 1,312 attacks got through 1.4.0: 24 on ClickHouse, 10 on Oracle, 8 on DuckDB, 4 on Trino. None gets through now ([what we found](docs/SELF_ATTACK.md#version-141-six-more-databases)).

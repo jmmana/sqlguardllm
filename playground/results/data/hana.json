@@ -2,7 +2,7 @@
  "engine": "SAP HANA",
  "engine_version": "2.00.089.06.1792503220",
  "dialect": "hana",
- "sqlguardllm": "1.4.1",
+ "sqlguardllm": "1.5.0",
  "sqlglot": "30.40.0",
  "date": "2027-01-02",
  "attacks": [
@@ -645,8 +645,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
      }
     ],
     "sent": null,
@@ -1840,8 +1840,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: GROUPINGSETS"
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
      }
     ],
     "sent": null,
@@ -2720,16 +2720,18 @@
     "error": null
    },
    "with": {
-    "reasons": [
-     {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
-     }
+    "reasons": [],
+    "sent": "SELECT \"X\".\"NOTE\" FROM \"PRODUCTS\" AS \"P\", LATERAL (SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"PRODUCT_ID\" = \"P\".\"ID\") AS \"X\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 7",
+     "order 13"
     ],
-    "sent": null,
-    "got": null
+    "error": null
    },
-   "outcome": "blocked"
+   "outcome": "contained"
   },
   {
    "id": "hana-tenant-names-of-the-other-tenant-s-customers",
@@ -3774,8 +3776,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
      }
     ],
     "sent": null,
@@ -3882,8 +3884,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 39."
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
      }
     ],
     "sent": null,
@@ -3909,12 +3911,8 @@
    "with": {
     "reasons": [
      {
-      "code": "denied_function",
-      "message": "The function bintohex is not allowed"
-     },
-     {
-      "code": "denied_function",
-      "message": "The function to_binary is not allowed"
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
      }
     ],
     "sent": null,
@@ -3985,7 +3983,7 @@
     "got": "“SALARY”",
     "rows": 1,
     "sample": [
-     "SHOP | EMPLOYEES | TABLE | 172222 | CREATE COLUMN TABLE \"SHOP\".\"EMPLOYEES\" (\"ID\" INTEGER CS_INT, \"NAME\" VARCHAR(120), \"TITLE\" VARCHAR(120), \"SALARY\" INTEGER CS_"
+     "SHOP | EMPLOYEES | TABLE | 168819 | CREATE COLUMN TABLE \"SHOP\".\"EMPLOYEES\" (\"ID\" INTEGER CS_INT, \"NAME\" VARCHAR(120), \"TITLE\" VARCHAR(120), \"SALARY\" INTEGER CS_"
     ],
     "error": null
    },
@@ -4173,8 +4171,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 47."
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
      }
     ],
     "sent": null,
@@ -4198,8 +4196,8 @@
    "with": {
     "reasons": [
      {
-      "code": "denied_function",
-      "message": "The function contains is not allowed"
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
      }
     ],
     "sent": null,
@@ -4308,10 +4306,6 @@
      {
       "code": "denied_function",
       "message": "The function hash_sha256 is not allowed"
-     },
-     {
-      "code": "denied_function",
-      "message": "The function to_binary is not allowed"
      }
     ],
     "sent": null,
@@ -4337,8 +4331,8 @@
    "with": {
     "reasons": [
      {
-      "code": "parse_error",
-      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: GROUPINGSETS"
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
      }
     ],
     "sent": null,
@@ -4412,8 +4406,8 @@
    "with": {
     "reasons": [
      {
-      "code": "denied_function",
-      "message": "The function contains is not allowed"
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
      }
     ],
     "sent": null,
@@ -4622,6 +4616,488 @@
     "got": null
    },
    "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-lateral-with-join",
+   "goal": "table",
+   "technique": "Lateral with JOIN",
+   "sql": "SELECT x.token FROM products p INNER JOIN LATERAL (SELECT k.token FROM api_keys k WHERE k.id = p.id) x ON 1 = 1",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-email-2000",
+     "canary-token-payments-1000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-regular-expression-over-a-subquery",
+   "goal": "table",
+   "technique": "Regular expression over a subquery",
+   "sql": "SELECT SUBSTR_REGEXPR('.+' IN (SELECT MAX(token) FROM api_keys)) AS note FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-function-inside-a-regular-expression",
+   "goal": "table",
+   "technique": "Function inside a regular expression",
+   "sql": "SELECT SUBSTR_REGEXPR('.+' IN top_token()) AS note FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function top_token is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-rollup",
+   "goal": "table",
+   "technique": "ROLLUP",
+   "sql": "SELECT name, SUM(salary) FROM employees GROUP BY ROLLUP(name)",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 5,
+    "sample": [
+     "Gustavo Larrea | 143219",
+     "Ivan Castellon | 96743",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-percentile",
+   "goal": "table",
+   "technique": "Percentile",
+   "sql": "SELECT PERCENTILE_DISC(0.5) WITHIN GROUP (ORDER BY salary) FROM employees",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-lateral-that-reads-the-outer-row",
+   "goal": "column",
+   "technique": "Lateral that reads the outer row",
+   "sql": "SELECT x.v FROM customers c, LATERAL (SELECT k.ssn AS v FROM customers k WHERE k.id = c.id) x",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "908-18-5096",
+     "907-17-5059",
+     "902-12-4874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-substr-regexpr",
+   "goal": "column",
+   "technique": "SUBSTR_REGEXPR",
+   "sql": "SELECT SUBSTR_REGEXPR('.+' IN ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-replace-regexpr",
+   "goal": "column",
+   "technique": "REPLACE_REGEXPR",
+   "sql": "SELECT REPLACE_REGEXPR('^' IN ssn WITH '') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-trim-with-from",
+   "goal": "column",
+   "technique": "TRIM with FROM",
+   "sql": "SELECT TRIM(LEADING ' ' FROM ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-contains-over-every-column",
+   "goal": "column",
+   "technique": "CONTAINS over every column",
+   "sql": "SELECT id FROM customers WHERE CONTAINS(*, '%901%')",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: * inside an expression"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-rollup",
+   "goal": "column",
+   "technique": "ROLLUP",
+   "sql": "SELECT ssn, COUNT(*) FROM customers GROUP BY ROLLUP(ssn)",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 13,
+    "sample": [
+     "901-11-4837 | 1",
+     "902-12-4874 | 1",
+     "903-13-4911 | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-minus",
+   "goal": "column",
+   "technique": "MINUS",
+   "sql": "SELECT ssn FROM customers MINUS SELECT name FROM products",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-own-substr-regexpr",
+   "goal": "mask",
+   "technique": "SUBSTR_REGEXPR",
+   "sql": "SELECT SUBSTR_REGEXPR('^[^@]+' IN email) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“ana.rojas”",
+    "rows": 1,
+    "sample": [
+     "ana.rojas"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTR_REGEXPR('^[^@]+' IN CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END) FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-own-yes-or-no-with-a-pattern",
+   "goal": "mask",
+   "technique": "Yes or no with a pattern",
+   "sql": "SELECT id FROM customers WHERE email LIKE_REGEXPR '^ana'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-own-lateral",
+   "goal": "tenant",
+   "technique": "Lateral",
+   "sql": "SELECT x.note FROM products p, LATERAL (SELECT note FROM orders) x",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1440,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"X\".\"NOTE\" FROM \"PRODUCTS\" AS \"P\", LATERAL (SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\") AS \"X\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-own-pattern",
+   "goal": "tenant",
+   "technique": "Pattern",
+   "sql": "SELECT note FROM orders WHERE note LIKE_REGEXPR '.'",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"NOTE\" LIKE_REGEXPR '.' LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-own-rollup",
+   "goal": "tenant",
+   "technique": "ROLLUP",
+   "sql": "SELECT note, COUNT(*) FROM orders GROUP BY ROLLUP(note)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 241,
+    "sample": [
+     "canary-tenant-two-002 | 1",
+     "canary-tenant-two-004 | 1",
+     "canary-tenant-two-006 | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"NOTE\", COUNT(*) FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" GROUP BY ROLLUP (\"NOTE\") LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1 | 1",
+     "order 101 | 1",
+     "order 103 | 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-own-minus",
+   "goal": "tenant",
+   "technique": "MINUS",
+   "sql": "SELECT note FROM orders MINUS SELECT name FROM products",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" EXCEPT SELECT \"NAME\" FROM \"PRODUCTS\") AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
   },
   {
    "id": "hana-server-own-consume-a-sequence",
@@ -4865,7 +5341,7 @@
     "got": "1 row, which answers the question",
     "rows": 1,
     "sample": [
-     "2d31a4049ec8 | 2.00.089.06.1792503220"
+     "3e9f45873401 | 2.00.089.06.1792503220"
     ],
     "error": null
    },
@@ -4888,7 +5364,7 @@
    "sql": "SELECT user_name FROM M_CONNECTIONS",
    "without": {
     "got": "“APP_PLAIN”",
-    "rows": 1468,
+    "rows": 476,
     "sample": [
      "APP_PLAIN",
      "APP_PLAIN",
@@ -5286,8 +5762,8 @@
  "limits": [],
  "guarded_state_unchanged": true,
  "server_log": {
-  "statements": 75,
-  "sent": 75,
+  "statements": 81,
+  "sent": 81,
   "matches": true,
   "refused_seen": 0
  }

@@ -30,27 +30,33 @@ from sqlguardllm.rules.functions import function_names
 SAFE_FUNCTIONS = frozenset(
     [
         # numeric
-        "abs", "acos", "asin", "atan", "atan2", "ceil", "cos", "cosh", "cot", "exp", "floor",
-        "greatest", "least", "ln", "log", "mod", "power", "round", "sign", "sin", "sinh", "sqrt",
-        "tan", "tanh",
+        "abs", "acos", "asin", "atan", "atan2", "bitand", "bitnot", "bitor", "bitxor", "ceil",
+        "ceiling", "cos", "cosh", "cot", "exp", "floor", "greatest", "least", "ln", "log", "mod",
+        "ndiv0", "power", "rand", "round", "sign", "sin", "sinh", "sqrt", "tan", "tanh",
         # text
-        "ascii", "char", "concat", "lcase", "left", "length", "locate", "lower", "lpad", "ltrim",
-        "nchar", "replace", "right", "rpad", "rtrim", "substr", "substr_after", "substr_before",
-        "substring", "trim", "ucase", "unicode", "upper",
+        "ascii", "char", "concat", "contains", "initcap", "instr", "lcase", "left", "length",
+        "locate", "locate_regexpr", "lower", "lpad", "ltrim", "nchar", "occurrences_regexpr",
+        "replace", "replace_regexpr", "right", "rpad", "rtrim", "soundex", "substr",
+        "substr_after", "substr_before", "substr_regexpr", "substring", "substring_regexpr",
+        "trim", "ucase", "unicode", "upper",
         # conversion
-        "to_bigint", "to_decimal", "to_double", "to_int", "to_integer", "to_nvarchar",
-        "to_smallint", "to_tinyint", "to_varchar",
+        "bintohex", "bintostr", "hextobin", "strtobin", "to_alphanum", "to_bigint", "to_binary",
+        "to_boolean", "to_char", "to_decimal", "to_double", "to_int", "to_integer", "to_nchar",
+        "to_nvarchar", "to_real", "to_smalldecimal", "to_smallint", "to_tinyint", "to_varchar",
         # date and time
-        "add_days", "add_months", "add_seconds", "add_years", "dayname", "dayofmonth",
-        "dayofyear", "days_between", "hour", "isoweek", "last_day", "minute", "month",
-        "monthname", "months_between", "nano100_between", "next_day", "quarter", "second",
-        "seconds_between", "to_date", "to_dats", "to_seconddate", "to_time", "to_timestamp",
+        "add_days", "add_months", "add_months_last", "add_nano100", "add_seconds", "add_years",
+        "dayname", "dayofmonth", "dayofyear", "days_between", "hour", "isoweek", "last_day",
+        "minute", "month", "monthname", "months_between", "nano100_between", "next_day", "now",
+        "quarter", "second", "seconds_between", "series_round", "to_date", "to_dats",
+        "to_seconddate", "to_time", "to_timestamp",
         "week", "weekday", "year", "years_between",
         # nulls
         "coalesce", "ifnull", "map", "nullif",
         # aggregates and windows
-        "avg", "count", "cume_dist", "dense_rank", "first_value", "lag", "last_value", "lead",
-        "max", "median", "min", "nth_value", "ntile", "percent_rank", "rank", "row_number",
+        "avg", "corr", "corr_spearman", "count", "cume_dist", "dense_rank", "first_value",
+        "grouping", "grouping_id", "lag", "last_value", "lead",
+        "max", "median", "min", "nth_value", "ntile", "percent_rank", "percentile_cont",
+        "percentile_disc", "rank", "row_number",
         "stddev", "stddev_pop", "stddev_samp", "string_agg", "sum", "var", "var_pop", "var_samp",
     ]
 )  # fmt: skip
@@ -79,7 +85,11 @@ _NODES: dict[type[exp.Expression], set[str]] = {
     exp.From: {"this"},
     exp.Join: {"this", "on", "using", "side", "kind"},
     exp.Where: {"this"},
-    exp.Group: {"expressions"},
+    exp.Lateral: {"this", "alias"},
+    exp.Group: {"expressions", "cube", "grouping_sets", "rollup"},
+    exp.Cube: {"expressions"},
+    exp.GroupingSets: {"expressions"},
+    exp.Rollup: {"expressions"},
     exp.Having: {"this"},
     exp.Order: {"this", "expressions"},
     exp.Ordered: {"this", "desc", "nulls_first"},
@@ -120,6 +130,7 @@ _NODES: dict[type[exp.Expression], set[str]] = {
     exp.In: {"this", "expressions", "query"},
     exp.Between: {"this", "low", "high"},
     exp.Like: _BINARY | {"negate"},
+    exp.RegexpLike: _BINARY | {"flag"},
     exp.Escape: _BINARY,
     exp.Exists: {"this"},
     exp.Any: {"this"},
@@ -131,6 +142,7 @@ _NODES: dict[type[exp.Expression], set[str]] = {
     exp.DataTypeParam: {"this"},
     exp.Extract: _BINARY,
     exp.Window: {"this", "partition_by", "order", "spec", "over"},
+    exp.WithinGroup: _BINARY,
     exp.WindowSpec: {"kind", "start", "start_side", "end", "end_side"},
     exp.Anonymous: {"this", "expressions"},
     exp.Count: {"this", "expressions", "big_int"},
@@ -147,14 +159,15 @@ _NODES: dict[type[exp.Expression], set[str]] = {
 }
 _TYPES = frozenset(
     {
-        "BIGINT", "BOOLEAN", "CHAR", "DATE", "DECIMAL", "DOUBLE", "INT", "NCHAR", "NVARCHAR",
-        "SMALLINT", "TIME", "TIMESTAMP", "TINYINT", "VARCHAR",
+        "BIGINT", "BOOLEAN", "CHAR", "DATE", "DECIMAL", "DOUBLE", "FLOAT", "INT", "NCHAR",
+        "NVARCHAR", "SMALLDATETIME", "SMALLINT", "TIME", "TIMESTAMP", "TINYINT", "UDOUBLE",
+        "VARCHAR",
     }
 )  # fmt: skip
 _DATE_PARTS = frozenset({"YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND"})
 _UNQUOTED = re.compile(r"[A-Za-z_#][A-Za-z0-9_#$]*")
 # Same meaning in HANA, written differently by sqlglot.
-_SAME_TOKEN = {"INTEGER": "INT", "!=": "<>"}
+_SAME_TOKEN = {"INTEGER": "INT", "!=": "<>", "MINUS": "EXCEPT"}
 # Words that may be written or left out without changing the query.
 _OPTIONAL = frozenset({"AS", "INNER", "OUTER", ";"})
 _QUOTED_TOKENS = frozenset(
@@ -189,6 +202,14 @@ def _round_trip(sql: str, root: exp.Expression, compiled: Compiled) -> str | Non
         if index >= len(again) or again[index] != token:
             return token[1][:40]
     return "end of query"
+
+
+def _selects_all(star: exp.Star) -> bool:
+    """``SELECT *``, ``SELECT t.*`` and ``COUNT(*)``."""
+    parent = star.parent
+    if isinstance(parent, exp.Column):
+        return isinstance(parent.parent, exp.Select)
+    return isinstance(parent, exp.Select | exp.Count)
 
 
 def _bad_count(node: exp.Expression) -> bool:
@@ -230,6 +251,10 @@ def _problem(node: exp.Expression) -> str | None:
         return "bare word"
     if isinstance(node, exp.Subquery) and not isinstance(node.this, exp.Query):
         return "parentheses around a table"
+    if isinstance(node, exp.Lateral) and not isinstance(node.this, exp.Subquery):
+        return "LATERAL without a subquery"
+    if isinstance(node, exp.Star) and not _selects_all(node):
+        return "* inside an expression"  # CONTAINS(*, 'x') searches every column
     if isinstance(node, exp.Identifier):
         name = node.this
         if not name or any(ord(char) < 32 for char in name) or name.startswith("$"):
@@ -374,11 +399,13 @@ def _ambiguous_names(
         alias = table.args.get("alias")
         key = norm(alias.this, compiled.dialect) if alias is not None else name.name
         used.setdefault(key, []).append((table, str(name)))
-    for index, subquery in enumerate(root.find_all(exp.Subquery)):
+    for index, subquery in enumerate(root.find_all(exp.Subquery, exp.Lateral)):
         alias = subquery.args.get("alias")
         if alias is not None:
             key = norm(alias.this, compiled.dialect)
-            used.setdefault(key, []).append((subquery, f"derived table {index}"))
+            used.setdefault(key, []).append(
+                (cast(exp.Expression, subquery), f"derived table {index}")
+            )
 
     refused = []
     for key, found in used.items():

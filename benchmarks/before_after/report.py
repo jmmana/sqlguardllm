@@ -69,6 +69,17 @@ def _table(title: str, groups: dict[str, list[dict[str, Any]]]) -> list[str]:
     return [*lines, _row("**Total**", *(f"**{n}**" for n in total)), ""]
 
 
+def _versions(runs: list[dict[str, Any]]) -> str:
+    """The version each engine was attacked with: an engine is repeated when its rules change."""
+    engines: dict[str, list[str]] = {}
+    for run in runs:
+        engines.setdefault(run["sqlguardllm"], []).append(run["engine"])
+    (first, _), *others = sorted(engines.items(), key=lambda item: -len(item[1]))
+    return f"sqlguardllm {first}" + "".join(
+        f" ({', '.join(names)}: {number})" for number, names in others
+    )
+
+
 def _example(run: dict[str, Any], attack: dict[str, Any]) -> list[str]:
     sample = attack["without"]["sample"] or [attack["without"]["error"] or ""]
     lines = [
@@ -191,9 +202,9 @@ def render(runs: list[dict[str, Any]]) -> str:
         "- **Each database got the attacks that its SQL allows.** For Oracle, MariaDB, ClickHouse,"
         " Trino, DuckDB and SAP HANA we kept those of the first four that also work there, and"
         " added others written for that engine.",
-        "- **SAP HANA was run by hand,** on a throwaway express edition. The command below does"
-        " not start it. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and were"
-        " not tested.",
+        "- **SAP HANA ran on its express edition.** It needs about 8 GB of memory, so the command"
+        " below starts it only with `SERVERS=hana`. Snowflake, BigQuery, Databricks and Azure SQL"
+        " need a cloud account and were not tested.",
         "- **All the data is invented.**",
         "",
         "## Repeat it",
@@ -208,8 +219,8 @@ def render(runs: list[dict[str, Any]]) -> str:
         "It starts the databases, runs everything, writes a report like this one, says what"
         " differs from it, and removes the databases.",
         "",
-        f"Measured on {max(run['date'] for run in runs)} with sqlguardllm"
-        f" {runs[0]['sqlguardllm']} and sqlglot {runs[0]['sqlglot']}.",
+        f"Measured on {max(run['date'] for run in runs)} with {_versions(runs)}"
+        f" and sqlglot {runs[0]['sqlglot']}.",
         "",
     ]
     return "\n".join(lines)

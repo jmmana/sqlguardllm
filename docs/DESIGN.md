@@ -158,7 +158,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 | trino | `system.query`, `system.slow_query`, `system.runtime.queries` ([docs](https://trino.io/docs/current/connector/system.html)); Trino's file and network access is in table functions and connector tables, which the table allowlist refuses |
 
 - **MariaDB** (`dialect: mariadb`) is sqlglot's MySQL dialect with what MariaDB reads differently: `REGEXP` instead of `REGEXP_LIKE()`, and `JSON_UNQUOTE(JSON_EXTRACT())` instead of `->>`. `FOR SYSTEM_TIME` and `NEXT VALUE FOR` are refused. Executable comments (`/*M! ... */`, `/*! ... */`) reach the server as plain comments. It assumes the default SQL mode, not `ORACLE` or `ANSI_QUOTES`. A policy with `dialect: mysql` on a MariaDB server keeps working, without these differences.
-- **SAP HANA** (experimental) works the other way round: in denylist mode only a list of built-ins passes, because sqlglot knows no HANA function and a user function can read any table. See [HANA.md](HANA.md).
+- **SAP HANA** works the other way round: in denylist mode only a list of built-ins passes, because sqlglot knows no HANA function and a user function can read any table. See [HANA.md](HANA.md).
 - **Allowlist mode** (`function_policy="allowlist"`): only functions in `allowed_functions` pass. Recommended when the database has user-defined functions, because any function call can have side effects and a denylist can't know yours.
 
 ### 7. Row filters

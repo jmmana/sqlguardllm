@@ -1,6 +1,6 @@
 # Experimental features
 
-These features work today, but the [1.x stability guarantee](STABILITY.md) does not cover them: they can change in any release. [SAP HANA](HANA.md) support is experimental too.
+These features work today, but the [1.x stability guarantee](STABILITY.md) does not cover them: they can change in any release.
 
 | | Feature | Since |
 |---|---|---|

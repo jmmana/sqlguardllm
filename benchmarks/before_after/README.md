@@ -1,6 +1,6 @@
 # Before and after
 
-Sends SQL attacks to ten real databases (PostgreSQL, MySQL, SQL Server, SQLite, Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA), 2,144 in all, twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
+Sends SQL attacks to ten real databases (PostgreSQL, MySQL, SQL Server, SQLite, Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA), 2,162 in all, twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
 
 ## Repeat everything
 
@@ -24,16 +24,17 @@ To attack a published version instead of this checkout, for example the one befo
 VERSION=1.4.0 sh benchmarks/before_after/run.sh
 ```
 
-CI runs the Oracle, MariaDB, ClickHouse, Trino and DuckDB parts on every pull request ([`engines.yml`](../../.github/workflows/engines.yml)).
+CI runs the Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA parts on every pull request ([`engines.yml`](../../.github/workflows/engines.yml)).
 
-## SAP HANA, by hand
+## SAP HANA
 
-Its image is large, needs about 8 GB of memory and has its own licence, so neither `run.sh` nor CI starts it. With a throwaway [SAP HANA, express edition](https://hub.docker.com/r/saplabs/hanaexpress):
+It needs about 8 GB of memory and a 2 GB download, and the run accepts the licence of [SAP HANA, express edition](https://hub.docker.com/r/saplabs/hanaexpress), so it only starts when you ask for it:
 
 ```bash
-export SQLGUARD_HANA_URL="hana://SYSTEM:<password>@127.0.0.1:39041/HXE"
-uv run --with hdbcli python -m benchmarks.before_after --engine hana --out before-after-results
+SERVERS=hana sh benchmarks/before_after/run.sh
 ```
+
+It also runs the 133 SAP Business One style questions of [`test_hana_engines.py`](../../tests/engines/test_hana_engines.py). `SQLGUARD_HANA_CPUS` limits its processors (2 by default).
 
 ## Only SQLite, no Docker
 
