@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.6.1] - 2027-01-02
+
+Fixes from a full review of the library. The details are published with the release.
+
 ## [1.6.0] - 2027-01-02
 
 For ERP databases. We wrote the questions that eleven ERPs get (SAP Business One, Odoo, Dynamics 365 Business Central and Finance & Operations, Siesa Enterprise, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft), ran them on the real databases, and fixed what was refused without a reason or came back changed ([guide](docs/ERP.md)).

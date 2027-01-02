@@ -43,7 +43,7 @@ from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field, with_config
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Connection, Engine, Inspector
 from sqlalchemy.engine.interfaces import ReflectedColumn, ReflectedForeignKeyConstraint
 from sqlalchemy.exc import (
@@ -357,6 +357,7 @@ def _begin_read_only(
 
     Returns a function that undoes per-query settings before the connection goes back to the
     pool. Backends not listed here rely on the read-only database user and the final rollback.
+    :func:`_has_timeout` must say the same about which backends bound the time.
     """
     backend = conn.dialect.name
     dbapi: Any = conn.connection.dbapi_connection
@@ -388,7 +389,52 @@ def _begin_read_only(
             dbapi.call_timeout = millis
     elif backend == "mssql" and hasattr(dbapi, "timeout"):
         dbapi.timeout = math.ceil(timeout)  # pyodbc's query timeout, in seconds
+    elif backend == "mssql" and conn.dialect.driver == "pymssql":
+        dbapi._conn.query_timeout = math.ceil(timeout)  # _mssql.MSSQLConnection, in seconds
+    elif backend == "snowflake":
+        conn.exec_driver_sql(
+            f"ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = {math.ceil(timeout)}"
+        )
+    elif backend == "trino":
+        # The client only keeps the property once it has read the whole answer.
+        done = conn.exec_driver_sql(f"SET SESSION query_max_run_time = '{millis}ms'")
+        if done.returns_rows:
+            done.fetchall()
+    elif backend == "clickhousedb" and _clickhouse_can_limit(dbapi):
+        conn.execution_options(settings={"max_execution_time": math.ceil(timeout)})
+    elif backend == "hana":
+        # hdbcli sets it per cursor, and SQLAlchemy opens one for each statement.
+        def limit(_conn: Any, cursor: Any, *_: Any) -> None:
+            if hasattr(cursor, "setquerytimeout"):
+                cursor.setquerytimeout(math.ceil(timeout))
+
+        event.listen(conn, "before_cursor_execute", limit)
+        return lambda: event.remove(conn, "before_cursor_execute", limit)
     return lambda: None
+
+
+def _clickhouse_can_limit(dbapi: Any) -> bool:
+    """False for a user that may not change settings (``readonly = 1``): the query would fail."""
+    setting = dbapi.client.server_settings.get("max_execution_time")
+    return setting is None or not setting.readonly
+
+
+def _has_timeout(engine: Engine) -> bool:
+    """Whether :func:`_begin_read_only` can bound the time of a query on this engine."""
+    backend, driver = engine.dialect.name, engine.dialect.driver
+    if backend in ("sqlite", "postgresql", "mysql", "mariadb", "oracle", "snowflake", "trino"):
+        return True
+    if backend == "mssql":
+        return driver in ("pyodbc", "pymssql")
+    if backend == "hana":
+        return driver == "hdbcli"
+    if backend != "clickhousedb":
+        return False
+    try:
+        with engine.connect() as conn:
+            return _clickhouse_can_limit(conn.connection.dbapi_connection)
+    except Exception:  # unreachable now: the table checks report it
+        return True
 
 
 Estimator = Callable[[Connection, str], CostEstimate]
@@ -1784,6 +1830,12 @@ def create_server(
     if backend not in (None, target) and not {backend, target} <= family:
         logger.warning(
             "the policy generates %s SQL but the database is %s", target, engine.dialect.name
+        )
+    if not _has_timeout(engine):
+        logger.warning(
+            "the query timeout is NOT applied with %s (%s): set one for the database user",
+            engine.dialect.name,
+            engine.dialect.driver,
         )
 
     full_scan = frozenset(plan_full_scan)

@@ -11,6 +11,7 @@ installed; ``SERVERS=hana sh benchmarks/before_after/run.sh`` starts a temporary
 from __future__ import annotations
 
 import os
+import time
 from collections.abc import Iterator
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -89,3 +90,24 @@ def test_the_answer_is_the_one_of_the_branch(cursor: Any, guard: Guard, question
     if "ORDER BY" not in question:
         guarded, expected = sorted(guarded, key=str), sorted(expected, key=str)
     assert guarded == expected
+
+
+def test_the_query_timeout_is_in_seconds(cursor: Any) -> None:
+    """``mcp_server`` sets it with ``setquerytimeout``, whose unit SAP does not document."""
+    slow = (
+        "SELECT COUNT(*) FROM SERIES_GENERATE_INTEGER(1, 0, {rows}) AS a "
+        "CROSS JOIN SERIES_GENERATE_INTEGER(1, 0, 2000) AS b "
+        "WHERE MOD(a.GENERATED_PERIOD_START * b.GENERATED_PERIOD_START, 7) = 3"
+    )
+    rows, seconds = 1_000, 0.0
+    while seconds < 0.2 and rows < 10_000_000:  # long enough to tell 60 ms from 60 s
+        rows *= 4
+        start = time.monotonic()
+        cursor.execute(slow.format(rows=rows))
+        cursor.fetchall()
+        seconds = time.monotonic() - start
+    assert seconds >= 0.2
+    cursor.setquerytimeout(60)
+    cursor.execute(slow.format(rows=rows))
+    assert cursor.fetchall()
+    cursor.setquerytimeout(0)
