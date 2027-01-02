@@ -20,6 +20,7 @@ class RowFilter:
     template: str
     condition: exp.Expression
     placeholders: Mapping[str, str]  # sentinel column name -> context path
+    parents: frozenset[TableName] = frozenset()  # tables whose filter this one reads through
 
 
 @dataclass(frozen=True)

@@ -51,7 +51,7 @@ from sqlguardllm.rules.procedures import (
     is_procedure_statement,
 )
 from sqlguardllm.rules.required_filters import check_required_filters
-from sqlguardllm.rules.row_filters import apply_filters, compile_filter
+from sqlguardllm.rules.row_filters import apply_filters, compile_filter, link_parents
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources, mark_recursion, read_bare_hints
 from sqlguardllm.rules.statement import check_statements
 from sqlguardllm.rules.writes import check_write_statement
@@ -108,6 +108,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         if tables is not None and find(tables, table, default_schema) is None:
             raise PolicyError(f"row filter for {key!r}, which is not in the allowed tables")
         filters[table] = compile_filter(table, template, dialect_name)
+    filters = link_parents(filters, dialect, default_schema)
 
     required: dict[TableName, frozenset[str]] = {}
     for key, columns in sorted(policy.required_filters.items()):

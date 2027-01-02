@@ -6,15 +6,17 @@ import datetime
 import math
 import re
 from collections.abc import Mapping
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, cast
 
 import sqlglot
 from sqlglot import exp
+from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import SqlglotError
 
 from sqlguardllm._compiled import Compiled, RowFilter
-from sqlguardllm._names import TableName, find
+from sqlguardllm._names import TableName, find, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import PolicyError, Violation, ViolationCode
 from sqlguardllm.rules.sources import PhysicalRef
@@ -39,8 +41,12 @@ def compile_filter(table: TableName, template: str, dialect_name: str) -> RowFil
         condition = cast(exp.Expression, sqlglot.condition(text, dialect=dialect_name))
     except SqlglotError as exc:
         raise PolicyError(f"row filter for {table} is not valid SQL: {template!r}") from exc
-    if condition.find(exp.Select, exp.Subquery):
-        raise PolicyError(f"row filter for {table} can't contain subqueries: {template!r}")
+    for query in condition.find_all(exp.Query):
+        if _parent_link(cast(exp.Expression, query)) is None:
+            raise PolicyError(
+                f"row filter for {table} can't contain subqueries, except "
+                f"'column IN (SELECT key FROM parent_table)': {template!r}"
+            )
     if condition.find(*WRITE_NODES):
         raise PolicyError(f"row filter for {table} can't contain statements: {template!r}")
 
@@ -53,6 +59,85 @@ def compile_filter(table: TableName, template: str, dialect_name: str) -> RowFil
                 "not inside quotes, as a name or as a function"
             )
     return RowFilter(table=table, template=template, condition=condition, placeholders=placeholders)
+
+
+def _parent_link(query: exp.Expression) -> tuple[exp.Select, exp.Table] | None:
+    """The parts of ``column IN (SELECT key FROM parent_table)``, the only subquery accepted."""
+    select = query.unnest() if isinstance(query, exp.Subquery) else query
+    if not isinstance(select, exp.Select) or len(select.expressions) != 1:
+        return None
+    if {key for key, value in select.args.items() if value} - {"kind", "expressions", "from_"}:
+        return None
+    wrapper = select.parent
+    test = wrapper.parent if isinstance(wrapper, exp.Subquery) else None
+    source = select.args.get("from_")
+    table = source.this if isinstance(source, exp.From) else None
+    key = select.expressions[0]
+    if (
+        not isinstance(test, exp.In)
+        or test.args.get("query") is not wrapper
+        or not isinstance(test.this, exp.Column)
+        or not isinstance(key, exp.Column)
+        or isinstance(key.this, exp.Star)
+        or key.table
+        or test.find_ancestor(exp.Not) is not None
+        or not isinstance(table, exp.Table)
+        or not isinstance(table.this, exp.Identifier)
+        or {name for name, value in table.args.items() if value} - {"this", "db", "catalog"}
+    ):
+        return None
+    return select, table
+
+
+def _inside_query(node: exp.Expression) -> bool:
+    return node.find_ancestor(exp.Select) is not None
+
+
+def link_parents(
+    filters: Mapping[TableName, RowFilter], dialect: Dialect, default_schema: str | None
+) -> dict[TableName, RowFilter]:
+    """Put the filter of each parent table inside ``column IN (SELECT key FROM parent_table)``.
+
+    The lines of an invoice rarely say whose they are: the invoice does. The parent needs a
+    filter of its own, which can go through another parent.
+    """
+
+    def link(name: TableName, path: tuple[TableName, ...]) -> RowFilter:
+        if name in path:
+            raise PolicyError(f"the row filters of {name} and {path[-1]} read each other")
+        own = filters[name]
+        condition = own.condition.copy()
+        placeholders = dict(own.placeholders)
+        parents: set[TableName] = set()
+        for select in list(condition.find_all(exp.Select)):
+            table = select.args["from_"].this
+            wanted = table_name(table, dialect)
+            entry = find(filters.keys(), wanted, default_schema)
+            if entry is None:
+                raise PolicyError(
+                    f"row filter for {name} reads {wanted}, which has no row filter of its own"
+                )
+            parent = link(entry, (*path, name))
+            parents |= {wanted, *parent.parents}
+            alias = f"sqlguard_parent_{len(path) + 1}"
+            inner = parent.condition.copy()
+            for column in list(inner.find_all(exp.Column)):
+                if column.name in parent.placeholders:
+                    sentinel = f"__sqlguard_ph_{len(placeholders)}__"
+                    placeholders[sentinel] = parent.placeholders[column.name]
+                    column.set("this", exp.to_identifier(sentinel))
+                elif not _inside_query(column):
+                    for part in ("db", "catalog"):
+                        column.set(part, None)
+                    column.set("table", exp.to_identifier(alias))
+            table.set("alias", exp.TableAlias(this=exp.to_identifier(alias)))
+            select.expressions[0].set("table", exp.to_identifier(alias))
+            select.set("where", exp.Where(this=inner))
+        return replace(
+            own, condition=condition, placeholders=placeholders, parents=frozenset(parents)
+        )
+
+    return {name: link(name, ()) for name in filters}
 
 
 class _ContextError(Exception):
@@ -114,6 +199,25 @@ def bind(row_filter: RowFilter, context: Any) -> exp.Expression:
     return condition
 
 
+def _hidden_parents(targets: list[tuple[PhysicalRef, TableName]], compiled: Compiled) -> str:
+    """The parent table whose name a ``WITH`` of the query takes, if any.
+
+    The filter would then read the rows that the query made up, and not the table.
+    """
+    parents = {
+        parent.name.casefold()
+        for _, entry in targets
+        for parent in compiled.filters[entry].parents
+        if parent.db is None
+    }
+    if not parents:
+        return ""
+    for cte in targets[0][0].table.root().find_all(exp.CTE):
+        if cte.alias.casefold() in parents:
+            return cte.alias
+    return ""
+
+
 def apply_filters(
     refs: list[PhysicalRef], compiled: Compiled, context: Any
 ) -> tuple[list[tuple[str, str]], list[Violation]]:
@@ -144,6 +248,11 @@ def apply_filters(
             )
             continue
         targets.append((ref, entry))
+
+    hiding = _hidden_parents(targets, compiled)
+    if hiding:
+        detail = f"{hiding} (a WITH query can't take the name of a table that filters another)"
+        problems.append(violation(ViolationCode.TABLE_NOT_ALLOWED, detail, lang))
 
     if problems:
         return [], list({(v.code, v.detail): v for v in problems}.values())
