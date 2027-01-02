@@ -66,7 +66,7 @@ sql_tools:
 
 Añade también las variables `CLICKHOUSE_*` de tu servidor. Si un archivo falta o no es válido, el servidor no arranca.
 
-Comprobado con mcp-clickhouse 0.10.0, sin base de datos: se rechazaron una columna oculta, un `DROP`, una tabla del sistema y una herramienta fuera del mapa, y solo la consulta válida intentó conectarse.
+Comprobado con mcp-clickhouse 0.10.0 en un ClickHouse real, y repetido en el CI: un total solo suma las filas de la empresa, y se rechazan una columna oculta, una tabla del sistema y un `DROP`.
 
 Para un servidor que no usa FastMCP está el [proxy](PROXY.md), que acepta el mismo mapa.
 

@@ -66,7 +66,7 @@ sql_tools:
 
 Add the `CLICKHOUSE_*` variables of your server too. If a file is missing or not valid, the server does not start.
 
-Checked with mcp-clickhouse 0.10.0, without a database: a hidden column, a `DROP`, a system table and a tool outside the map were refused, and only the valid query tried to connect.
+Checked with mcp-clickhouse 0.10.0 on a real ClickHouse, and repeated in CI: a total only adds the rows of the company, and a hidden column, a system table and a `DROP` are refused.
 
 For a server that is not built with FastMCP, use the [proxy](PROXY.md), which takes the same map.
 
