@@ -16,7 +16,7 @@ from sqlglot.dialects.dialect import Dialect
 from sqlglot.errors import SqlglotError
 
 from sqlguardllm._compiled import Compiled, RowFilter
-from sqlguardllm._names import TableName, find, table_name
+from sqlguardllm._names import TableName, find, matches, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import PolicyError, Violation, ViolationCode
 from sqlguardllm.rules.sources import PhysicalRef
@@ -218,6 +218,25 @@ def _hidden_parents(targets: list[tuple[PhysicalRef, TableName]], compiled: Comp
     return ""
 
 
+def _drop_schema(table: exp.Table, name: TableName, compiled: Compiled) -> None:
+    """``sales.invoices.total`` becomes ``invoices.total``: the filtered table has no schema."""
+    select = table.find_ancestor(exp.Select)
+    if select is None:
+        return
+    for column in select.find_all(exp.Column):
+        if not column.args.get("db"):
+            continue
+        parts = {"this": "table", "db": "db", "catalog": "catalog"}
+        written = table_name(
+            exp.Table(**{key: column.args.get(part) for key, part in parts.items()}),
+            compiled.dialect,
+        )
+        schema = compiled.default_schema
+        if matches(written, name, schema) or matches(name, written, schema):
+            column.set("db", None)
+            column.set("catalog", None)
+
+
 def apply_filters(
     refs: list[PhysicalRef], compiled: Compiled, context: Any
 ) -> tuple[list[tuple[str, str]], list[Violation]]:
@@ -272,6 +291,8 @@ def apply_filters(
         )
         if table.args.get("pivots"):
             derived.set("pivots", [p.copy() for p in table.args["pivots"]])
+        if alias is None:
+            _drop_schema(table, ref.name, compiled)
         table.replace(derived)
         applied.append((str(ref.name), condition.sql(dialect=compiled.dialect_name)))
     return applied, []

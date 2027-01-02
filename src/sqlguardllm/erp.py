@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import json
 import re
-import shlex
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -562,6 +561,7 @@ def review(result: Draft, path: Path) -> list[str]:
         context = f" --context '{json.dumps(dict(result.erp.context))}'" if filters else ""
         sql = f"SELECT COUNT(*) AS n FROM {policy['tables'][0]}".replace("'", "'\\''")
         lines.append(
-            f"Try it: sqlguardllm check --policy {shlex.quote(str(path))}{context} '{sql}'"
+            f"Try it, with FILE being the new policy: "
+            f"sqlguardllm check --policy FILE{context} '{sql}'"
         )
     return lines

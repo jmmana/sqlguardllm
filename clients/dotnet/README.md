@@ -42,7 +42,7 @@ var rows = await conn.QueryAsync(safeSql);                               // Dapp
 Separate packages, so the core keeps no dependencies. See [docs/RECIPES.md](../../docs/RECIPES.md#net) and [`examples/dotnet`](../../examples/dotnet).
 
 - `SqlGuardLlm.Extensions`: `services.AddSqlGuard(configuration.GetSection("SqlGuard"))` (or `AddSqlGuard(o => ...)`, or `AddSqlGuard(localGuard)`), `AddSqlGuardContext(sp => ...)`, ADO.NET (`GuardAsync`, `CreateGuardedCommandAsync`, `ExecuteGuardedReaderAsync`) and Dapper (`QueryGuardedAsync`) helpers, and `GuardedSqlFunction`, a Microsoft.Extensions.AI `AIFunction`.
-- `SqlGuardLlm.EntityFrameworkCore`: `optionsBuilder.UseSqlGuard(guard)`, a `DbCommandInterceptor` that enforces raw SQL (`FromSql*`, `SqlQuery*`, `ExecuteSql*`).
+- `SqlGuardLlm.EntityFrameworkCore`: `optionsBuilder.UseSqlGuard(guard)`, a `DbCommandInterceptor` that enforces raw SQL (`FromSql*`, `SqlQuery*`, `ExecuteSql*`), also when LINQ is composed over it (`FromSqlRaw(sql).Where(...)`); the guard then sees the whole statement EF built, and `ExecuteUpdate`/`ExecuteDelete` over raw SQL is a write, so a read-only policy rejects it. Plain LINQ is not checked unless `EnforceAll = true`. A LINQ command that EF compiled without this interceptor (a precompiled query, or a cache shared with a context that does not use it) is checked too. Raw SQL written into the model (`ToSqlQuery`, a query filter) counts as your code, not as raw SQL. `ToQueryString()` shows an internal `sqlguard:` comment that is removed before execution.
 - `SqlGuardLlm.SemanticKernel`: `SqlGuardFunctionFilter`, an `IFunctionInvocationFilter`.
 
 ## Embedded engine (no server)

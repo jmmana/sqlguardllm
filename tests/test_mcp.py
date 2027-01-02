@@ -14,6 +14,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import anyio
 import pytest
@@ -24,7 +25,7 @@ from sqlalchemy import create_engine, event
 
 from sqlguardllm import AuditLog, Policy
 from sqlguardllm.cli import _read_row_budgets, main
-from sqlguardllm.mcp_server import _begin_read_only, _jsonable, create_server
+from sqlguardllm.mcp_server import _begin_read_only, _has_timeout, _jsonable, create_server
 from sqlguardllm.result_delivery import ResultPolicy
 from sqlguardllm.session_limits import RowBudgets
 
@@ -1102,3 +1103,96 @@ def test_session_privacy_corpus(
 def test_cohort_config_must_name_a_fixed_source() -> None:
     with pytest.raises(ValueError, match="fixed_aggregate_sources"):
         RowBudgets({"salaries": 5}, 60, cohorts={"salaries": ("id", 2)})
+
+
+def _fake_connection(backend: str, driver: str = "") -> MagicMock:
+    conn = MagicMock()
+    conn.dialect.name, conn.dialect.driver = backend, driver
+    return conn
+
+
+def test_timeout_on_snowflake_and_trino() -> None:
+    for backend, statement in (
+        ("snowflake", "ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 2"),
+        ("trino", "SET SESSION query_max_run_time = '1500ms'"),
+    ):
+        conn = _fake_connection(backend)
+        _begin_read_only(conn, 1.5)()
+        conn.exec_driver_sql.assert_called_once_with(statement)
+
+
+def test_timeout_on_pymssql() -> None:
+    conn = _fake_connection("mssql", "pymssql")
+    dbapi = MagicMock(spec=["_conn"])
+    conn.connection.dbapi_connection = dbapi
+    _begin_read_only(conn, 1.5)()
+    assert dbapi._conn.query_timeout == 2
+
+
+@pytest.mark.parametrize("readonly", [0, 1])
+def test_timeout_on_clickhouse_only_if_the_user_may_set_it(readonly: int) -> None:
+    conn = _fake_connection("clickhousedb", "connect")
+    conn.connection.dbapi_connection.client.server_settings = {
+        "max_execution_time": MagicMock(readonly=readonly)
+    }
+    _begin_read_only(conn, 1.5)()
+    if readonly:
+        conn.execution_options.assert_not_called()
+    else:
+        conn.execution_options.assert_called_once_with(settings={"max_execution_time": 2})
+
+
+def test_timeout_on_hana_is_set_on_every_cursor_and_removed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    engine = create_engine("sqlite://")
+    monkeypatch.setattr(engine.dialect, "name", "hana")
+    listeners: list[Any] = []
+    listen = event.listen
+
+    def spy(target: Any, name: str, fn: Any) -> None:
+        listeners.append(fn)
+        listen(target, name, fn)
+
+    monkeypatch.setattr(event, "listen", spy)
+    with engine.connect() as conn:
+        restore = _begin_read_only(conn, 1.5)
+        assert event.contains(conn, "before_cursor_execute", listeners[0])
+        conn.exec_driver_sql("SELECT 1")  # a cursor without the method is left alone
+        cursor = MagicMock()
+        listeners[0](conn, cursor, "SELECT 1", (), None, False)
+        cursor.setquerytimeout.assert_called_once_with(2)
+        restore()
+        assert not event.contains(conn, "before_cursor_execute", listeners[0])
+
+
+@pytest.mark.parametrize(
+    ("backend", "driver", "applied"),
+    [
+        ("hana", "hdbcli", True),
+        ("trino", "rest", True),
+        ("snowflake", "snowflake", True),
+        ("mssql", "pymssql", True),
+        ("mssql", "pytds", False),
+        ("clickhouse", "native", False),
+        ("duckdb", "duckdb_engine", False),
+    ],
+)
+def test_has_timeout(backend: str, driver: str, applied: bool) -> None:
+    assert _has_timeout(_fake_connection(backend, driver)) is applied
+
+
+@pytest.mark.parametrize("applied", [True, False])
+def test_warns_once_at_start_when_the_timeout_is_not_applied(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    applied: bool,
+) -> None:
+    engine = create_engine(f"sqlite:///{tmp_path / 'shop.db'}")
+    with sqlite3.connect(tmp_path / "shop.db") as db:
+        db.executescript(SCHEMA)
+    monkeypatch.setattr("sqlguardllm.mcp_server._has_timeout", lambda _: applied)
+    with caplog.at_level(logging.WARNING, logger="sqlguardllm.mcp_server"):
+        create_server(make_policy(), engine, context=CONTEXT)
+    assert caplog.text.count("timeout is NOT applied") == (0 if applied else 1)

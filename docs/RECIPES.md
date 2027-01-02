@@ -214,7 +214,7 @@ builder.Services.AddSqlGuardContext(sp => new Dictionary<string, object?> { ["te
 | Integration | Package | How |
 |---|---|---|
 | Dapper / ADO.NET | `SqlGuardLlm.Extensions` | `conn.QueryGuardedAsync<T>(guard, sql)`, `command.GuardAsync(guard)`, `conn.CreateGuardedCommandAsync(guard, sql)` |
-| EF Core | `SqlGuardLlm.EntityFrameworkCore` | `options.UseSqlGuard(guard)`: `FromSql`, `SqlQuery` and `ExecuteSql` go through the guard and run the rewritten SQL; LINQ and `SaveChanges` are untouched unless `EnforceAll = true` |
+| EF Core | `SqlGuardLlm.EntityFrameworkCore` | `options.UseSqlGuard(guard)`: `FromSql`, `SqlQuery` and `ExecuteSql` go through the guard and run the rewritten SQL, also with LINQ composed over them; plain LINQ and `SaveChanges` are untouched unless `EnforceAll = true` |
 | Microsoft.Extensions.AI | `SqlGuardLlm.Extensions` | `new GuardedSqlFunction(guard, (sql, ct) => run(sql), context)`: an `AIFunction` that runs only guard-approved SQL and returns the violations to the model |
 | Semantic Kernel | `SqlGuardLlm.SemanticKernel` | `kernel.FunctionInvocationFilters.Add(new SqlGuardFunctionFilter(guard))`: checks the `sql` argument of any function and rewrites it |
 

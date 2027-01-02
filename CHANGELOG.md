@@ -14,6 +14,26 @@ For developers who connect an agent to an ERP database.
 - `sqlguardllm init --erp NAME` (experimental, [guide](docs/ERP.md)) writes a starter policy for SAP Business One (SQL Server and HANA), SAP S/4HANA, Odoo, Dynamics 365, Dynamics NAV, Siesa, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft. With `--db URL` it reads the names of tables and columns and leaves out what the database does not have. A preset is a start to review, and tables that are not listed stay closed. S/4HANA has not been run on a real database.
 - Row filters accept one subquery form, `column IN (SELECT key FROM parent_table)`, so the lines of a document follow the filter of the document. The parent needs its own filter. `NOT IN` and any other subquery are refused.
 
+## [1.6.1] - 2027-01-02
+
+Security fixes from a full review of the library. Update if you use hidden or masked columns, `aggregate_only`, or the Entity Framework Core package.
+
+### Security (stricter)
+
+- PostgreSQL: `c.to_jsonb` runs the function `to_jsonb` on the whole row of `c`, so it could return hidden and masked columns. It is now refused, like the other functions that return a row. If the policy has a `schema`, any name that is not one of the listed columns is refused on a table with hidden or masked columns. Controlled writes have the same check.
+- Hidden and masked columns are also found under other spellings that the engine accepts: a blank at the end (SQL Server), accents and wide letters (SQL Server, MySQL, MariaDB), `IDENTITYCOL` (SQL Server) and `rowid` (SQLite).
+- Controlled writes compare hidden and masked columns without regard to case in MySQL and MariaDB.
+- `aggregate_only`: an aggregate must describe the whole group. Conditions inside it (`SUM(CASE WHEN name = 'Ann' ...)`) and aggregates that return the values of the rows (`STRING_AGG`, `ARRAY_AGG`, `ANY_VALUE`) are refused. `MIN` and `MAX` are still accepted.
+- DuckDB, in a policy without `tables`: a file name used as a table (`FROM 'data.csv'`) is refused.
+- .NET, Entity Framework Core: raw SQL with LINQ after it (`FromSqlRaw(sql).Where(...)`, `SqlQueryRaw(sql).FirstOrDefault()`) was not checked. Now it is. Plain LINQ stays unchecked by default.
+- HTTP server: connections close after 30 seconds of silence, and no more than 128 are served at once (`--max-connections`). It warns when it listens beyond this computer without a token.
+
+### Fixed
+
+- A query in parentheses keeps the `ORDER BY`, `LIMIT` and `OFFSET` written after them. They were lost, and the answer changed.
+- `sales.invoices.total` works on a table with a row filter.
+- MCP server: the query timeout is now applied on SAP HANA, Snowflake, Trino, ClickHouse and SQL Server with pymssql. Where it cannot be applied, the server says so when it starts.
+
 ## [1.6.0] - 2027-01-02
 
 For ERP databases. We wrote the questions that eleven ERPs get (SAP Business One, Odoo, Dynamics 365 Business Central and Finance & Operations, Siesa Enterprise, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft), ran them on the real databases, and fixed what was refused without a reason or came back changed ([guide](docs/ERP.md)).
