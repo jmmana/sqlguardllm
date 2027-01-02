@@ -128,7 +128,7 @@ Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relati
 
 **Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias. **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI. **Ataques**: los [2.165 ataques](docs/BEFORE_AFTER.md) que funcionan en esas bases sin el guardián; con él, ninguno. Cada base recibe los que su SQL permite. Snowflake, BigQuery, Databricks y Azure SQL necesitan una cuenta en la nube y aún no se han probado así.
 
-**¿SAP, Odoo, ERPNext u Oracle E-Business Suite?** 350 preguntas típicas de esos ERP se ejecutan en las bases reales y dan la respuesta correcta: [guía y políticas](docs/es/ERP.md).
+**¿SAP, Odoo, Dynamics 365, Siesa, TOTVS, Oracle u otro ERP?** 400 preguntas típicas de once ERP se ejecutan en las bases reales y dan la respuesta correcta: [guía y políticas](docs/es/ERP.md).
 
 Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, escribe el nombre en minúsculas (`oracle`, `mysql`...), salvo `postgres` para PostgreSQL, `tsql` para SQL Server y Azure SQL, `hive` para Apache Hive y `hana` para SAP HANA.
 
@@ -959,7 +959,7 @@ El motor es de Python porque está construido sobre sqlglot, que solo existe en 
 | **1.4.0** | MariaDB, `dialect: mariadb`, ejecutado en MariaDB 11.8 | ✅ |
 | **1.4.1** | Parche de seguridad: ataques en Oracle, ClickHouse, Trino, DuckDB, MariaDB y SAP HANA reales, y el arreglo de los 46 que pasaban. **Se recomienda actualizar** ([cambios](CHANGELOG.md#141---2027-01-02)) | ✅ |
 | **1.5.0** | SAP HANA deja de ser experimental: 133 preguntas al estilo de SAP Business One y 207 ataques en un HANA real, repetidos en el CI ([guía](docs/es/HANA.md)) | ✅ |
-| **1.6.0** | Pensada para ERP: 350 preguntas de SAP Business One, Odoo, ERPNext y Oracle en bases reales, y el arreglo de lo que se rechazaba o cambiaba ([guía](docs/es/ERP.md)) | ✅ |
+| **1.6.0** | Pensada para ERP: 400 preguntas de once ERP, como SAP Business One, Odoo, Dynamics 365 y Siesa, en bases reales, y el arreglo de lo que se rechazaba o cambiaba ([guía](docs/es/ERP.md)) | ✅ |
 | **Rumbo a la 1.x** | Extras opcionales para otros proyectos ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planificado |
 
 Detalle en [docs/ROADMAP.md](docs/ROADMAP.md).

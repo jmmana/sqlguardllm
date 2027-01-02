@@ -1,4 +1,4 @@
-"""The questions of four ERPs on real databases, with and without the guard.
+"""The questions of eleven ERPs on real databases, with and without the guard.
 
 Two databases hold the same invented ERP: one with the rows of every company, one with only those
 of one company. Each question, guarded and run on the first, must return what the plain question
@@ -17,6 +17,7 @@ import pytest
 sa = pytest.importorskip("sqlalchemy")
 
 import erp_questions as erp  # noqa: E402
+import more_erp_questions as more  # noqa: E402
 
 from sqlguardllm import Guard, Policy  # noqa: E402
 
@@ -30,7 +31,10 @@ _TYPES = {
     "oracle": {
         "int": "NUMBER(10)", "num": "NUMBER(18,2)", "text": "VARCHAR2(200)", "date": "DATE",
     },
-    "tsql": {"TIMESTAMP": "DATETIME", "INTEGER": "INT"},
+    "tsql": {
+        "TIMESTAMP": "DATETIME", "INTEGER": "INT", "int": "INT", "num": "DECIMAL(18,2)",
+        "text": "NVARCHAR(200)", "ts": "DATETIME",
+    },
 }  # fmt: skip
 
 
@@ -42,9 +46,20 @@ class Erp:
     driver: str
     columns: dict[str, dict[str, str]]
     rows: Callable[[], erp.Rows]
-    company: str
+    company: str | dict[str, str]  # its column: one name, or one per table
     questions: tuple[str, ...]
     default_schema: str | None = None
+    value: int | str = erp.COMPANY
+
+    def filtered(self) -> dict[str, str]:
+        """The tables with rows of several companies, and the column that says whose they are."""
+        if isinstance(self.company, dict):
+            return self.company
+        return {name: self.company for name, cols in self.columns.items() if self.company in cols}
+
+
+def _last(columns: dict[str, dict[str, str]], *shared: str) -> dict[str, str]:
+    return {name: list(cols)[-1] for name, cols in columns.items() if name not in shared}
 
 
 ERPS = {
@@ -58,6 +73,22 @@ ERPS = {
             erp.ERPNEXT_COLUMNS, erp.erpnext_rows, "company", erp.ERPNEXT),
         Erp("ebs", "oracle", "SQLGUARD_ORACLE_URL", "oracle+oracledb", erp.EBS_COLUMNS,
             erp.ebs_rows, "org_id", erp.EBS, "erp_all"),
+        Erp("business_central", "tsql", "SQLGUARD_MSSQL_URL", "mssql+pymssql",
+            more.BUSINESS_CENTRAL_COLUMNS, more.business_central_rows, {},
+            more.BUSINESS_CENTRAL, "dbo"),
+        Erp("dynamics", "tsql", "SQLGUARD_MSSQL_URL", "mssql+pymssql", more.DYNAMICS_COLUMNS,
+            more.dynamics_rows, "DATAAREAID", more.DYNAMICS, "dbo", "usmf"),
+        Erp("siesa", "tsql", "SQLGUARD_MSSQL_URL", "mssql+pymssql", more.SIESA_COLUMNS,
+            more.siesa_rows, _last(more.SIESA_COLUMNS), more.SIESA, "dbo"),
+        Erp("protheus", "tsql", "SQLGUARD_MSSQL_URL", "mssql+pymssql", more.PROTHEUS_COLUMNS,
+            more.protheus_rows, _last(more.PROTHEUS_COLUMNS, "SA1010"), more.PROTHEUS, "dbo", "01"),
+        Erp("dolibarr", "mariadb", "SQLGUARD_MARIADB_URL", "mariadb+pymysql",
+            more.DOLIBARR_COLUMNS, more.dolibarr_rows, "entity", more.DOLIBARR),
+        Erp("jde", "oracle", "SQLGUARD_ORACLE_URL", "oracle+oracledb", more.JDE_COLUMNS,
+            more.jde_rows, _last(more.JDE_COLUMNS, "F0101"), more.JDE, "erp_all", "00001"),
+        Erp("peoplesoft", "oracle", "SQLGUARD_ORACLE_URL", "oracle+oracledb",
+            more.PEOPLESOFT_COLUMNS, more.peoplesoft_rows, _last(more.PEOPLESOFT_COLUMNS),
+            more.PEOPLESOFT, "erp_all", "US001"),
     )
 }  # fmt: skip
 
@@ -86,10 +117,6 @@ def _prepare(item: Erp, space: str) -> list[str]:
     return [f"DROP DATABASE IF EXISTS {space}", f"CREATE DATABASE {space}"]
 
 
-def _filtered(item: Erp) -> list[str]:
-    return [name for name, columns in item.columns.items() if item.company in columns]
-
-
 class Database:
     """One ERP on its engine. Statements go to the driver as they are written."""
 
@@ -116,9 +143,9 @@ class Database:
                 columns = item.columns[table]
                 made = ", ".join(f"{name} {types.get(t, t)}" for name, t in columns.items())
                 self.do(f"CREATE TABLE {_quoted(item, table)} ({made})")
-                every = space == ALL or item.company not in columns
+                every = space == ALL or table not in item.filtered()
                 for row in data:
-                    if not every and row[-1] != erp.COMPANY:
+                    if not every and row[-1] != item.value:
                         continue
                     self.do(f"INSERT INTO {_quoted(item, table)} VALUES ({self._values(row)})")
 
@@ -178,7 +205,8 @@ def _guard(item: Erp) -> Guard:
             tables=[_quoted(item, name) for name in item.columns],
             hidden_columns=["res_partner.signup_token"] if item.name == "odoo" else [],
             row_filters={
-                _quoted(item, name): f"{item.company} = {{company}}" for name in _filtered(item)
+                _quoted(item, name): f"{column} = {{company}}"
+                for name, column in item.filtered().items()
             },
             default_schema=item.default_schema,
             max_rows=10_000,
@@ -194,7 +222,7 @@ def test_the_answer_is_the_one_of_the_company(name: str, question: str) -> None:
     item = ERPS[name]
     only_runs = question.startswith("~ ")
     question = question.removeprefix("~ ")
-    result = _guard(item).check(question, {"company": erp.COMPANY})
+    result = _guard(item).check(question, {"company": item.value})
     assert result.ok and result.sql, result.messages  # decided without the database
 
     database = _database(item)
