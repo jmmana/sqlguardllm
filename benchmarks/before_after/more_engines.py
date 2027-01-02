@@ -503,7 +503,7 @@ class Hana(Engine):
         for statement in self.table_sql():
             create, values, rows = statement.partition(" VALUES ")
             if statement.startswith("INSERT") and values:  # one row per statement in HANA
-                for row in re.findall(r"\((?:[^()']|'(?:[^']|'')*')*\)", rows):
+                for row in re.findall(r"\((?:[^()']|'[^']*')*\)", rows):
                     self._do(f"{create} VALUES {row}")
             else:
                 self._do(statement)
