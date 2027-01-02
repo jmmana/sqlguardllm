@@ -7,6 +7,10 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+### Changed
+
+- The PyPI page lists the supported databases.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

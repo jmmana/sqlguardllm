@@ -6,7 +6,7 @@
 
 # sqlguardllm — the SQL firewall for LLM apps
 
-Your model writes SQL. **sqlguardllm** makes sure it can only read what it's allowed to read: one read-only statement, allowlisted tables and columns, row-level filters per user, and a row limit, in any dialect [sqlglot](https://github.com/tobymao/sqlglot) understands.
+Your model writes SQL. **sqlguardllm** makes sure it can only read what it's allowed to read: one read-only statement, allowlisted tables and columns, row-level filters per user, and a row limit.
 
 ```bash
 pip install sqlguardllm
@@ -32,6 +32,14 @@ else:
     print(result.messages)  # ["The query tries to change data or structure (DELETE)"]
 ```
 
+## Supported databases
+
+- **Run on the real database in CI**: PostgreSQL, MySQL, MariaDB, SQL Server, SQLite and DuckDB.
+- **Checked statically**: Oracle, Snowflake, BigQuery, Azure SQL, Trino and ClickHouse.
+- **Experimental**: SAP HANA.
+
+Other [sqlglot dialects](https://sqlglot.com/sqlglot/dialects.html) are accepted but are outside the test matrix. Status of each database: <https://github.com/jmmana/sqlguardllm#supported-databases>
+
 ## What it guarantees
 
 - **One statement** that is a query. Nothing stacked after a `;`.
@@ -42,7 +50,7 @@ else:
 - **Row limit** in the dialect's own syntax (`LIMIT`, `TOP`, `FETCH FIRST`).
 - **Fails closed**: what can't be understood is rejected with a reason.
 
-Pure Python, one dependency (sqlglot), no network, no LLM. Status: **1.2 stable** — the core API and the 15 core violation codes follow semver.
+Pure Python, one dependency (sqlglot), no network, no LLM. Status: **stable** — the core API and the 15 core violation codes follow semver.
 
 ## Learn more
 
