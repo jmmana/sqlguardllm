@@ -157,7 +157,7 @@ class Database:
             return "NULL"
         if isinstance(value, bool):
             return str(value).upper()
-        if isinstance(value, int):
+        if isinstance(value, (int, float)):
             return str(value)
         if self.item.dialect == "oracle" and not isinstance(value, str):
             return f"DATE '{value}'"
