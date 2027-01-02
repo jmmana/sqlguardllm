@@ -7,6 +7,7 @@ from dataclasses import dataclass
 
 from sqlglot import exp
 from sqlglot.dialects.dialect import Dialect
+from sqlglot.dialects.tsql import TSQL
 from sqlglot.errors import SqlglotError
 
 from sqlguardllm.result import PolicyError
@@ -30,7 +31,8 @@ def norm(identifier: exp.Expression | str, dialect: Dialect) -> str:
         identifier if isinstance(identifier, exp.Identifier) else exp.to_identifier(str(identifier))
     )
     normalized = dialect.normalize_identifier(node.copy())
-    return normalized.name
+    # SQL Server ignores the blanks at the end of a name: `[email ]` is the column `email`.
+    return normalized.name.rstrip(" ") if isinstance(dialect, TSQL) else normalized.name
 
 
 def _part(table: exp.Table, key: str, dialect: Dialect) -> str | None:

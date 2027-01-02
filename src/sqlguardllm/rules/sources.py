@@ -8,6 +8,7 @@ wherever it appears: ``FROM fn()``, ``LATERAL fn()``, ``CROSS APPLY fn()`` and `
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import cast
@@ -337,6 +338,12 @@ def is_cte_name(name: exp.Identifier, where: exp.Expression, dialect_name: str) 
     return False
 
 
+_FILE_NAME = re.compile(
+    r"[/\\\\*?]|\.(csv|tsv|txt|json|jsonl|ndjson|parquet|xlsx|db|duckdb|sqlite|gz|zst)$",
+    re.IGNORECASE,
+)
+
+
 def protected_columns(name: TableName, compiled: Compiled) -> set[str]:
     """The case-folded hidden, masked and untrusted columns of a table."""
     columns: set[str] = set()
@@ -470,6 +477,11 @@ def collect_sources(
                 compiled.tables is not None
                 and find(compiled.tables, name, compiled.default_schema) is None
             ):
+                violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, str(name), lang))
+                continue
+            # Without an allowlist: DuckDB opens the file when no table has that name.
+            is_file = compiled.dialect_name == "duckdb" and _FILE_NAME.search(str(name))
+            if compiled.tables is None and is_file:
                 violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, str(name), lang))
                 continue
             refs.append(PhysicalRef(table=table, name=name, scope=scope))

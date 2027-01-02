@@ -18,6 +18,7 @@ from sqlguardllm._compiled import Compiled, WriteRules
 from sqlguardllm._names import TableName, find, norm, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode, WriteCheckResult
+from sqlguardllm.rules._indirect import has_loose_names, named_otherwise
 from sqlguardllm.rules._whole_row import may_be_whole_row, schema_columns
 from sqlguardllm.rules.functions import check_functions
 from sqlguardllm.rules.row_filters import ContextError, bind
@@ -216,14 +217,31 @@ def _check_write(
         maps: tuple[Mapping[TableName, Any], ...] = (compiled.hidden, compiled.masked)
         for mapping in maps:
             key = find(mapping.keys(), name, compiled.default_schema)
-            if key is not None and column in mapping[key]:
+            if key is not None and column.casefold() in {c.casefold() for c in mapping[key]}:
                 return True
         return False
 
     def hidden(column: str) -> Violation:
         return violation(ViolationCode.HIDDEN_COLUMN, f"{name}.{column}", lang)
 
+    def guarded() -> dict[str, tuple[TableName, frozenset[str]]]:
+        columns = frozenset(
+            column.casefold()
+            for mapping in (compiled.hidden, compiled.masked)
+            for key in [find(mapping.keys(), name, compiled.default_schema)]
+            if key is not None
+            for column in mapping[key]
+        )
+        return dict.fromkeys(qualifiers, (name, columns)) if columns else {}
+
+    sources = dict.fromkeys(qualifiers, target)
+    visible = guarded()
+    loose_policy = has_loose_names(compiled)
+
     for ref in root.find_all(exp.Column):
+        other_name = named_otherwise(ref, sources, compiled, loose_policy) if visible else None
+        reached = other_name.reached(visible, visible) if other_name is not None else []
+        problems += [violation(ViolationCode.HIDDEN_COLUMN, found, lang) for found in reached[:1]]
         if (
             not isinstance(ref.this, exp.Identifier)
             or ref.args.get("db")
