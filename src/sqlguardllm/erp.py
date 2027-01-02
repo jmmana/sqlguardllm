@@ -385,7 +385,10 @@ ERPS: dict[str, Erp] = {
             ]
         ),
         "SYSADM",
-        ("{company} is the business unit.",),
+        (
+            "{company} is the business unit. If the units of HR differ from those of finance,",
+            "give PS_JOB a value of its own, such as {hr_unit}.",
+        ),
         {"company": "US001"},
     ),
 }
