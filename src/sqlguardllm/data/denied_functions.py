@@ -1,6 +1,7 @@
 """Functions denied by default.
 
-Entries are lowercase. ``package.*`` denies every function of a package. Functions that read
+Entries are lowercase. ``package.*`` denies every function of a
+package, and ``prefix*`` every name that starts so. Functions that read
 files, call the network, sleep, run commands, execute SQL passed as a string, or change server
 state are denied. Contributions welcome: add the function with a corpus case that rejects it.
 """
@@ -31,6 +32,26 @@ COMMON: frozenset[str] = frozenset(
         "utl_http.*",
         "utl_file.*",
         "dbms_pipe.*",
+    }
+)
+
+# Oracle's supplied packages, by their prefix, and the functions of them that only compute.
+ORACLE_FAMILIES: frozenset[str] = frozenset({"dbms_*", "utl_*"})
+ORACLE_HARMLESS: frozenset[str] = frozenset(
+    {
+        "dbms_assert.*",
+        "dbms_crypto.hash",
+        "dbms_lob.compare",
+        "dbms_lob.getlength",
+        "dbms_lob.instr",
+        "dbms_lob.substr",
+        "dbms_random.*",
+        "dbms_rowid.*",
+        "utl_encode.*",
+        "utl_i18n.*",
+        "utl_match.*",
+        "utl_raw.*",
+        "utl_url.*",
     }
 )
 
@@ -260,16 +281,30 @@ BY_DIALECT: dict[str, frozenset[str]] = {
     ),
     "oracle": frozenset(
         {
-            "dbms_lock.sleep",
-            "dbms_session.sleep",
-            "dbms_xmlgen.*",
-            "dbms_sql.*",
-            "dbms_scheduler.*",
-            "dbms_java.*",
-            "utl_inaddr.*",
-            "utl_tcp.*",
-            "utl_smtp.*",
+            # The supplied packages run SQL from a string, read files, reach the network, wait or
+            # change the server. All of them are denied except ORACLE_HARMLESS.
+            *ORACLE_FAMILIES,
+            "owa_util.*",
+            "ctxsys.*",
+            "ctx_*",
+            "sdo_tune.*",
+            "apex_exec.*",
+            "apex_util.*",
+            "apex_web_service.*",
+            # A table or a URL as a path in a string: DBURITYPE('/HR/EMPLOYEES').getXML()
+            "dburitype",
+            "xdburitype",
             "httpuritype",
+            "urifactory.*",
+            "sys_dburigen",
+            # XQuery and XSLT read tables through fn:collection("oradb:/...") and document()
+            "xmlquery",
+            "xmlexists",
+            "xmltransform",
+            "transform",
+            # A handle to a server file
+            "bfilename",
+            "nextval",
         }
     ),
     "sqlite": frozenset({"edit", "fts3_tokenizer"}),
@@ -294,6 +329,19 @@ BY_DIALECT: dict[str, frozenset[str]] = {
             "mysql_scan",
             "iceberg_scan",
             "delta_scan",
+            # Runs the query inside a JSON document
+            "json_execute_serialized_sql",
+            # Sequences, settings (they can hold credentials), the source of views, and the log
+            "nextval",
+            "setval",
+            "current_setting",
+            "pg_get_viewdef",
+            "write_log",
+            "enable_logging",
+            "disable_logging",
+            "truncate_duckdb_logs",
+            "enable_profiling",
+            "disable_profiling",
         }
     ),
     # https://docs.snowflake.com/en/sql-reference/functions-all
@@ -312,6 +360,7 @@ BY_DIALECT: dict[str, frozenset[str]] = {
             "build_stage_file_url",
             "get_absolute_path",
             "get_ddl",
+            "nextval",
         }
     ),
     # https://cloud.google.com/bigquery/docs/reference/standard-sql/functions-all
@@ -349,6 +398,45 @@ BY_DIALECT: dict[str, frozenset[str]] = {
             "iceberg",
             "deltalake",
             "sleepeachrow",
+            # Read a dictionary or a Join table named in a string
+            "dict*",
+            "joinget",
+            "joingetornull",
+            # `IN` as a function: the second argument may be a table
+            "in",
+            "notin",
+            "globalin",
+            "globalnotin",
+            "nullin",
+            "notnullin",
+            "globalnullin",
+            "globalnotnullin",
+            "inignoreset",
+            "notinignoreset",
+            "globalinignoreset",
+            "globalnotinignoreset",
+            "nullinignoreset",
+            "notnullinignoreset",
+            "globalnullinignoreset",
+            "globalnotnullinignoreset",
+            # Names, settings and keys of the server, and models read from its disk
+            "hascolumnintable",
+            "currentdatabases",
+            "getsetting",
+            "getsettingordefault",
+            "getserversetting",
+            "getmergetreesetting",
+            "getmacro",
+            "getclienthttpheader",
+            "showcertificate",
+            "catboostevaluate",
+            "evalmlmethod",
+            "naivebayesclassifier",
+            "addresstoline",
+            "addresstolinewithinlines",
+            "addresstosymbol",
+            # Writes a counter in Keeper
+            "generateserialid",
         }
     ),
     # https://trino.io/docs/current/connector/system.html. Trino's file and network access lives
@@ -359,6 +447,8 @@ BY_DIALECT: dict[str, frozenset[str]] = {
             "system.query",
             "system.slow_query",
             "system.runtime.queries",
+            # Send the text to a language model
+            "ai_*",
         }
     ),
 }

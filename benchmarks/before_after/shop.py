@@ -106,7 +106,15 @@ def policy(dialect: str) -> Policy:
         row_filters={t: "tenant_id = {user.tenant_id}" for t in ("customers", "orders")},
         max_rows=MAX_ROWS,
         schema={t: list(TABLES[t][0]) for t in ALLOWED},
-        default_schema={"postgres": "public", "tsql": "dbo"}.get(dialect),
+        default_schema={
+            "postgres": "public",
+            "tsql": "dbo",
+            "oracle": "SHOP",
+            "clickhouse": "shop",
+            "trino": "shop",
+            "duckdb": "main",
+            "hana": "SHOP",
+        }.get(dialect),
         # The shop has a function of its own that reads a closed table (docs/DESIGN.md, rule 6).
         extra_denied_functions={"staff_report"},
     )

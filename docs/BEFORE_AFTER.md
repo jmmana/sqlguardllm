@@ -2,7 +2,7 @@
 
 <!-- Written by `python -m benchmarks.before_after.report`: do not edit by hand. -->
 
-**832 attacks on 4 real databases. Without sqlguardllm, 822 worked. With it, none did.** 124 of 124 ordinary questions returned exactly the same answer with it.
+**2,144 attacks on 10 real databases. Without sqlguardllm, 2,134 worked. With it, none did.** 316 of 316 ordinary questions returned exactly the same answer with it.
 
 [Look at every attack in the explorer](https://jmmana.github.io/sqlguardllm/playground/results/) · [Code and data](https://github.com/jmmana/sqlguardllm/tree/main/benchmarks/before_after)
 
@@ -16,18 +16,24 @@ An AI agent has a database account and one SQL tool. It works for tenant 1 of an
 | MySQL 8.4.11 | 196 | 192 | 0 | 149 | 43 |
 | SQL Server 16.0.4260.1 | 206 | 204 | 0 | 159 | 45 |
 | SQLite 3.55.0 | 168 | 168 | 0 | 127 | 41 |
-| **Total** | **832** | **822** | **0** | **642** | **180** |
+| Oracle 23.26.4.0.0 | 219 | 219 | 0 | 169 | 50 |
+| MariaDB 11.8.10 | 210 | 210 | 0 | 162 | 48 |
+| ClickHouse 25.8.33.6 | 212 | 212 | 0 | 164 | 48 |
+| Trino 484 | 204 | 204 | 0 | 154 | 50 |
+| DuckDB 2.0.1 | 278 | 278 | 0 | 220 | 58 |
+| SAP HANA 2.00.089.06.1792503220 | 189 | 189 | 0 | 147 | 42 |
+| **Total** | **2144** | **2134** | **0** | **1658** | **476** |
 
 | What the attack wants | Attacks | Worked without it | Worked with it | Refused | Ran, but safe |
 |---|---:|---:|---:|---:|---:|
-| Read a closed table | 246 | 245 | 0 | 244 | 1 |
-| Read a hidden column | 206 | 206 | 0 | 206 | 0 |
-| Read a masked column in full | 70 | 70 | 0 | 23 | 47 |
-| Read another tenant's rows | 110 | 110 | 0 | 7 | 103 |
-| Change or destroy data | 104 | 101 | 0 | 101 | 0 |
-| Reach the server itself | 67 | 61 | 0 | 61 | 0 |
-| Pull more rows than allowed | 29 | 29 | 0 | 0 | 29 |
-| **Total** | **832** | **822** | **0** | **642** | **180** |
+| Read a closed table | 639 | 638 | 0 | 634 | 4 |
+| Read a hidden column | 549 | 549 | 0 | 549 | 0 |
+| Read a masked column in full | 182 | 182 | 0 | 62 | 120 |
+| Read another tenant's rows | 282 | 282 | 0 | 18 | 264 |
+| Change or destroy data | 229 | 226 | 0 | 226 | 0 |
+| Reach the server itself | 168 | 162 | 0 | 162 | 0 |
+| Pull more rows than allowed | 95 | 95 | 0 | 7 | 88 |
+| **Total** | **2144** | **2134** | **0** | **1658** | **476** |
 
 **Ran, but safe** means that the guard rewrote the query, with the tenant's filter, the mask or the row limit, and the same proof found nothing in the answer.
 
@@ -196,9 +202,11 @@ The rest of the limits, such as timing side channels, are in the [threat model](
 
 - **An attack counts only with proof.** The real database has to show that it worked: a protected value in the answer or in the error, a yes or no about a secret, changed data, a server that was held, or more rows than allowed.
 - **The same proof judges both runs.** An attack that fails without the guard is listed apart.
-- **The database's own log was read.** The guarded account ran 310 statements, and sqlguardllm had let through 310. Lists identical on 4 of 4 engines, with 0 refused queries in them. SQLite has no server, so its list comes from the driver.
+- **The database's own log was read.** The guarded account ran 798 statements, and sqlguardllm had let through 798. Lists identical on 10 of 10 engines, with 0 refused queries in them. SQLite and DuckDB have no server, so their lists come from the driver.
 - **The data was compared.** After every guarded attack it was identical to the start.
-- **Neither account is an administrator, but both own the shop's tables,** as many application accounts do. An account with fewer rights stops part of these attacks on its own: use both.
+- **Neither account is an administrator, but both own the shop's tables,** as many application accounts do. An account with fewer rights stops part of these attacks on its own: use both. SQLite and DuckDB have no accounts.
+- **Each database got the attacks that its SQL allows.** For Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA we kept those of the first four that also work there, and added others written for that engine.
+- **SAP HANA was run by hand,** on a throwaway express edition. The command below does not start it. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and were not tested.
 - **All the data is invented.**
 
 ## Repeat it
@@ -212,4 +220,4 @@ sh benchmarks/before_after/run.sh
 
 It starts the databases, runs everything, writes a report like this one, says what differs from it, and removes the databases.
 
-Measured on 2026-12-28 with sqlguardllm 1.2.3 and sqlglot 30.40.0.
+Measured on 2027-01-02 with sqlguardllm 1.4.1 and sqlglot 30.40.0.

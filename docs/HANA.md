@@ -1,6 +1,6 @@
 # SAP HANA (experimental)
 
-`dialect: hana` checks read-only SQL for SAP HANA. It is **experimental** (not covered by the 1.x stability guarantee) and follows SAP's public SQL reference. Joins, `WITH`, `GROUP BY`, `ORDER BY`, window functions, date functions and `LIMIT` were run against SAP HANA 2.0, express edition, with a read-only user. The tests in this repository are static.
+`dialect: hana` checks read-only SQL for SAP HANA. It is **experimental** (not covered by the 1.x stability guarantee) and follows SAP's public SQL reference. Joins, `WITH`, `GROUP BY`, `ORDER BY`, window functions, date functions and `LIMIT` were run against SAP HANA 2.0, express edition, with a read-only user. On 2027-01-02 we also sent 189 attacks that work on that server and 33 ordinary questions ([report](BEFORE_AFTER.md)): no attack got through and every question gave the same answer. That run is by hand; the tests in this repository are static.
 
 sqlglot has no HANA dialect, so sqlguardllm defines a small one of its own. What it does not reproduce token by token is refused. Expect valid HANA queries to be rejected; please report them.
 
@@ -46,7 +46,7 @@ A user scalar function can read any table with the rights of its owner. To allow
 
 ## Not verified on a real HANA yet
 
-- That the accepted syntax runs as written, in particular `TOP` with `DISTINCT`, `ORDER BY ... LIMIT` inside the subquery added around a set operation, `= ANY`, row value `IN` and `N'...'`/`x'...'` literals.
+- That all the accepted syntax runs as written. `ORDER BY ... LIMIT` inside the subquery added around a set operation, `= ANY`, row value `IN` and `N'...'`/`x'...'` literals do.
 - How HANA orders `NULL` values and groups mixed `UNION`/`INTERSECT` chains. The order of the query is not changed.
 - That no listed built-in function can be replaced by a user function of the same name.
 - Which unqualified names resolve to public synonyms of system views besides `M_*`.

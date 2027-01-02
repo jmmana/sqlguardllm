@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlglot import exp
 
 from sqlguardllm._compiled import Compiled
+from sqlguardllm.data.denied_functions import ORACLE_FAMILIES, ORACLE_HARMLESS
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
 
@@ -32,10 +33,20 @@ def function_names(node: exp.Func, dialect_name: str) -> set[str]:
     return names
 
 
-def _is_denied(name: str, denied: frozenset[str]) -> bool:
+def is_denied(name: str, denied: frozenset[str]) -> bool:
+    """Whether ``name`` is in the denylist, by itself or under a prefix (``utl_http.*``)."""
     if name in denied:
         return True
-    return any(entry.endswith(".*") and name.startswith(entry[:-1]) for entry in denied)
+    return any(
+        entry.endswith("*")
+        and name.startswith(entry[:-1])
+        and not (entry in ORACLE_FAMILIES and _is_harmless(name))
+        for entry in denied
+    )
+
+
+def _is_harmless(name: str) -> bool:
+    return any(name == e or (e.endswith("*") and name.startswith(e[:-1])) for e in ORACLE_HARMLESS)
 
 
 def check_functions(root: exp.Expression, compiled: Compiled) -> list[Violation]:
@@ -47,7 +58,7 @@ def check_functions(root: exp.Expression, compiled: Compiled) -> list[Violation]
         if compiled.allowed is not None:
             if not names & compiled.allowed:
                 details.append(display)
-        elif any(_is_denied(name, compiled.denied) for name in names):
+        elif any(is_denied(name, compiled.denied) for name in names):
             details.append(display)
     return [
         violation(ViolationCode.DENIED_FUNCTION, detail, compiled.language)

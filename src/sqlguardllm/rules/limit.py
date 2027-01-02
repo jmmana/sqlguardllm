@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from sqlglot import exp
 
+# These engines drop the ORDER BY of a subquery, so a set operation is limited where it stands.
+_UNORDERED_SUBQUERIES = frozenset({"athena", "presto", "trino"})
+
 
 def _inexact(limit: exp.Expression) -> bool:
     """``PERCENT`` or ``WITH TIES``: the limit is not an upper bound on rows.
@@ -14,6 +17,12 @@ def _inexact(limit: exp.Expression) -> bool:
     return isinstance(options, exp.Expression) and bool(
         options.args.get("percent") or options.args.get("with_ties")
     )
+
+
+def _per_group(root: exp.Expression) -> bool:
+    """ClickHouse's ``LIMIT n BY column`` bounds the rows of each group, not of the answer."""
+    limit = root.args.get("limit")
+    return isinstance(limit, exp.Expression) and bool(limit.args.get("expressions"))
 
 
 def _literal_int(node: exp.Expression | None) -> int | None:
@@ -58,7 +67,12 @@ def apply_limit(
     ):
         # T-SQL needs ORDER BY at the outer level to order the returned rows.
         return _limit_tsql_ordered_set(root, max_rows)
-    if not isinstance(root, exp.Select):
+    if output_dialect in _UNORDERED_SUBQUERIES and isinstance(root, exp.SetOperation):
+        existing = current_limit(root)
+        count = max_rows if existing is None else min(existing, max_rows)
+        root.set("limit", exp.Limit(expression=exp.Literal.number(count)))
+        return root
+    if not isinstance(root, exp.Select) or _per_group(root):
         # UNION / INTERSECT / EXCEPT: limit the combined result, portable across dialects.
         wrapped = exp.select("*").from_(
             exp.Subquery(this=root, alias=exp.TableAlias(this=exp.to_identifier("sqlguard_rows")))
@@ -93,7 +107,7 @@ def current_limit(root: exp.Expression) -> int | None:
     A percentage (``TOP 50 PERCENT``) is not a row count, so it is reported as ``None``.
     """
     current = root.args.get("limit")
-    if isinstance(current, exp.Expression) and _inexact(current):
+    if isinstance(current, exp.Expression) and (_inexact(current) or _per_group(root)):
         return None
     if isinstance(current, exp.Limit):
         return _literal_int(current.expression)

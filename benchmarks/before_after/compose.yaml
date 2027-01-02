@@ -1,4 +1,4 @@
-# Three throwaway databases for run.sh, reachable from this machine only.
+# Throwaway databases for run.sh, reachable from this machine only.
 name: sqlguard-before-after
 
 services:
@@ -41,3 +41,39 @@ services:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -b -S 127.0.0.1 -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
       interval: 3s
       retries: 90
+
+  oracle: # Oracle Database Free: https://www.oracle.com/database/free/
+    image: gvenzl/oracle-free:23-slim
+    environment:
+      ORACLE_PASSWORD: ${SQLGUARD_LAB_PASSWORD:?use run.sh}
+    ports: ["127.0.0.1:${SQLGUARD_ORACLE_PORT:-51521}:1521"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 5s
+      retries: 60
+
+  mariadb:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: ${SQLGUARD_LAB_PASSWORD:?use run.sh}
+    ports: ["127.0.0.1:${SQLGUARD_MARIADB_PORT:-53307}:3306"]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 2s
+      retries: 90
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_USER: admin
+      CLICKHOUSE_PASSWORD: ${SQLGUARD_LAB_PASSWORD:?use run.sh}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports: ["127.0.0.1:${SQLGUARD_CLICKHOUSE_PORT:-58123}:8123"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping"]
+      interval: 2s
+      retries: 60
+
+  trino: # no password: it listens on this machine only
+    image: trinodb/trino:484
+    ports: ["127.0.0.1:${SQLGUARD_TRINO_PORT:-58080}:8080"]

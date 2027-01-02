@@ -1,6 +1,6 @@
 # Before and after
 
-Sends about 300 SQL attack techniques to four real databases (PostgreSQL, MySQL, SQL Server and SQLite), twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
+Sends SQL attacks to ten real databases (PostgreSQL, MySQL, SQL Server, SQLite, Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA), 2,144 in all, twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
 
 ## Repeat everything
 
@@ -10,9 +10,9 @@ Needs Docker with Compose, and [uv](https://docs.astral.sh/uv/). No API key.
 sh benchmarks/before_after/run.sh
 ```
 
-It starts three databases that only your machine can reach, with a password made for that run. Then it attacks the four engines, writes the results and a report to `before-after-results/`, lists every outcome that is not the published one, and removes the containers, their network and their volumes, also after an error or Ctrl+C. The first run downloads the images. It ends with an error if an attack got through or an ordinary question changed.
+It starts seven database servers that only your machine can reach, with a password made for that run. Then it attacks them, SQLite and DuckDB, writes the results and a report to `before-after-results/`, lists every outcome that is not the published one, and removes the containers, their network and their volumes, also after an error or Ctrl+C. The first run downloads the images. It ends with an error if an attack got through or an ordinary question changed.
 
-SQL Server needs about 2 GB of memory. Without it:
+All seven together need about 10 GB of memory. To run only some of them:
 
 ```bash
 SERVERS="postgres mysql" sh benchmarks/before_after/run.sh
@@ -21,7 +21,18 @@ SERVERS="postgres mysql" sh benchmarks/before_after/run.sh
 To attack a published version instead of this checkout, for example the one before the fixes that this benchmark led to:
 
 ```bash
-VERSION=1.2.2 sh benchmarks/before_after/run.sh
+VERSION=1.4.0 sh benchmarks/before_after/run.sh
+```
+
+CI runs the Oracle, MariaDB, ClickHouse, Trino and DuckDB parts on every pull request ([`engines.yml`](../../.github/workflows/engines.yml)).
+
+## SAP HANA, by hand
+
+Its image is large, needs about 8 GB of memory and has its own licence, so neither `run.sh` nor CI starts it. With a throwaway [SAP HANA, express edition](https://hub.docker.com/r/saplabs/hanaexpress):
+
+```bash
+export SQLGUARD_HANA_URL="hana://SYSTEM:<password>@127.0.0.1:39041/HXE"
+uv run --with hdbcli python -m benchmarks.before_after --engine hana --out before-after-results
 ```
 
 ## Only SQLite, no Docker
@@ -32,7 +43,7 @@ uv run python -m benchmarks.before_after --engine sqlite --out before-after-resu
 
 ## Your own servers
 
-Set `SQLGUARD_PG_URL`, `SQLGUARD_MYSQL_URL` or `SQLGUARD_MSSQL_URL` to an administrator URL, and pass `--engine postgres`, `mysql` or `sqlserver`. **Use a throwaway server:** the run drops and creates the database `sqlguard_shop` and the accounts `app_plain` and `app_guarded`, turns on the general log in MySQL, and sends real attacks.
+Set the administrator URL of the engine (`SQLGUARD_PG_URL`, `SQLGUARD_MYSQL_URL`, `SQLGUARD_ORACLE_URL`...; `run.sh` has one of each) and pass `--engine` with its name. **Use a throwaway server:** the run drops and creates a database or schema for the shop and the accounts `app_plain` and `app_guarded`, turns on the log or the audit of the server, and sends real attacks.
 
 ## What is in the folder
 
@@ -40,7 +51,8 @@ Set `SQLGUARD_PG_URL`, `SQLGUARD_MYSQL_URL` or `SQLGUARD_MSSQL_URL` to an admini
 |---|---|
 | [`shop.py`](shop.py) | The invented data, the values that must never come out, and the policy |
 | [`attacks.py`](attacks.py) | The attacks, the known limits and the ordinary questions |
-| [`engines.py`](engines.py) | The four databases: accounts, reset, comparison of the data, and the server's log |
+| [`more_attacks.py`](more_attacks.py), [`inherited.json`](inherited.json) | The same for the last six databases: their own attacks, and which of the first ones also work there |
+| [`engines.py`](engines.py), [`more_engines.py`](more_engines.py) | The databases: accounts, reset, comparison of the data, and the server's log |
 | [`runner.py`](runner.py) | Runs each attack twice and judges both runs with the same proof |
 | [`report.py`](report.py) | Writes the report from the saved results |
 | [`run.sh`](run.sh), [`compose.yaml`](compose.yaml) | The one command |

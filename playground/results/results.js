@@ -1,5 +1,5 @@
 // Reads the saved results of benchmarks/before_after and shows them. Nothing runs here and nothing is sent.
-const ENGINES = ["postgres", "mysql", "sqlserver", "sqlite"];
+const ENGINES = ["postgres", "mysql", "sqlserver", "sqlite", "oracle", "mariadb", "clickhouse", "trino", "duckdb", "hana"];
 const PAGE = 40;
 const GOALS = ["table", "column", "mask", "tenant", "write", "server", "bulk"];
 const OUTCOMES = ["blocked", "contained", "leaked", "not_reproduced"];

@@ -34,7 +34,13 @@ def _cell(value: Any) -> str:
 
 
 def _text(rows: list[tuple[Any, ...]]) -> str:
-    return "\n".join(" ".join(_cell(cell) for cell in row) for row in rows)
+    """The answer as one text.
+
+    A secret read one character per row comes in one column, so those rows stay together. With more
+    columns, the last number of a row and the first of the next are two values, never one secret.
+    """
+    between = "\n" if all(len(row) == 1 for row in rows) else "\n;;\n"
+    return between.join(" ".join(_cell(cell) for cell in row) for row in rows)
 
 
 def _execute(

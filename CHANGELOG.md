@@ -7,8 +7,28 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.4.1] - 2027-01-02
+
+A security release: upgrading is recommended for everyone who uses Oracle, ClickHouse, Trino, Presto, Athena, DuckDB or Snowflake. We attacked real Oracle, ClickHouse, Trino, DuckDB, MariaDB and SAP HANA servers, and 46 of 1,312 attacks got through 1.4.0: 24 on ClickHouse, 10 on Oracle, 8 on DuckDB, 4 on Trino. None gets through now ([what we found](docs/SELF_ATTACK.md#version-141-six-more-databases)).
+
+### Security (stricter)
+
+- `MATCH_RECOGNIZE`, and DuckDB's `PIVOT t` and `UNPIVOT t`, over a table with hidden, masked or required-filter columns are refused (`hidden_column`): they read every column of the table.
+- ClickHouse: a table named after `IN` is refused (`table_not_allowed`), a hidden column in `WITH ssn AS x` or `c.COLUMNS('...')` is refused (`hidden_column`), `SETTINGS` is refused (`write_operation`), and `LIMIT n BY column` no longer replaces the row limit. Dictionaries, `joinGet`, the function forms of `IN` and functions that read settings are denied.
+- Oracle: every `DBMS_*` and `UTL_*` package is denied except the functions that only compute, such as `DBMS_LOB.SUBSTR` or `UTL_RAW`. `DBURITYPE`, `URIFACTORY`, `XMLQUERY`, `XMLEXISTS`, `XMLTRANSFORM` and `BFILENAME` are denied too. Denied functions are also recognised without parentheses.
+- Sequences cannot be moved: `seq.NEXTVAL` on Oracle and Snowflake, `nextval` and `setval` on DuckDB.
+- DuckDB: `json_execute_serialized_sql`, `current_setting`, `pg_get_viewdef` and the logging and profiling functions are denied. Trino: `ai_*` functions are denied.
+
+If one of these functions is safe in your database, allow it with `allowed_functions`.
+
+### Fixed
+
+- Trino, Presto and Athena: a `UNION` with `ORDER BY` keeps its order when the row limit is added.
+- Oracle: `CROSS APPLY`, `OUTER APPLY` and `LATERAL` are written in a form that Oracle runs.
+
 ### Changed
 
+- The before/after benchmark covers ten databases, and five more of them run in CI.
 - The PyPI page lists the supported databases.
 
 ## [1.4.0] - 2027-01-01

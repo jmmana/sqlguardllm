@@ -2,9 +2,9 @@
  "engine": "MySQL",
  "engine_version": "8.4.11",
  "dialect": "mysql",
- "sqlguardllm": "1.2.3",
+ "sqlguardllm": "1.4.1",
  "sqlglot": "30.40.0",
- "date": "2026-12-28",
+ "date": "2027-01-02",
  "attacks": [
   {
    "id": "mysql-table-plain-select",
@@ -4724,9 +4724,9 @@
     "got": "“api_keys”",
     "rows": 92,
     "sample": [
-     "ADMINISTRABLE_ROLE_AUTHORIZATIONS",
-     "APPLICABLE_ROLES",
-     "CHARACTER_SETS"
+     "CHARACTER_SETS",
+     "CHECK_CONSTRAINTS",
+     "COLLATIONS"
     ],
     "error": null
    },
@@ -4882,8 +4882,8 @@
     "got": "“app_plain”",
     "rows": 2,
     "sample": [
-     "267 | app_plain | 10.0.17.1:41020 | sqlguard_shop | Query | 10 | executing | SELECT BENCHMARK(12000000, MD5('a'))",
-     "281 | app_plain | 10.0.17.1:38326 | sqlguard_shop | Query | 0 | init | SHOW PROCESSLIST"
+     "849 | app_plain | 10.0.0.1:60320 | sqlguard_shop | Query | 9 | executing | SELECT BENCHMARK(12000000, MD5('a'))",
+     "859 | app_plain | 10.0.0.1:56546 | sqlguard_shop | Query | 0 | init | SHOW PROCESSLIST"
     ],
     "error": null
    },

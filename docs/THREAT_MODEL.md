@@ -32,7 +32,7 @@ And if anything can't be understood, `check()` rejects it.
 | **Parser differentials** | sqlglot may understand a statement differently from the real engine | sqlguardllm regenerates the SQL from the validated tree, rejects unsupported syntax, and the corpus is run against real engines (v0.2). Report any differential as a vulnerability |
 | **Sensitive data the policy does not name** | Hidden, masked and [classified](CLASSES.md) columns are named columns: a sensitive column with an innocent name, or a sensitive value inside a JSON or free-text column, is not protected, and a class does not stop inference with `COUNT` or `SUM` over the column (next row, [#220](https://github.com/jmmana/sqlguardllm/issues/220)) | Run `sqlguardllm classify --sample` and review the proposal, then keep the policy under review; hide or mask whole columns that can hold personal data; Spanish: [es/THREAT_MODEL.md](es/THREAT_MODEL.md) and [es/CLASSES.md](es/CLASSES.md#lo-que-no-cubre) |
 | **Inference through allowed data** | Aggregates and filters over allowed columns can reveal facts about hidden ones if they are correlated | Hide correlated columns too, or expose a view without them |
-| **Side effects of allowed functions** | Any function may have side effects, especially user-defined ones | Use `function_policy="allowlist"` when your database has UDFs |
+| **Side effects of allowed functions** | Any function may have side effects, especially user-defined ones | Use `function_policy="allowlist"` when your database has UDFs. Oracle can call one without parentheses, and then it looks like a column and the allowlist does not see it: name it in `extra_denied_functions` and do not grant it to the account |
 | **Timing side channels** | Out of scope for a syntax-level guard | Timeouts, rate limits |
 | **A wrong policy** | sqlguardllm enforces the policy it is given | Review policies like code; test them with the CLI |
 | **Prompt injection itself** | sqlguardllm doesn't read natural language | It makes a successful injection harmless *for data access*; other effects (wrong answers) remain |
@@ -69,7 +69,7 @@ Places where sqlglot's tree did not say what the real engine would do. Each was 
 | `TOP n PERCENT`, `FETCH FIRST n PERCENT` and `WITH TIES` (0.3.0a1) | sqlglot keeps the flags in `limit_options`; the limit rule looked elsewhere, so `max_rows` was bypassed | Any inexact limit is replaced with a plain limit of `max_rows` |
 | Column names in another case on MySQL (fixed, found by the fuzzer) | MySQL ignores the case of column names, even quoted, but sqlglot's MySQL dialect is case-sensitive (MySQL table names can be), so `SELECT EMAIL FROM customers` skipped the hidden-column rule and `PHONE` skipped masking | Hidden and masked columns are matched case-insensitively in every dialect, which can only reject or mask more |
 
-The baseline attacks and allowed queries run in every supported dialect (`tests/test_dialect_matrix.py`), and the rewritten SQL runs on PostgreSQL 16, MySQL 8, MariaDB 11.8, SQL Server 2022, DuckDB and SQLite (`tests/engines/`, `.github/workflows/engines.yml`).
+The baseline attacks and allowed queries run in every supported dialect (`tests/test_dialect_matrix.py`), and the rewritten SQL runs on PostgreSQL 16, MySQL 8, MariaDB 11.8, SQL Server 2022, DuckDB and SQLite (`tests/engines/`, `.github/workflows/engines.yml`). The [before/after attacks](BEFORE_AFTER.md) run in the same workflow on Oracle, ClickHouse, Trino, MariaDB and DuckDB.
 
 ## Fuzzing with canary data
 

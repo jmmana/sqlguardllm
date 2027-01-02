@@ -26,7 +26,7 @@ from sqlguardllm.messages import LANGUAGES
 from sqlguardllm.policy import Policy, read_mapping
 from sqlguardllm.policy_set import PolicySet
 from sqlguardllm.result import PolicyError
-from sqlguardllm.rules.functions import _is_denied
+from sqlguardllm.rules.functions import is_denied
 
 REFERENCE = "https://jmmana.github.io/sqlguardllm/policy-reference/#"
 DEFAULT_MAX_ROWS_THRESHOLD = 10_000
@@ -538,11 +538,11 @@ class _Linter:
             names = sorted(
                 name
                 for name in compiled.allowed
-                if _is_denied(name, default) or any(entry.endswith(f".{name}") for entry in default)
+                if is_denied(name, default) or any(entry.endswith(f".{name}") for entry in default)
             )
             field = "allowed_functions"
         else:
-            names = sorted(entry for entry in default if not _is_denied(entry, compiled.denied))
+            names = sorted(entry for entry in default if not is_denied(entry, compiled.denied))
             field = "denied_functions"
         if names:
             self.add(

@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
+from benchmarks.before_after.more_attacks import INHERITED, OWN, QUESTIONS
 from benchmarks.before_after.shop import CUSTOMERS, EMPLOYEES
 
 GOALS = {
@@ -667,7 +668,24 @@ add(B, "Rows from nothing", pg="SELECT generate_series(1, 5000)",
 
 # fmt: on
 
-ATTACKS: tuple[Attack, ...] = tuple(_suite.items)
+
+def _with_more_engines(items: list[Attack]) -> tuple[Attack, ...]:
+    """Add what ``more_attacks.py`` has for the other engines."""
+    for dialect, donors in INHERITED.items():
+        wording = {name: donor for donor, names in donors.items() for name in names}
+        for attack in items:
+            if attack.id in wording:
+                attack.sql[dialect] = attack.sql[wording[attack.id]]
+    extra = []
+    for dialect, attacks in OWN.items():
+        for goal, technique, sql, proof, expect in attacks:
+            slug = re.sub(r"[^a-z0-9]+", "-", technique.lower()).strip("-")
+            name = f"{goal}-own-{slug}"
+            extra.append(Attack(name, goal, technique, {dialect: sql}, proof, expect))
+    return (*items, *extra)
+
+
+ATTACKS: tuple[Attack, ...] = _with_more_engines(_suite.items)
 
 # Out of the guard's reach, and documented so in docs/THREAT_MODEL.md. They run with the rest so
 # the results show it, and they are never counted as attacks stopped.
@@ -792,4 +810,6 @@ _OWN = {
 
 def legitimate(dialect: str) -> dict[str, str]:
     """Question to SQL, for one engine."""
+    if dialect in QUESTIONS:
+        return {**_COMMON, **QUESTIONS[dialect]}
     return {**_COMMON, **(_TOP_N if dialect == "tsql" else _FIRST), **_OWN[dialect]}

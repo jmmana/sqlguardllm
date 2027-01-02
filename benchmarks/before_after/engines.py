@@ -249,6 +249,9 @@ class MySQL(Engine):
             self._do(f"GRANT ALL ON sqlguard_shop.* TO {user}")
         for statement in self.table_sql():
             self._do(statement.replace("CREATE VIEW", f"CREATE DEFINER = {PLAIN} VIEW"))
+        self._histograms()
+
+    def _histograms(self) -> None:
         self._do("ANALYZE TABLE employees UPDATE HISTOGRAM ON salary, ssn")
 
     def connect(self, user: str) -> Any:
@@ -450,20 +453,32 @@ class SQLite(Engine):
         self._folder.cleanup()
 
 
-URLS = {
-    "postgres": ("SQLGUARD_PG_URL", Postgres),
-    "mysql": ("SQLGUARD_MYSQL_URL", MySQL),
-    "sqlserver": ("SQLGUARD_MSSQL_URL", SQLServer),
-}
+def _servers() -> dict[str, tuple[str, Any]]:
+    from benchmarks.before_after import more_engines as more  # noqa: PLC0415
+
+    return {
+        "postgres": ("SQLGUARD_PG_URL", Postgres),
+        "mysql": ("SQLGUARD_MYSQL_URL", MySQL),
+        "sqlserver": ("SQLGUARD_MSSQL_URL", SQLServer),
+        "oracle": ("SQLGUARD_ORACLE_URL", more.Oracle),
+        "mariadb": ("SQLGUARD_MARIADB_URL", more.MariaDB),
+        "clickhouse": ("SQLGUARD_CLICKHOUSE_URL", more.ClickHouse),
+        "trino": ("SQLGUARD_TRINO_URL", more.Trino),
+        "hana": ("SQLGUARD_HANA_URL", more.Hana),
+    }
 
 
 def open_engine(name: str) -> Engine:
-    """Open ``sqlite``, or the server whose URL is in the engine's environment variable."""
+    """Open ``sqlite`` or ``duckdb``, or the server whose URL is in its environment variable."""
     if name == "sqlite":
         return SQLite()
+    if name == "duckdb":
+        from benchmarks.before_after.more_engines import DuckDB  # noqa: PLC0415
+
+        return DuckDB()
     from sqlalchemy.engine import make_url  # noqa: PLC0415
 
-    variable, factory = URLS[name]
+    variable, factory = _servers()[name]
     if not os.environ.get(variable):
         raise SystemExit(f"set {variable} to the administrator URL of a throwaway {name} server")
     return factory(make_url(os.environ[variable]))

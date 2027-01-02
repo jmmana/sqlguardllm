@@ -34,9 +34,11 @@ else:
 
 ## Supported databases
 
-- **Run on the real database in CI**: PostgreSQL, MySQL, MariaDB, SQL Server, SQLite and DuckDB.
-- **Checked statically**: Oracle, Snowflake, BigQuery, Azure SQL, Trino and ClickHouse.
-- **Experimental**: SAP HANA.
+- **Run on the real database in CI**: PostgreSQL, MySQL, MariaDB, SQL Server, Oracle, ClickHouse, Trino, SQLite and DuckDB.
+- **Checked statically**: Snowflake, BigQuery and Azure SQL.
+- **Experimental**: SAP HANA, run by hand on HANA 2.0, express edition.
+
+2,134 SQL attacks work on those ten real databases without sqlguardllm, and none with it: [the report](https://github.com/jmmana/sqlguardllm/blob/main/docs/BEFORE_AFTER.md).
 
 Other [sqlglot dialects](https://sqlglot.com/sqlglot/dialects.html) are accepted but are outside the test matrix. Status of each database: <https://github.com/jmmana/sqlguardllm#supported-databases>
 

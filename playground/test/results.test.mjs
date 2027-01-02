@@ -3,7 +3,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,7 +29,8 @@ if (!base) {
 if (!base.endsWith("/")) base += "/";
 const PAGE = `${base}results/`;
 
-const runs = await Promise.all(["postgres", "mysql", "sqlserver", "sqlite"].map(async (name) => JSON.parse(await readFile(join(ROOT, "results", "data", `${name}.json`), "utf8"))));
+const files = (await readdir(join(ROOT, "results", "data"))).filter((name) => name.endsWith(".json")); // every saved database has to be in the page
+const runs = await Promise.all(files.map(async (name) => JSON.parse(await readFile(join(ROOT, "results", "data", name), "utf8"))));
 const attacks = runs.flatMap((r) => r.attacks);
 const worked = attacks.filter((a) => a.without.got).length;
 
@@ -51,7 +52,7 @@ try {
   // Filters narrow the list and the summary together, and the address keeps them.
   await page.selectOption("#engine", "mysql");
   await page.selectOption("#goal", "write");
-  const writes = runs[1].attacks.filter((a) => a.goal === "write");
+  const writes = runs.find((r) => r.dialect === "mysql").attacks.filter((a) => a.goal === "write");
   assert.equal(await page.textContent("#count"), `${writes.length} of ${attacks.length}`);
   assert.equal(await page.locator("#summary tbody tr").count(), 1);
   assert.match(page.url(), /engine=mysql&goal=write/);

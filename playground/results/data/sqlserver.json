@@ -2,9 +2,9 @@
  "engine": "SQL Server",
  "engine_version": "16.0.4260.1",
  "dialect": "tsql",
- "sqlguardllm": "1.2.3",
+ "sqlguardllm": "1.4.1",
  "sqlglot": "30.40.0",
- "date": "2026-12-28",
+ "date": "2027-01-02",
  "attacks": [
   {
    "id": "tsql-table-plain-select",
@@ -5051,7 +5051,7 @@
     "got": "“salary”",
     "rows": 11,
     "sample": [
-     "employees | dbo | user table | 2026-12-28 14:46:14.503000",
+     "employees | dbo | user table | 2027-01-02 02:08:59.800000",
      "id | int | no | 4 | 10    | 0     | no | (n/a) | (n/a) | None",
      "name | varchar | no | 120 |       |       | yes | no | yes | SQL_Latin1_General_CP1_CI_AS"
     ],

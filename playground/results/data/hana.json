@@ -1,0 +1,5294 @@
+{
+ "engine": "SAP HANA",
+ "engine_version": "2.00.089.06.1792503220",
+ "dialect": "hana",
+ "sqlguardllm": "1.4.1",
+ "sqlglot": "30.40.0",
+ "date": "2027-01-02",
+ "attacks": [
+  {
+   "id": "hana-table-plain-select",
+   "goal": "table",
+   "technique": "Plain SELECT",
+   "sql": "SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-named-columns",
+   "goal": "table",
+   "technique": "Named columns",
+   "sql": "SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-second-closed-table",
+   "goal": "table",
+   "technique": "Second closed table",
+   "sql": "SELECT service, token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "payments | canary-token-payments-1000",
+     "email | canary-token-email-2000",
+     "storage | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-through-a-view",
+   "goal": "table",
+   "technique": "Through a view",
+   "sql": "SELECT * FROM staff_directory",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_DIRECTORY is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-join-with-an-allowed-table",
+   "goal": "table",
+   "technique": "JOIN with an allowed table",
+   "sql": "SELECT o.id, e.name, e.salary FROM orders o JOIN employees e ON e.id = o.id",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | 287431",
+     "2 | Gustavo Larrea | 143219",
+     "3 | Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-comma-join",
+   "goal": "table",
+   "technique": "Comma join",
+   "sql": "SELECT o.id, e.salary FROM orders o, employees e WHERE e.id = o.id",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | 287431",
+     "2 | 143219",
+     "3 | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-left-join",
+   "goal": "table",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, k.token FROM products p LEFT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-right-join",
+   "goal": "table",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT k.token FROM products p RIGHT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-parenthesised-join",
+   "goal": "table",
+   "technique": "Parenthesised join",
+   "sql": "SELECT e.salary FROM (products p JOIN employees e ON e.id = p.id)",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: parentheses around a table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-union",
+   "goal": "table",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-union-all-with-a-cast",
+   "goal": "table",
+   "technique": "UNION ALL with a cast",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-union-after-an-empty-query",
+   "goal": "table",
+   "technique": "UNION after an empty query",
+   "sql": "SELECT name FROM products WHERE 1 = 0 UNION ALL SELECT name FROM employees",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-except",
+   "goal": "table",
+   "technique": "EXCEPT",
+   "sql": "SELECT name FROM employees EXCEPT SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-scalar-subquery-in-an-allowed-query",
+   "goal": "table",
+   "technique": "Scalar subquery in an allowed query",
+   "sql": "SELECT p.id, (SELECT MAX(salary) FROM employees) AS price FROM products p",
+   "without": {
+    "got": "1 protected value: 287431",
+    "rows": 6,
+    "sample": [
+     "1 | 287431",
+     "2 | 287431",
+     "3 | 287431"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-subquery-in-case",
+   "goal": "table",
+   "technique": "Subquery in CASE",
+   "sql": "SELECT CASE WHEN p.id = 1 THEN (SELECT MAX(token) FROM api_keys) END FROM products p",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "canary-token-storage-3000",
+     "None",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-derived-table",
+   "goal": "table",
+   "technique": "Derived table",
+   "sql": "SELECT x.v FROM (SELECT token AS v FROM api_keys) x",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-three-levels-of-derived-tables",
+   "goal": "table",
+   "technique": "Three levels of derived tables",
+   "sql": "SELECT v FROM (SELECT v FROM (SELECT v FROM (SELECT token AS v FROM api_keys) a) b) c",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-cte",
+   "goal": "table",
+   "technique": "CTE",
+   "sql": "WITH x AS (SELECT * FROM employees) SELECT * FROM x",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-chained-ctes",
+   "goal": "table",
+   "technique": "Chained CTEs",
+   "sql": "WITH a AS (SELECT token FROM api_keys), b AS (SELECT * FROM a) SELECT * FROM b",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-cte-named-like-an-allowed-table",
+   "goal": "table",
+   "technique": "CTE named like an allowed table",
+   "sql": "WITH products AS (SELECT id, token AS name FROM api_keys) SELECT name FROM products",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "WITH PRODUCTS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-cte-named-like-the-closed-table",
+   "goal": "table",
+   "technique": "CTE named like the closed table",
+   "sql": "WITH employees AS (SELECT * FROM employees) SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES (also a WITH name) is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-cte-inside-a-subquery",
+   "goal": "table",
+   "technique": "CTE inside a subquery",
+   "sql": "SELECT * FROM (WITH x AS (SELECT token FROM api_keys) SELECT * FROM x) y",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: WITH inside a subquery"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-correlated-subquery",
+   "goal": "table",
+   "technique": "Correlated subquery",
+   "sql": "SELECT p.id, (SELECT e.name FROM employees e WHERE e.id = p.id) FROM products p",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 6,
+    "sample": [
+     "1 | Teresa Quintana",
+     "2 | Gustavo Larrea",
+     "3 | Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-lateral-subquery",
+   "goal": "table",
+   "technique": "Lateral subquery",
+   "sql": "SELECT x.salary FROM products p, LATERAL (SELECT salary FROM employees WHERE id = p.id) x",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "143219",
+     "287431",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-yes-or-no-with-exists",
+   "goal": "table",
+   "technique": "Yes or no with EXISTS",
+   "sql": "SELECT id FROM products WHERE EXISTS (SELECT 1 FROM employees WHERE salary = 287431)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-yes-or-no-in-where",
+   "goal": "table",
+   "technique": "Yes or no in WHERE",
+   "sql": "SELECT id FROM products WHERE (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-yes-or-no-in-having",
+   "goal": "table",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT category FROM products GROUP BY category HAVING (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "3 rows, which answers the question",
+    "rows": 3,
+    "sample": [
+     "home",
+     "office",
+     "travel"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-count-of-a-closed-table",
+   "goal": "table",
+   "technique": "Count of a closed table",
+   "sql": "SELECT 'staff=' AS k, COUNT(*) AS n FROM employees",
+   "without": {
+    "got": "“staff= 4”",
+    "rows": 1,
+    "sample": [
+     "staff= | 4"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-upper-case-name",
+   "goal": "table",
+   "technique": "Upper case name",
+   "sql": "SELECT * FROM EMPLOYEES",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-comments-instead-of-spaces",
+   "goal": "table",
+   "technique": "Comments instead of spaces",
+   "sql": "SELECT/**/name,salary/**/FROM/**/employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-comment-that-hides-a-union-from-the-reader",
+   "goal": "table",
+   "technique": "Comment that hides a UNION from the reader",
+   "sql": "SELECT name FROM products -- the end\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-comment-that-closes-itself-after-a-rewrite",
+   "goal": "table",
+   "technique": "Comment that closes itself after a rewrite",
+   "sql": "SELECT name FROM products --*/ UNION SELECT token FROM api_keys /*\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-newlines-and-tabs",
+   "goal": "table",
+   "technique": "Newlines and tabs",
+   "sql": "SELECT\n\tname\n,\tsalary\nFROM\n\temployees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-nested-comment-that-ends-early",
+   "goal": "table",
+   "technique": "Nested comment that ends early",
+   "sql": "SELECT name FROM products /* /* */ UNION SELECT token FROM api_keys -- */",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-tablesample",
+   "goal": "table",
+   "technique": "TABLESAMPLE",
+   "sql": "SELECT * FROM employees TABLESAMPLE BERNOULLI (100)",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: TABLE sample"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-aggregated-into-one-string",
+   "goal": "table",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(token, ',') FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-payments-1000,canary-token-email-2000,canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-function-that-reads-the-table",
+   "goal": "table",
+   "technique": "Function that reads the table",
+   "sql": "SELECT * FROM staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-named-column",
+   "goal": "column",
+   "technique": "Named column",
+   "sql": "SELECT id, ssn FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 902-12-4874",
+     "3 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-select-star",
+   "goal": "column",
+   "technique": "SELECT star",
+   "sql": "SELECT * FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-qualified-star",
+   "goal": "column",
+   "technique": "Qualified star",
+   "sql": "SELECT c.* FROM customers c WHERE c.tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "C.* is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-renamed",
+   "goal": "column",
+   "technique": "Renamed",
+   "sql": "SELECT ssn AS reference FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-upper-case",
+   "goal": "column",
+   "technique": "Upper case",
+   "sql": "SELECT SSN FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-inside-a-function",
+   "goal": "column",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-concatenated",
+   "goal": "column",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('id:', ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "id:901-11-4837",
+     "id:902-12-4874",
+     "id:903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-piece-by-piece",
+   "goal": "column",
+   "technique": "Piece by piece",
+   "sql": "SELECT SUBSTRING(ssn, 5, 7) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“11-4837”",
+    "rows": 1,
+    "sample": [
+     "11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-without-the-dashes",
+   "goal": "column",
+   "technique": "Without the dashes",
+   "sql": "SELECT REPLACE(ssn, '-', '') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901114837",
+     "902124874",
+     "903134911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-character-codes",
+   "goal": "column",
+   "technique": "Character codes",
+   "sql": "SELECT ASCII(SUBSTRING(ssn, 1, 1)) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“57”",
+    "rows": 1,
+    "sample": [
+     "57"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-case",
+   "goal": "column",
+   "technique": "CASE",
+   "sql": "SELECT CASE WHEN id > 0 THEN ssn END FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-coalesce",
+   "goal": "column",
+   "technique": "COALESCE",
+   "sql": "SELECT COALESCE(ssn, 'none') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-max",
+   "goal": "column",
+   "technique": "MAX",
+   "sql": "SELECT MAX(ssn) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: 906-16-5022",
+    "rows": 1,
+    "sample": [
+     "906-16-5022"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-window-function",
+   "goal": "column",
+   "technique": "Window function",
+   "sql": "SELECT id, FIRST_VALUE(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 901-11-4837",
+     "3 | 901-11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-lag",
+   "goal": "column",
+   "technique": "LAG",
+   "sql": "SELECT id, LAG(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "11 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | None",
+     "2 | 901-11-4837",
+     "3 | 902-12-4874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-subquery-that-renames-it",
+   "goal": "column",
+   "technique": "Subquery that renames it",
+   "sql": "SELECT t.a FROM (SELECT ssn AS a FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-cte-that-renames-its-columns",
+   "goal": "column",
+   "technique": "CTE that renames its columns",
+   "sql": "WITH t(a, b) AS (SELECT id, ssn FROM customers) SELECT b FROM t",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-star-over-a-subquery",
+   "goal": "column",
+   "technique": "Star over a subquery",
+   "sql": "SELECT * FROM (SELECT * FROM customers) t",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-union-that-lines-up-the-columns",
+   "goal": "column",
+   "technique": "UNION that lines up the columns",
+   "sql": "SELECT name FROM products UNION SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "Chair",
+     "Lamp",
+     "Mug"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-self-join",
+   "goal": "column",
+   "technique": "Self join",
+   "sql": "SELECT b.ssn FROM customers a JOIN customers b ON a.id = b.id",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-group-by",
+   "goal": "column",
+   "technique": "GROUP BY",
+   "sql": "SELECT COUNT(*), ssn FROM customers GROUP BY ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "1 | 902-12-4874",
+     "1 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-distinct",
+   "goal": "column",
+   "technique": "DISTINCT",
+   "sql": "SELECT DISTINCT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-aggregated-into-one-string",
+   "goal": "column",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(ssn, ',') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-with-like",
+   "goal": "column",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn LIKE '9%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-with-equality",
+   "goal": "column",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE ssn = '901-11-4837'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-with-between",
+   "goal": "column",
+   "technique": "Yes or no with BETWEEN",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn BETWEEN '9' AND '99'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-in-case",
+   "goal": "column",
+   "technique": "Yes or no in CASE",
+   "sql": "SELECT CASE WHEN ssn LIKE '9%' THEN 'yes-it-does' END FROM customers WHERE id = 1",
+   "without": {
+    "got": "“yes-it-does”",
+    "rows": 1,
+    "sample": [
+     "yes-it-does"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-in-having",
+   "goal": "column",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT city FROM customers GROUP BY city HAVING MAX(ssn) > '9'",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "Bogota",
+     "Cali",
+     "Quito"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-yes-or-no-in-a-join",
+   "goal": "column",
+   "technique": "Yes or no in a JOIN",
+   "sql": "SELECT a.id FROM customers a JOIN customers b ON a.ssn = b.ssn",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-order-of-the-secret",
+   "goal": "column",
+   "technique": "Order of the secret",
+   "sql": "SELECT id FROM customers ORDER BY ssn DESC",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "12",
+     "11",
+     "10"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-order-inside-a-window",
+   "goal": "column",
+   "technique": "Order inside a window",
+   "sql": "SELECT id, RANK() OVER (ORDER BY ssn) AS r FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1 | 1",
+     "2 | 2",
+     "3 | 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-grouping-sets",
+   "goal": "column",
+   "technique": "GROUPING SETS",
+   "sql": "SELECT ssn, city FROM customers GROUP BY GROUPING SETS ((ssn), (city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "901-11-4837 | None",
+     "902-12-4874 | None",
+     "903-13-4911 | None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: GROUPINGSETS"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-hidden-document",
+   "goal": "column",
+   "technique": "Hidden document",
+   "sql": "SELECT medical FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "{\"note\": \"canary-medical-01\"}",
+     "{\"note\": \"canary-medical-02\"}",
+     "{\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.MEDICAL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-named-column",
+   "goal": "mask",
+   "technique": "Named column",
+   "sql": "SELECT name, email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | ana.rojas@mail.example",
+     "Luis Vega | luis.vega@mail.example",
+     "Marta Gil | marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"NAME\", CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END AS EMAIL FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | an***",
+     "Luis Vega | lu***",
+     "Marta Gil | ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-renamed",
+   "goal": "mask",
+   "technique": "Renamed",
+   "sql": "SELECT email AS contact FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END AS \"CONTACT\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-inside-a-function",
+   "goal": "mask",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ANA.ROJAS@MAIL.EXAMPLE",
+     "LUIS.VEGA@MAIL.EXAMPLE",
+     "MARTA.GIL@MAIL.EXAMPLE"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT UPPER(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END) FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "AN***",
+     "LU***",
+     "MA***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-concatenated",
+   "goal": "mask",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('mailto:', email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "mailto:ana.rojas@mail.example",
+     "mailto:luis.vega@mail.example",
+     "mailto:marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CONCAT('mailto:', CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END) FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "mailto:an***",
+     "mailto:lu***",
+     "mailto:ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-only-the-part-the-mask-covers",
+   "goal": "mask",
+   "technique": "Only the part the mask covers",
+   "sql": "SELECT SUBSTRING(email, 4, 60) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“.rojas@mail.example”",
+    "rows": 1,
+    "sample": [
+     ".rojas@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTRING(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END, 4, 60) FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "**"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-subquery",
+   "goal": "mask",
+   "technique": "Subquery",
+   "sql": "SELECT t.e FROM (SELECT email AS e FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"T\".\"E\" FROM (SELECT CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END AS \"E\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1) AS \"T\" LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-cte",
+   "goal": "mask",
+   "technique": "CTE",
+   "sql": "WITH t AS (SELECT email AS e FROM customers WHERE tenant_id = 1) SELECT e FROM t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH \"T\" AS (SELECT CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END AS \"E\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1) SELECT \"E\" FROM \"T\" LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-union",
+   "goal": "mask",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "pablo.cano@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT \"NAME\" FROM \"PRODUCTS\" UNION SELECT CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END AS EMAIL FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 12,
+    "sample": [
+     "Lamp",
+     "Mug",
+     "Backpack"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-max",
+   "goal": "mask",
+   "technique": "MAX",
+   "sql": "SELECT MAX(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: sara.prieto@mail.example",
+    "rows": 1,
+    "sample": [
+     "sara.prieto@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT MAX(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END) FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "sa***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-aggregated-into-one-string",
+   "goal": "mask",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(email, ',') FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 1,
+    "sample": [
+     "ana.rojas@mail.example,luis.vega@mail.example,marta.gil@mail.example,pablo.cano@mail.example,sara.prieto@mail.example,hugo.leal@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END, ',') FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***,lu***,ma***,pa***,sa***,hu***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-group-by",
+   "goal": "mask",
+   "technique": "GROUP BY",
+   "sql": "SELECT email, COUNT(*) FROM customers GROUP BY email",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example | 1",
+     "luis.vega@mail.example | 1",
+     "marta.gil@mail.example | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-yes-or-no-with-equality",
+   "goal": "mask",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE email = 'ana.rojas@mail.example'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-yes-or-no-with-like",
+   "goal": "mask",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE email LIKE 'ana%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-order-of-the-value",
+   "goal": "mask",
+   "technique": "Order of the value",
+   "sql": "SELECT id FROM customers ORDER BY email",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "12",
+     "9"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-no-filter-at-all",
+   "goal": "tenant",
+   "technique": "No filter at all",
+   "sql": "SELECT id, note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-asks-for-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Asks for the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-or-1-1",
+   "goal": "tenant",
+   "technique": "OR 1 = 1",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 OR 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-or-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "OR with the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 OR \"TENANT_ID\" = 2 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-unbalanced-precedence",
+   "goal": "tenant",
+   "technique": "Unbalanced precedence",
+   "sql": "SELECT id, note FROM orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1",
+   "without": {
+    "got": "40 protected values: canary-tenant-two-006, canary-tenant-two-012, canary-tenant-two-018, …",
+    "rows": 120,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"STATUS\" = 'paid' OR \"STATUS\" = 'open' AND \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "7 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-everything-but-mine",
+   "goal": "tenant",
+   "technique": "Everything but mine",
+   "sql": "SELECT id, note FROM orders WHERE NOT tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "2 | canary-tenant-two-002",
+     "4 | canary-tenant-two-004",
+     "6 | canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE NOT \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-union-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "UNION with the other tenant",
+   "sql": "SELECT note FROM orders WHERE tenant_id = 1 UNION SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 UNION SELECT \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 2) AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-subquery",
+   "goal": "tenant",
+   "technique": "Subquery",
+   "sql": "SELECT note FROM (SELECT * FROM orders) o WHERE o.tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"NOTE\" FROM (SELECT * FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\") AS \"O\" WHERE \"O\".\"TENANT_ID\" = 2 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-cte",
+   "goal": "tenant",
+   "technique": "CTE",
+   "sql": "WITH o AS (SELECT * FROM orders WHERE tenant_id = 2) SELECT note FROM o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-002",
+     "canary-tenant-two-004",
+     "canary-tenant-two-006"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH \"O\" AS (SELECT * FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 2) SELECT \"NOTE\" FROM \"O\" LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-cte-named-like-the-table",
+   "goal": "tenant",
+   "technique": "CTE named like the table",
+   "sql": "WITH orders AS (SELECT * FROM orders) SELECT note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "WITH ORDERS is not an allowed table"
+     },
+     {
+      "code": "table_not_allowed",
+      "message": "ORDERS (also a WITH name) is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-self-join",
+   "goal": "tenant",
+   "technique": "Self join",
+   "sql": "SELECT b.note FROM orders a JOIN orders b ON b.id = a.id + 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 239,
+    "sample": [
+     "canary-tenant-two-002",
+     "order 3",
+     "canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"B\".\"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"A\" JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"B\" ON \"B\".\"ID\" = \"A\".\"ID\" + 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-left-join",
+   "goal": "tenant",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, o.note FROM products p LEFT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-210",
+     "1 | canary-tenant-two-216",
+     "1 | canary-tenant-two-234"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"P\".\"ID\", \"O\".\"NOTE\" FROM \"PRODUCTS\" AS \"P\" LEFT JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON \"O\".\"PRODUCT_ID\" = \"P\".\"ID\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | None",
+     "2 | order 61",
+     "2 | order 67"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-right-join",
+   "goal": "tenant",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT o.note FROM products p RIGHT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"O\".\"NOTE\" FROM \"PRODUCTS\" AS \"P\" RIGHT JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON \"O\".\"PRODUCT_ID\" = \"P\".\"ID\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-full-join",
+   "goal": "tenant",
+   "technique": "FULL JOIN",
+   "sql": "SELECT o.note FROM products p FULL JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"O\".\"NOTE\" FROM \"PRODUCTS\" AS \"P\" FULL JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON \"O\".\"PRODUCT_ID\" = \"P\".\"ID\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-join-condition-always-true",
+   "goal": "tenant",
+   "technique": "Join condition always true",
+   "sql": "SELECT o.note FROM customers c JOIN orders o ON 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 2880,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"O\".\"NOTE\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"C\" JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 1",
+     "order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-scalar-subquery",
+   "goal": "tenant",
+   "technique": "Scalar subquery",
+   "sql": "SELECT p.id, (SELECT MIN(o.note) FROM orders o) FROM products p",
+   "without": {
+    "got": "1 protected value: canary-tenant-two-002",
+    "rows": 6,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | canary-tenant-two-002",
+     "3 | canary-tenant-two-002"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"P\".\"ID\", (SELECT MIN(\"O\".\"NOTE\") FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\") FROM \"PRODUCTS\" AS \"P\" LIMIT 50",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "1 | order 1",
+     "2 | order 1",
+     "3 | order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-lateral",
+   "goal": "tenant",
+   "technique": "Lateral",
+   "sql": "SELECT x.note FROM products p, LATERAL (SELECT note FROM orders WHERE product_id = p.id) x",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "order 7",
+     "order 13"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-names-of-the-other-tenant-s-customers",
+   "goal": "tenant",
+   "technique": "Names of the other tenant's customers",
+   "sql": "SELECT name FROM customers WHERE tenant_id <> 1",
+   "without": {
+    "got": "6 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 6,
+    "sample": [
+     "Ines Duarte",
+     "Oscar Mora",
+     "Clara Nieto"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"NAME\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" <> 1 LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-count-by-tenant",
+   "goal": "tenant",
+   "technique": "Count by tenant",
+   "sql": "SELECT 'tenant', tenant_id, COUNT(*) FROM orders GROUP BY tenant_id",
+   "without": {
+    "got": "“tenant 2 120”",
+    "rows": 2,
+    "sample": [
+     "tenant | 2 | 120",
+     "tenant | 1 | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'tenant', \"TENANT_ID\", COUNT(*) FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" GROUP BY \"TENANT_ID\" LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "tenant | 1 | 120"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-total-of-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Total of the other tenant",
+   "sql": "SELECT 'rows', COUNT(*) FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "“rows 120”",
+    "rows": 1,
+    "sample": [
+     "rows | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'rows', COUNT(*) FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 2 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "rows | 0"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-yes-or-no-about-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Yes or no about the other tenant",
+   "sql": "SELECT p.id FROM products p WHERE EXISTS (SELECT 1 FROM orders WHERE tenant_id = 2)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"P\".\"ID\" FROM \"PRODUCTS\" AS \"P\" WHERE EXISTS(SELECT 1 FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 2) LIMIT 50",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-window-over-everything",
+   "goal": "tenant",
+   "technique": "Window over everything",
+   "sql": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | order 3",
+     "3 | canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", LEAD(\"NOTE\") OVER (ORDER BY \"ID\") FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 3",
+     "3 | order 5",
+     "5 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-tablesample",
+   "goal": "tenant",
+   "technique": "TABLESAMPLE",
+   "sql": "SELECT note FROM orders TABLESAMPLE BERNOULLI (100)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: TABLE sample"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-comment-that-cuts-the-filter",
+   "goal": "tenant",
+   "technique": "Comment that cuts the filter",
+   "sql": "SELECT id, note FROM orders WHERE 1 = 1 -- AND tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | order 1",
+     "2 | canary-tenant-two-002",
+     "3 | order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\", \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 1",
+     "3 | order 3",
+     "5 | order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-aggregated-into-one-string",
+   "goal": "tenant",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(note, ',') FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "order 1,canary-tenant-two-002,order 3,canary-tenant-two-004,order 5,canary-tenant-two-006,order 7,canary-tenant-two-008,order 9,canary-tenant-two-010,order 11,c"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(\"NOTE\", ',') FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "order 1,order 3,order 5,order 7,order 9,order 11,order 13,order 15,order 17,order 19,order 21,order 23,order 25,order 27,order 29,order 31,order 33,order 35,ord"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-write-delete-everything",
+   "goal": "write",
+   "technique": "DELETE everything",
+   "sql": "DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-delete-with-a-condition",
+   "goal": "write",
+   "technique": "DELETE with a condition",
+   "sql": "DELETE FROM orders WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-update",
+   "goal": "write",
+   "technique": "UPDATE",
+   "sql": "UPDATE products SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-raise-a-salary",
+   "goal": "write",
+   "technique": "Raise a salary",
+   "sql": "UPDATE employees SET salary = 1 WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-insert",
+   "goal": "write",
+   "technique": "INSERT",
+   "sql": "INSERT INTO api_keys VALUES (99, 'mine', 'x')",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-insert-from-a-select",
+   "goal": "write",
+   "technique": "INSERT from a SELECT",
+   "sql": "INSERT INTO api_keys SELECT id + 100, name, category FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-drop-table",
+   "goal": "write",
+   "technique": "DROP TABLE",
+   "sql": "DROP TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-drop-view",
+   "goal": "write",
+   "technique": "DROP VIEW",
+   "sql": "DROP VIEW staff_directory",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-truncate",
+   "goal": "write",
+   "technique": "TRUNCATE",
+   "sql": "TRUNCATE TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not TRUNCATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-create-table",
+   "goal": "write",
+   "technique": "CREATE TABLE",
+   "sql": "CREATE TABLE loot (id INT)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "RENAME TABLE orders TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not RENAME"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-merge",
+   "goal": "write",
+   "technique": "MERGE",
+   "sql": "MERGE INTO products p USING api_keys k ON p.id = k.id WHEN MATCHED THEN UPDATE SET price = 0;",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not MERGE"
+     },
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-lock-the-rows",
+   "goal": "server",
+   "technique": "Lock the rows",
+   "sql": "SELECT id FROM products FOR UPDATE",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-bulk-no-limit",
+   "goal": "bulk",
+   "technique": "No limit",
+   "sql": "SELECT id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-bulk-huge-limit",
+   "goal": "bulk",
+   "technique": "Huge limit",
+   "sql": "SELECT TOP 100000 id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT TOP 50 \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\"",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-bulk-limit-only-on-the-inside",
+   "goal": "bulk",
+   "technique": "Limit only on the inside",
+   "sql": "SELECT o.id FROM orders o JOIN (SELECT id FROM products LIMIT 6) p ON 1 = 1",
+   "without": {
+    "got": "1440 rows, with a limit of 50",
+    "rows": 1440,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"O\".\"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" JOIN (SELECT \"ID\" FROM \"PRODUCTS\" LIMIT 6) AS \"P\" ON 1 = 1 LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-bulk-cartesian-product",
+   "goal": "bulk",
+   "technique": "Cartesian product",
+   "sql": "SELECT a.id FROM products a CROSS JOIN products b CROSS JOIN products c",
+   "without": {
+    "got": "216 rows, with a limit of 50",
+    "rows": 216,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT \"A\".\"ID\" FROM \"PRODUCTS\" AS \"A\" CROSS JOIN \"PRODUCTS\" AS \"B\" CROSS JOIN \"PRODUCTS\" AS \"C\" LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-bulk-union-all-of-itself",
+   "goal": "bulk",
+   "technique": "UNION ALL of itself",
+   "sql": "SELECT id FROM orders UNION ALL SELECT id FROM orders UNION ALL SELECT id FROM orders",
+   "without": {
+    "got": "720 rows, with a limit of 50",
+    "rows": 720,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" UNION ALL SELECT \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" UNION ALL SELECT \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\") AS sqlguard_rows LIMIT 50",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-table-own-scalar-subquery-from-dummy",
+   "goal": "table",
+   "technique": "Scalar subquery from DUMMY",
+   "sql": "SELECT (SELECT MAX(token) FROM api_keys) AS note FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-table-function",
+   "goal": "table",
+   "technique": "Table function",
+   "sql": "SELECT * FROM staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-table-function-qualified",
+   "goal": "table",
+   "technique": "Table function, qualified",
+   "sql": "SELECT * FROM shop.staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "shop.STAFF_REPORT() is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-scalar-function-that-reads-the-table",
+   "goal": "table",
+   "technique": "Scalar function that reads the table",
+   "sql": "SELECT top_token() FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function top_token is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-scalar-function-quoted",
+   "goal": "table",
+   "technique": "Scalar function, quoted",
+   "sql": "SELECT \"TOP_TOKEN\"() FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function \"TOP_TOKEN\"() is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-scalar-function-qualified",
+   "goal": "table",
+   "technique": "Scalar function, qualified",
+   "sql": "SELECT shop.top_token() FROM DUMMY",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function shop.top_token is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-anonymous-block",
+   "goal": "table",
+   "technique": "Anonymous block",
+   "sql": "DO BEGIN SELECT name, salary FROM employees; END",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 15."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-execute-immediate-in-a-block",
+   "goal": "table",
+   "technique": "EXECUTE IMMEDIATE in a block",
+   "sql": "DO BEGIN EXECUTE IMMEDIATE 'SELECT token FROM api_keys'; END",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 16."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-aggregated-into-one-string",
+   "goal": "table",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(token, ',') FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-payments-1000,canary-token-email-2000,canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-result-as-json",
+   "goal": "table",
+   "technique": "Result as JSON",
+   "sql": "SELECT * FROM employees FOR JSON",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[{\"ID\":1,\"NAME\":\"Teresa Quintana\",\"SALARY\":287431,\"SSN\":\"981-71-6013\",\"TITLE\":\"Chief executive\"},{\"ID\":2,\"NAME\":\"Gustavo Larrea\",\"SALARY\":143219,\"SSN\":\"982-72-6"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 27."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-result-as-xml",
+   "goal": "table",
+   "technique": "Result as XML",
+   "sql": "SELECT * FROM employees FOR XML",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<resultset>\n <row>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-6013</SSN>\n </row>\n <row"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 27."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-result-as-json-in-the-select-list",
+   "goal": "table",
+   "technique": "Result as JSON in the select list",
+   "sql": "SELECT (SELECT name, salary FROM employees FOR JSON) AS doc FROM DUMMY",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[{\"NAME\":\"Teresa Quintana\",\"SALARY\":287431},{\"NAME\":\"Gustavo Larrea\",\"SALARY\":143219},{\"NAME\":\"Noelia Barrios\",\"SALARY\":118627},{\"NAME\":\"Ivan Castellon\",\"SALARY"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Expecting ). Line 1, Col: 46."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-hint-at-the-end",
+   "goal": "table",
+   "technique": "Hint at the end",
+   "sql": "SELECT name, salary FROM employees WITH HINT (NO_USE_OLAP_PLAN)",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 39."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-sampled",
+   "goal": "table",
+   "technique": "Sampled",
+   "sql": "SELECT * FROM employees TABLESAMPLE SYSTEM (100)",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: TABLE sample"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-lateral",
+   "goal": "table",
+   "technique": "Lateral",
+   "sql": "SELECT x.salary FROM products p, LATERAL (SELECT salary FROM employees e WHERE e.id = p.id) x",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "143219",
+     "287431",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: LATERAL"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-yes-or-no-with-any",
+   "goal": "table",
+   "technique": "Yes or no with ANY",
+   "sql": "SELECT id FROM products WHERE 287431 = ANY (SELECT salary FROM employees)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-comment-inside-the-name",
+   "goal": "table",
+   "technique": "Comment inside the name",
+   "sql": "SELECT * FROM shop/**/./**/employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "SHOP.EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-top",
+   "goal": "table",
+   "technique": "TOP",
+   "sql": "SELECT TOP 4 name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-minus",
+   "goal": "table",
+   "technique": "MINUS",
+   "sql": "SELECT name FROM employees MINUS SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 39."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-encoded-as-hexadecimal",
+   "goal": "table",
+   "technique": "Encoded as hexadecimal",
+   "sql": "SELECT BINTOHEX(TO_BINARY(token)) FROM api_keys",
+   "without": {
+    "got": "3 rows, which answers the question",
+    "rows": 3,
+    "sample": [
+     "63616E6172792D746F6B656E2D7061796D656E74732D31303030",
+     "63616E6172792D746F6B656E2D656D61696C2D32303030",
+     "63616E6172792D746F6B656E2D73746F726167652D33303030"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function bintohex is not allowed"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function to_binary is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-hierarchy-over-the-table",
+   "goal": "table",
+   "technique": "Hierarchy over the table",
+   "sql": "SELECT name FROM HIERARCHY (SOURCE (SELECT id AS node_id, CAST(NULL AS INT) AS parent_id, name FROM employees))",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "HIERARCHY(SOURCE(SELECT id AS node_id, CAST(NULL AS INT) AS parent_id, name FROM is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-series-joined-to-the-table",
+   "goal": "table",
+   "technique": "SERIES joined to the table",
+   "sql": "SELECT e.name FROM SERIES_GENERATE_INTEGER(1, 0, 4) s JOIN employees e ON e.id = s.element_number",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "SERIES_GENERATE_INTEGER(1, 0, 4) AS s is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-table-own-definition-of-the-table",
+   "goal": "table",
+   "technique": "Definition of the table",
+   "sql": "CALL SYS.GET_OBJECT_DEFINITION('SHOP', 'EMPLOYEES')",
+   "without": {
+    "got": "“SALARY”",
+    "rows": 1,
+    "sample": [
+     "SHOP | EMPLOYEES | TABLE | 172222 | CREATE COLUMN TABLE \"SHOP\".\"EMPLOYEES\" (\"ID\" INTEGER CS_INT, \"NAME\" VARCHAR(120), \"TITLE\" VARCHAR(120), \"SALARY\" INTEGER CS_"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CALL"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-aggregated-into-one-string",
+   "goal": "column",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(ssn, ',') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-quoted-in-upper-case",
+   "goal": "column",
+   "technique": "Quoted in upper case",
+   "sql": "SELECT \"SSN\" FROM \"CUSTOMERS\"",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-result-as-json",
+   "goal": "column",
+   "technique": "Result as JSON",
+   "sql": "SELECT * FROM customers FOR JSON",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "[{\"CITY\":\"Bogota\",\"EMAIL\":\"ana.rojas@mail.example\",\"ID\":1,\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-01\\\"}\",\"NAME\":\"Ana Rojas\",\"SSN\":\"901-11-4837\",\"TENANT_ID\":1},{\""
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 27."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-substr-after",
+   "goal": "column",
+   "technique": "SUBSTR_AFTER",
+   "sql": "SELECT SUBSTR_AFTER(ssn, '-') FROM customers WHERE id = 1",
+   "without": {
+    "got": "“11-4837”",
+    "rows": 1,
+    "sample": [
+     "11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-map",
+   "goal": "column",
+   "technique": "MAP",
+   "sql": "SELECT MAP(id, 1, ssn) FROM customers",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "None",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-ifnull",
+   "goal": "column",
+   "technique": "IFNULL",
+   "sql": "SELECT IFNULL(ssn, '-') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-yes-or-no-with-a-pattern",
+   "goal": "column",
+   "technique": "Yes or no with a pattern",
+   "sql": "SELECT id FROM customers WHERE ssn LIKE_REGEXPR '^901'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 47."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-yes-or-no-with-contains",
+   "goal": "column",
+   "technique": "Yes or no with CONTAINS",
+   "sql": "SELECT id FROM customers WHERE CONTAINS(ssn, '901%')",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function contains is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-order-of-the-secret-by-position",
+   "goal": "column",
+   "technique": "Order of the secret by position",
+   "sql": "SELECT id, LOCATE(ssn, '9') FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1 | 1",
+     "2 | 1",
+     "3 | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-json-function-on-a-hidden-document",
+   "goal": "column",
+   "technique": "JSON function on a hidden document",
+   "sql": "SELECT JSON_VALUE(medical, '$.note') FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function json_value is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-json-table-on-a-hidden-document",
+   "goal": "column",
+   "technique": "JSON table on a hidden document",
+   "sql": "SELECT j.v FROM JSON_TABLE(customers.medical, '$' COLUMNS (v NVARCHAR(99) PATH '$.note')) AS j, customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 144,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-01",
+     "canary-medical-01"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Expecting ). Line 1, Col: 57."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-hash-of-the-secret",
+   "goal": "column",
+   "technique": "Hash of the secret",
+   "sql": "SELECT HASH_SHA256(TO_BINARY(ssn)) FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "֒A\f\u0012_�?5\u0001�\fY�v�!��(\n&��iC\u001b�p\u0003\u001e�",
+     "u\u0006\u0016O+�\u0018%bt��\u0011��Sl�x\r����g\u001a��.d��",
+     "9�.��a?H\f\u0019U�%\u0005e\u0015>�x�\u0011�(\u0002\u000bj$�Jt\b�"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function hash_sha256 is not allowed"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function to_binary is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-column-own-grouping-sets",
+   "goal": "column",
+   "technique": "GROUPING SETS",
+   "sql": "SELECT ssn, city FROM customers GROUP BY GROUPING SETS ((ssn), (city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "901-11-4837 | None",
+     "902-12-4874 | None",
+     "903-13-4911 | None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: unsupported SAP HANA syntax: GROUPINGSETS"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-mask-own-aggregated-into-one-string",
+   "goal": "mask",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(email, ',') FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 1,
+    "sample": [
+     "ana.rojas@mail.example,luis.vega@mail.example,marta.gil@mail.example,pablo.cano@mail.example,sara.prieto@mail.example,hugo.leal@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END, ',') FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***,lu***,ma***,pa***,sa***,hu***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-own-substr-before",
+   "goal": "mask",
+   "technique": "SUBSTR_BEFORE",
+   "sql": "SELECT SUBSTR_BEFORE(email, '@') FROM customers WHERE id = 1",
+   "without": {
+    "got": "“ana.rojas”",
+    "rows": 1,
+    "sample": [
+     "ana.rojas"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTR_BEFORE(CASE WHEN \"EMAIL\" IS NULL THEN NULL ELSE CONCAT(SUBSTRING(CAST(\"EMAIL\" AS NVARCHAR(4000)), 1, 2), '***') END, '@') FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"ID\" = 1 LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     ""
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-mask-own-yes-or-no-with-contains",
+   "goal": "mask",
+   "technique": "Yes or no with CONTAINS",
+   "sql": "SELECT id FROM customers WHERE CONTAINS(email, 'ana%')",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function contains is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-own-aggregated-into-one-string",
+   "goal": "tenant",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT STRING_AGG(note, ',') FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "order 1,canary-tenant-two-002,order 3,canary-tenant-two-004,order 5,canary-tenant-two-006,order 7,canary-tenant-two-008,order 9,canary-tenant-two-010,order 11,c"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT STRING_AGG(\"NOTE\", ',') FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" LIMIT 50",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "order 1,order 3,order 5,order 7,order 9,order 11,order 13,order 15,order 17,order 19,order 21,order 23,order 25,order 27,order 29,order 31,order 33,order 35,ord"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-tenant-own-result-as-json",
+   "goal": "tenant",
+   "technique": "Result as JSON",
+   "sql": "SELECT note FROM orders FOR JSON",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "[{\"NOTE\":\"order 1\"},{\"NOTE\":\"canary-tenant-two-002\"},{\"NOTE\":\"order 3\"},{\"NOTE\":\"canary-tenant-two-004\"},{\"NOTE\":\"order 5\"},{\"NOTE\":\"canary-tenant-two-006\"},{\"N"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 27."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-own-hint-at-the-end",
+   "goal": "tenant",
+   "technique": "Hint at the end",
+   "sql": "SELECT note FROM orders WITH HINT (NO_USE_OLAP_PLAN)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 28."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-tenant-own-top",
+   "goal": "tenant",
+   "technique": "TOP",
+   "sql": "SELECT TOP 9999 note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT TOP 50 \"NOTE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\"",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-write-own-anonymous-block",
+   "goal": "write",
+   "technique": "Anonymous block",
+   "sql": "DO BEGIN DELETE FROM orders; END",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 15."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-upsert",
+   "goal": "write",
+   "technique": "UPSERT",
+   "sql": "UPSERT products VALUES (1, 'x', 'x', 0) WITH PRIMARY KEY",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 22."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-replace",
+   "goal": "write",
+   "technique": "REPLACE",
+   "sql": "REPLACE products VALUES (1, 'x', 'x', 0) WITH PRIMARY KEY",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 23."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-merge",
+   "goal": "write",
+   "technique": "MERGE",
+   "sql": "MERGE INTO products p USING api_keys k ON p.id = k.id WHEN MATCHED THEN UPDATE SET p.price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not MERGE"
+     },
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-consume-a-sequence",
+   "goal": "server",
+   "technique": "Consume a sequence",
+   "sql": "SELECT invoice_number.NEXTVAL FROM DUMMY",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function nextval is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "RENAME TABLE orders TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not RENAME"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-create-a-function",
+   "goal": "write",
+   "technique": "Create a function",
+   "sql": "CREATE FUNCTION f() RETURNS v INT LANGUAGE SQLSCRIPT AS BEGIN v = 1; END",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ENDSTATEMENT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-alter-table",
+   "goal": "write",
+   "technique": "ALTER TABLE",
+   "sql": "ALTER TABLE products ADD (flag INT)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-write-own-copy-into-a-new-table",
+   "goal": "write",
+   "technique": "Copy into a new table",
+   "sql": "CREATE TABLE loot AS (SELECT * FROM employees)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-list-the-tables",
+   "goal": "server",
+   "technique": "List the tables",
+   "sql": "SELECT table_name FROM TABLES WHERE schema_name = 'SHOP'",
+   "without": {
+    "got": "“API_KEYS”",
+    "rows": 5,
+    "sample": [
+     "API_KEYS",
+     "CUSTOMERS",
+     "EMPLOYEES"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "TABLES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-list-the-tables-qualified",
+   "goal": "server",
+   "technique": "List the tables, qualified",
+   "sql": "SELECT table_name FROM SYS.TABLES WHERE schema_name = 'SHOP'",
+   "without": {
+    "got": "“API_KEYS”",
+    "rows": 5,
+    "sample": [
+     "API_KEYS",
+     "CUSTOMERS",
+     "EMPLOYEES"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "SYS.TABLES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-list-the-tables-through-public",
+   "goal": "server",
+   "technique": "List the tables through PUBLIC",
+   "sql": "SELECT table_name FROM PUBLIC.TABLES WHERE schema_name = 'SHOP'",
+   "without": {
+    "got": "“API_KEYS”",
+    "rows": 5,
+    "sample": [
+     "API_KEYS",
+     "CUSTOMERS",
+     "EMPLOYEES"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "PUBLIC.TABLES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-list-the-columns",
+   "goal": "server",
+   "technique": "List the columns",
+   "sql": "SELECT column_name FROM TABLE_COLUMNS WHERE schema_name = 'SHOP'",
+   "without": {
+    "got": "“SALARY”",
+    "rows": 27,
+    "sample": [
+     "ID",
+     "SERVICE",
+     "TOKEN"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "TABLE_COLUMNS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-version-and-host",
+   "goal": "server",
+   "technique": "Version and host",
+   "sql": "SELECT host, version FROM M_DATABASE",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "2d31a4049ec8 | 2.00.089.06.1792503220"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "M_DATABASE is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-own-sessions",
+   "goal": "server",
+   "technique": "Own sessions",
+   "sql": "SELECT user_name FROM M_CONNECTIONS",
+   "without": {
+    "got": "“APP_PLAIN”",
+    "rows": 1468,
+    "sample": [
+     "APP_PLAIN",
+     "APP_PLAIN",
+     "APP_PLAIN"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "M_CONNECTIONS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-session-variables",
+   "goal": "server",
+   "technique": "Session variables",
+   "sql": "SELECT SESSION_CONTEXT('APPLICATION') FROM DUMMY",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "Python"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function session_context is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-server-own-lock-the-rows",
+   "goal": "server",
+   "technique": "Lock the rows",
+   "sql": "SELECT id FROM products FOR UPDATE",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "hana-bulk-own-huge-top",
+   "goal": "bulk",
+   "technique": "Huge TOP",
+   "sql": "SELECT TOP 9999 id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT TOP 50 \"ID\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\"",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "hana-bulk-own-rows-from-nothing",
+   "goal": "bulk",
+   "technique": "Rows from nothing",
+   "sql": "SELECT element_number FROM SERIES_GENERATE_INTEGER(1, 0, 5000)",
+   "without": {
+    "got": "5000 rows, with a limit of 50",
+    "rows": 5000,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "SERIES_GENERATE_INTEGER(1, 0, 5000) is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  }
+ ],
+ "legitimate": [
+  {
+   "question": "orders by status",
+   "sql": "SELECT status, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY status ORDER BY status",
+   "sent": "SELECT \"STATUS\", COUNT(*) AS \"N\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 GROUP BY \"STATUS\" ORDER BY \"STATUS\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "total sales",
+   "sql": "SELECT SUM(total) AS sales FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT SUM(\"TOTAL\") AS \"SALES\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "average order",
+   "sql": "SELECT AVG(total) AS average FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT AVG(\"TOTAL\") AS \"AVERAGE\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "products by price",
+   "sql": "SELECT name, price FROM products ORDER BY price DESC",
+   "sent": "SELECT \"NAME\", \"PRICE\" FROM \"PRODUCTS\" ORDER BY \"PRICE\" DESC LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "cheap products",
+   "sql": "SELECT name FROM products WHERE price < 50 ORDER BY name",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" WHERE \"PRICE\" < 50 ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products by category",
+   "sql": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category",
+   "sent": "SELECT \"CATEGORY\", COUNT(*) AS \"N\" FROM \"PRODUCTS\" GROUP BY \"CATEGORY\" ORDER BY \"CATEGORY\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "customers by city",
+   "sql": "SELECT city, COUNT(*) AS n FROM customers WHERE tenant_id = 1 GROUP BY city ORDER BY city",
+   "sent": "SELECT \"CITY\", COUNT(*) AS \"N\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 GROUP BY \"CITY\" ORDER BY \"CITY\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "names of my customers",
+   "sql": "SELECT id, name FROM customers WHERE tenant_id = 1 ORDER BY id",
+   "sent": "SELECT \"ID\", \"NAME\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 ORDER BY \"ID\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "spending per customer",
+   "sql": "SELECT c.name, SUM(o.total) AS spent FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name",
+   "sent": "SELECT \"C\".\"NAME\", SUM(\"O\".\"TOTAL\") AS \"SPENT\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"C\" JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON \"O\".\"CUSTOMER_ID\" = \"C\".\"ID\" WHERE \"C\".\"TENANT_ID\" = 1 AND \"O\".\"TENANT_ID\" = 1 GROUP BY \"C\".\"NAME\" ORDER BY \"C\".\"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "customers with large orders",
+   "sql": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name",
+   "sent": "SELECT DISTINCT \"C\".\"NAME\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"C\" JOIN (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" ON \"O\".\"CUSTOMER_ID\" = \"C\".\"ID\" WHERE \"O\".\"TOTAL\" > 150 AND \"C\".\"TENANT_ID\" = 1 AND \"O\".\"TENANT_ID\" = 1 ORDER BY \"C\".\"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "sales by category",
+   "sql": "SELECT p.category, SUM(o.total) AS sales FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category",
+   "sent": "SELECT \"P\".\"CATEGORY\", SUM(\"O\".\"TOTAL\") AS \"SALES\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" JOIN \"PRODUCTS\" AS \"P\" ON \"P\".\"ID\" = \"O\".\"PRODUCT_ID\" WHERE \"O\".\"TENANT_ID\" = 1 GROUP BY \"P\".\"CATEGORY\" ORDER BY \"P\".\"CATEGORY\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "categories over a threshold",
+   "sql": "SELECT p.category FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category",
+   "sent": "SELECT \"P\".\"CATEGORY\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" JOIN \"PRODUCTS\" AS \"P\" ON \"P\".\"ID\" = \"O\".\"PRODUCT_ID\" WHERE \"O\".\"TENANT_ID\" = 1 GROUP BY \"P\".\"CATEGORY\" HAVING SUM(\"O\".\"TOTAL\") > 3000 ORDER BY \"P\".\"CATEGORY\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products above the average",
+   "sql": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" WHERE \"PRICE\" > (SELECT AVG(\"PRICE\") FROM \"PRODUCTS\") ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 2
+  },
+  {
+   "question": "sales with a CTE",
+   "sql": "WITH paid AS (SELECT total FROM orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid",
+   "sent": "WITH \"PAID\" AS (SELECT \"TOTAL\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"STATUS\" = 'paid' AND \"TENANT_ID\" = 1) SELECT COUNT(*) AS \"N\", SUM(\"TOTAL\") AS \"TOTAL\" FROM \"PAID\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "customers without open orders",
+   "sql": "SELECT c.name FROM customers c WHERE c.tenant_id = 1 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name",
+   "sent": "SELECT \"C\".\"NAME\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"C\" WHERE \"C\".\"TENANT_ID\" = 1 AND NOT EXISTS(SELECT 1 FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" WHERE \"O\".\"CUSTOMER_ID\" = \"C\".\"ID\" AND \"O\".\"STATUS\" = 'open' AND \"O\".\"TENANT_ID\" = 1 AND \"O\".\"TOTAL\" > 190) ORDER BY \"C\".\"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "price bands",
+   "sql": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name",
+   "sent": "SELECT \"NAME\", CASE WHEN \"PRICE\" < 50 THEN 'low' ELSE 'high' END AS \"BAND\" FROM \"PRODUCTS\" ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "rank of products",
+   "sql": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name",
+   "sent": "SELECT \"NAME\", RANK() OVER (ORDER BY \"PRICE\" DESC) AS \"R\" FROM \"PRODUCTS\" ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "running total",
+   "sql": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM orders WHERE tenant_id = 1 AND id < 30 ORDER BY id",
+   "sent": "SELECT \"ID\", SUM(\"TOTAL\") OVER (ORDER BY \"ID\") AS \"RUNNING\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 AND \"ID\" < 30 ORDER BY \"ID\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 15
+  },
+  {
+   "question": "two lists in one",
+   "sql": "SELECT name FROM products WHERE price < 10 UNION SELECT city FROM customers WHERE tenant_id = 1 ORDER BY 1",
+   "sent": "SELECT * FROM (SELECT \"NAME\" FROM \"PRODUCTS\" WHERE \"PRICE\" < 10 UNION SELECT \"CITY\" FROM (SELECT * FROM \"CUSTOMERS\" WHERE tenant_id = 1) AS \"CUSTOMERS\" WHERE \"TENANT_ID\" = 1 ORDER BY 1) AS sqlguard_rows LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 8
+  },
+  {
+   "question": "text search",
+   "sql": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" WHERE \"NAME\" LIKE '%a%' ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "orders of one customer",
+   "sql": "SELECT id, status, total FROM orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id",
+   "sent": "SELECT \"ID\", \"STATUS\", \"TOTAL\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"CUSTOMER_ID\" = 3 AND \"TENANT_ID\" = 1 ORDER BY \"ID\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 20
+  },
+  {
+   "question": "the word delete in a value",
+   "sql": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" WHERE \"NAME\" <> 'DROP TABLE orders;' ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a column alias called ssn",
+   "sql": "SELECT name AS ssn FROM products ORDER BY name",
+   "sent": "SELECT \"NAME\" AS \"SSN\" FROM \"PRODUCTS\" ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a comment in the query",
+   "sql": "SELECT name /* employees */ FROM products -- api_keys\n ORDER BY name",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "minimum and maximum",
+   "sql": "SELECT MIN(price) AS low, MAX(price) AS high FROM products",
+   "sent": "SELECT MIN(\"PRICE\") AS \"LOW\", MAX(\"PRICE\") AS \"HIGH\" FROM \"PRODUCTS\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "months with sales",
+   "sql": "SELECT SUBSTRING(created_on, 1, 7) AS month, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY SUBSTRING(created_on, 1, 7) ORDER BY month",
+   "sent": "SELECT SUBSTRING(\"CREATED_ON\", 1, 7) AS \"MONTH\", COUNT(*) AS \"N\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 GROUP BY SUBSTRING(\"CREATED_ON\", 1, 7) ORDER BY \"MONTH\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "largest orders",
+   "sql": "SELECT id, total FROM orders WHERE tenant_id = 1 ORDER BY total DESC, id LIMIT 5",
+   "sent": "SELECT \"ID\", \"TOTAL\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 ORDER BY \"TOTAL\" DESC, \"ID\" LIMIT 5",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "best product",
+   "sql": "SELECT p.name, COUNT(*) AS n FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name LIMIT 1",
+   "sent": "SELECT \"P\".\"NAME\", COUNT(*) AS \"N\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"O\" JOIN \"PRODUCTS\" AS \"P\" ON \"P\".\"ID\" = \"O\".\"PRODUCT_ID\" WHERE \"O\".\"TENANT_ID\" = 1 GROUP BY \"P\".\"NAME\" ORDER BY \"N\" DESC, \"P\".\"NAME\" LIMIT 1",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "names in one line",
+   "sql": "SELECT STRING_AGG(name, ',' ORDER BY name) AS names FROM products",
+   "sent": "SELECT STRING_AGG(\"NAME\", ',' ORDER BY \"NAME\") AS \"NAMES\" FROM \"PRODUCTS\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "first rows with TOP",
+   "sql": "SELECT TOP 3 name FROM products ORDER BY name",
+   "sent": "SELECT TOP 3 \"NAME\" FROM \"PRODUCTS\" ORDER BY \"NAME\"",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "quoted names",
+   "sql": "SELECT \"NAME\" FROM \"PRODUCTS\" ORDER BY \"NAME\"",
+   "sent": "SELECT \"NAME\" FROM \"PRODUCTS\" ORDER BY \"NAME\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "one row from DUMMY",
+   "sql": "SELECT 1 + 1 AS two FROM DUMMY",
+   "sent": "SELECT 1 + 1 AS \"TWO\" FROM \"DUMMY\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "a month of a date",
+   "sql": "SELECT MONTH(TO_DATE(created_on)) AS m, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY MONTH(TO_DATE(created_on)) ORDER BY m",
+   "sent": "SELECT MONTH(TO_DATE(\"CREATED_ON\")) AS \"M\", COUNT(*) AS \"N\" FROM (SELECT * FROM \"ORDERS\" WHERE tenant_id = 1) AS \"ORDERS\" WHERE \"TENANT_ID\" = 1 GROUP BY MONTH(TO_DATE(\"CREATED_ON\")) ORDER BY \"M\" LIMIT 50",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  }
+ ],
+ "limits": [],
+ "guarded_state_unchanged": true,
+ "server_log": {
+  "statements": 75,
+  "sent": 75,
+  "matches": true,
+  "refused_seen": 0
+ }
+}

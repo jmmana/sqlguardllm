@@ -135,6 +135,7 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 - `*` and `t.*` over a source with hidden columns → `hidden_column`. The model has to name the columns it wants.
 - References in any clause count, not only the select list: filtering or sorting by a hidden column leaks it too.
 - Reads that don't name the column count as well: a star inside an expression (`to_jsonb(t.*)`, `(t.*)::text`, `OBJECT_CONSTRUCT(*)`), a field or a method of the column (`t.address.city`, `t.doc.value(…)`), a position (`$2` in Snowflake, `#2` in DuckDB), and an alias that renames the columns (`t AS x(a, b, c)`). `COUNT(*)` reads no column and passes. Masked columns follow the same rule, because no mask can replace those forms (`rules/_indirect.py`).
+- Some engines have reads of their own, which the scopes above do not show: `MATCH_RECOGNIZE`, DuckDB's `PIVOT t` and `UNPIVOT t`, and ClickHouse's `WITH ssn AS x`, `c.COLUMNS('...')` and `id IN some_table`. They are refused when they reach a protected column or a table (`rules/engine_reads.py`).
 
 ### 6. Functions
 
@@ -148,12 +149,12 @@ This is what catches `WITH d AS (DELETE … RETURNING *) SELECT * FROM d` (a `De
 | mysql | `sleep`, `benchmark`, `load_file`, `get_lock`, `release_lock`, `release_all_locks`, `wait_for_executed_gtid_set`, `asynchronous_connection_failover_*`, `innodb_redo_log_*`, `keyring_key_*`, `ps_thread_trx_info` |
 | mariadb | the MySQL list, plus `nextval`, `setval`, `lastval`, `kdf`, `master_gtid_wait`, `wsrep_*`, `binlog_gtid_pos`, `spider_*`, `mroonga_command` |
 | tsql | `openrowset`, `openquery`, `opendatasource`, `xp_cmdshell`, `xp_dirtree`, `sp_executesql`, `object_definition`, `col_name` |
-| oracle | `dbms_pipe.*`, `utl_http.*`, `utl_file.*`, `utl_inaddr.*`, `dbms_lock.sleep`, `dbms_scheduler.*` |
+| oracle | `dbms_*` and `utl_*` except those that only compute (`dbms_lob.substr`, `utl_raw.*`...), `dburitype`, `urifactory.*`, `xmlquery`, `xmlexists`, `xmltransform`, `bfilename`, `seq.nextval` |
 | sqlite | `load_extension`, `readfile`, `writefile` |
-| duckdb | `read_csv`, `read_csv_auto`, `read_parquet`, `read_json`, `read_text`, `read_blob`, `glob` |
+| duckdb | `read_csv`, `read_csv_auto`, `read_parquet`, `read_json`, `read_text`, `read_blob`, `glob`, `nextval`, `setval`, `current_setting`, `json_execute_serialized_sql` |
 | snowflake | `system$wait`, `system$send_email`, `system$abort_session`, `get_presigned_url`, `get_stage_location`, `get_absolute_path`, `get_ddl` ([docs](https://docs.snowflake.com/en/sql-reference/functions-all)) |
 | bigquery | `external_query` (runs the SQL string on Cloud SQL), `load_data` ([docs](https://cloud.google.com/bigquery/docs/reference/standard-sql/functions-all)) |
-| clickhouse | `url`, `file`, `s3`, `hdfs`, `remote`, `jdbc`, `odbc`, `mysql`, `postgresql`, `executable`, `input`, `azureblobstorage`, `gcs`, `iceberg`, `deltalake`, `sleepeachrow` ([docs](https://clickhouse.com/docs/sql-reference/table-functions)) |
+| clickhouse | `url`, `file`, `s3`, `hdfs`, `remote`, `jdbc`, `odbc`, `mysql`, `postgresql`, `executable`, `input`, `azureblobstorage`, `gcs`, `iceberg`, `deltalake`, `sleepeachrow`, `dict*`, `joinget`, `getsetting`, `in` and its other function forms ([docs](https://clickhouse.com/docs/sql-reference/table-functions)) |
 | trino | `system.query`, `system.slow_query`, `system.runtime.queries` ([docs](https://trino.io/docs/current/connector/system.html)); Trino's file and network access is in table functions and connector tables, which the table allowlist refuses |
 
 - **MariaDB** (`dialect: mariadb`) is sqlglot's MySQL dialect with what MariaDB reads differently: `REGEXP` instead of `REGEXP_LIKE()`, and `JSON_UNQUOTE(JSON_EXTRACT())` instead of `->>`. `FOR SYSTEM_TIME` and `NEXT VALUE FOR` are refused. Executable comments (`/*M! ... */`, `/*! ... */`) reach the server as plain comments. It assumes the default SQL mode, not `ORACLE` or `ANSI_QUOTES`. A policy with `dialect: mysql` on a MariaDB server keeps working, without these differences.
