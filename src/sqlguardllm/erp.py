@@ -37,6 +37,7 @@ class Erp:
     context: Mapping[str, Any] = field(default_factory=lambda: {"company": 1})
     prefix: str | None = None  # default of {prefix}, which the names of the tables start with
     company_in_name: bool = False
+    live: str | None = None  # the rows that are not marked as deleted, in every table
 
 
 def _each(names: str, template: str | None) -> dict[str, str | None]:
@@ -51,7 +52,7 @@ def _lines(pairs: str, template: str) -> dict[str, str | None]:
 
 
 def _business_one(quote: str) -> dict[str, str | None]:
-    branch = f"{quote}BPLId{quote} = {{company}}"
+    branch = f"{quote}BPLId{quote} IN ({{company}})"
     entry, code = f"{quote}DocEntry{quote}", f"{quote}WhsCode{quote}"
     return {
         **_each("OINV ORIN OQUT ORDR ODLN OPCH OPOR OPDN ORCT OVPM JDT1", branch),
@@ -59,7 +60,7 @@ def _business_one(quote: str) -> dict[str, str | None]:
             "INV1:OINV RIN1:ORIN QUT1:OQUT RDR1:ORDR DLN1:ODLN PCH1:OPCH POR1:OPOR PDN1:OPDN",
             f"{entry} IN (SELECT {entry} FROM <parent>)",
         ),
-        "OWHS": f"{quote}BPLid{quote} = {{company}}",
+        "OWHS": f"{quote}BPLid{quote} IN ({{company}})",
         "OITW": f"{code} IN (SELECT {code} FROM OWHS)",
         **_each("OCRD OCRG OITM OITB OSLP OACT OCTG", None),
     }
@@ -71,6 +72,8 @@ _B1_HIDDEN = (
 _B1_NOTES = (
     "{company} is the branch (BPLId). Without branches, each company has its own database:",
     "use --single-company, which leaves the filters out.",
+    "OCRD.Balance, OITM.OnHand and OACT.CurrTotal are totals of all the branches:",
+    "add them to hidden_columns if a branch must not see them.",
 )
 
 
@@ -78,8 +81,8 @@ def _hana(names: Iterable[str]) -> tuple[str, ...]:
     return tuple('"' + name.replace(".", '"."') + '"' for name in names)
 
 
-_ODOO = "company_id = {company}"
-_ODOO_SHARED = "(company_id IS NULL OR company_id = {company})"  # empty: every company sees it
+_ODOO = "company_id IN ({company})"
+_ODOO_SHARED = "(company_id IS NULL OR company_id IN ({company}))"  # empty: every company sees it
 
 _ERPNEXT = {
     "Sales Invoice": "Sales Invoice Item", "Purchase Invoice": "Purchase Invoice Item",
@@ -107,7 +110,7 @@ _BC_NOTES = (
 def _by_letters(names: str, column: str) -> dict[str, str | None]:
     """Protheus and JD Edwards start each column with letters of its table: ``F4211:SD``."""
     split = (pair.split(":") for pair in names.split())
-    return {table: f"{letters}{column} = {{company}}" for table, letters in split}
+    return {table: f"{letters}{column} IN ({{company}})" for table, letters in split}
 
 
 ERPS: dict[str, Erp] = {
@@ -123,9 +126,16 @@ ERPS: dict[str, Erp] = {
             ),
             **_each("res_partner product_template crm_lead stock_location", _ODOO_SHARED),
             "product_product": "product_tmpl_id IN (SELECT id FROM product_template)",
-            **_each("product_category account_account", None),
+            "res_company": "id IN ({company})",
+            "res_users": _ODOO,
+            **_each("product_category account_account uom_uom res_currency res_country", None),
         },
-        ("res_partner.signup_token",),
+        (
+            "res_partner.signup_token",
+            "res_users.password",
+            "res_users.totp_secret",
+            "res_users.oauth_access_token",
+        ),
         "public",
     ),
     "sap-business-one": Erp(
@@ -148,12 +158,12 @@ ERPS: dict[str, Erp] = {
         "SAP S/4HANA",
         "hana",
         {
-            "ACDOCA": '"RCLNT" = {client} AND "RBUKRS" = {company}',
+            "ACDOCA": '"RCLNT" = {client} AND "RBUKRS" IN ({company})',
             **_each(
                 "BKPF BSEG EKKO EKPO VBRK KNB1 LFB1 T001",
-                '"MANDT" = {client} AND "BUKRS" = {company}',
+                '"MANDT" = {client} AND "BUKRS" IN ({company})',
             ),
-            "VBAK": '"MANDT" = {client} AND "BUKRS_VF" = {company}',
+            "VBAK": '"MANDT" = {client} AND "BUKRS_VF" IN ({company})',
             **_lines(
                 "VBAP:VBAK VBRP:VBRK",
                 '"MANDT" = {client} AND "VBELN" IN (SELECT "VBELN" FROM <parent>)',
@@ -198,7 +208,7 @@ ERPS: dict[str, Erp] = {
                 "CUSTTABLE CUSTTRANS CUSTINVOICEJOUR CUSTINVOICETRANS SALESTABLE SALESLINE "
                 "VENDTABLE VENDTRANS VENDINVOICEJOUR VENDINVOICETRANS PURCHTABLE PURCHLINE "
                 "INVENTTABLE INVENTSUM INVENTDIM INVENTTRANS INVENTLOCATION",
-                "DATAAREAID = {company}",
+                "DATAAREAID IN ({company})",
             ),
             "DIRPARTYTABLE": None,
         },
@@ -211,7 +221,7 @@ ERPS: dict[str, Erp] = {
         "Siesa Enterprise",
         "tsql",
         {
-            name: f"f{name[1:4]}_id_cia = {{company}}"
+            name: f"f{name[1:4]}_id_cia IN ({{company}})"
             for name in [
                 "t120_mc_items",
                 "t121_mc_items_extensiones",
@@ -240,10 +250,10 @@ ERPS: dict[str, Erp] = {
         "tsql",
         {
             **{
-                f"{name}{{prefix}}0": f"{name[1:]}_FILIAL = {{company}}"
+                f"{name}{{prefix}}0": f"{name[1:]}_FILIAL IN ({{company}})"
                 for name in ["SB2", "SC5", "SC6", "SC7", "SD1", "SD2", "SE1", "SE2", "SF1", "SF2"]
             },
-            "CT2{prefix}0": "CT2_FILIAL = {company}",
+            "CT2{prefix}0": "CT2_FILIAL IN ({company})",
             **dict.fromkeys(
                 (f"{name}{{prefix}}0" for name in ["SA1", "SA2", "SA3", "SB1", "SF4", "CT1"]), None
             ),
@@ -253,16 +263,18 @@ ERPS: dict[str, Erp] = {
         (
             "{company} is the branch (filial). The group is part of the name: SA1010 is group 01.",
             "Customers, vendors and products are taken as shared (empty filial).",
+            "Rows marked as deleted (D_E_L_E_T_) are never read.",
         ),
         {"company": "01"},
         "01",
+        live="D_E_L_E_T_ = ' '",
     ),
     "erpnext": Erp(
         "ERPNext",
         "mariadb",
         {
             **{
-                f"`tab{name}`": "company = {company}"
+                f"`tab{name}`": "company IN ({company})"
                 for name in (
                     *_ERPNEXT,
                     "Payment Entry",
@@ -302,7 +314,7 @@ ERPS: dict[str, Erp] = {
         "mariadb",
         {
             **{
-                f"{{prefix}}{name}": "entity = {company}"
+                f"{{prefix}}{name}": "entity IN ({company})"
                 for name in [
                     "societe",
                     "socpeople",
@@ -339,7 +351,7 @@ ERPS: dict[str, Erp] = {
                 "AP_SUPPLIER_SITES_ALL RA_CUSTOMER_TRX_ALL RA_CUSTOMER_TRX_LINES_ALL "
                 "AR_PAYMENT_SCHEDULES_ALL OE_ORDER_HEADERS_ALL OE_ORDER_LINES_ALL "
                 "PO_HEADERS_ALL PO_LINES_ALL",
-                "ORG_ID = {company}",
+                "ORG_ID IN ({company})",
             ),
             **_each("AP_SUPPLIERS HZ_PARTIES HZ_CUST_ACCOUNTS", None),
         },
@@ -352,7 +364,7 @@ ERPS: dict[str, Erp] = {
         "oracle",
         {
             **_by_letters("F4201:SH F4211:SD F4301:PH F4311:PD F0911:GL", "KCOO"),
-            "F0911": "GLKCO = {company}",
+            "F0911": "GLKCO IN ({company})",
             **_by_letters("F03B11:RP F0411:RP", "KCO"),
             **_each("F0101 F4101", None),
         },
@@ -368,7 +380,7 @@ ERPS: dict[str, Erp] = {
             **_each(
                 "PS_LEDGER PS_JRNL_HEADER PS_JRNL_LN PS_VOUCHER PS_VOUCHER_LINE PS_BI_HDR "
                 "PS_BI_LINE PS_ITEM PS_PO_HDR PS_PO_LINE PS_JOB",
-                "BUSINESS_UNIT = {company}",
+                "BUSINESS_UNIT IN ({company})",
             ),
             **_each("PS_VENDOR PS_CUSTOMER PS_GL_ACCOUNT_TBL", None),
         },
@@ -464,7 +476,11 @@ def draft(
     def named(text: str) -> str:
         return text.replace("{prefix}", used)
 
-    tables = {named(table): named(rule) if rule else None for table, rule in erp.tables.items()}
+    def filtered(rule: str | None) -> str | None:
+        own = named(rule) if rule and not single_company else None
+        return " AND ".join(part for part in (own, erp.live) if part) or None
+
+    tables = {named(table): filtered(rule) for table, rule in erp.tables.items()}
     hidden = [named(column) for column in erp.hidden]
     missing: list[str] = []
     schema: dict[str, list[str]] = {}
@@ -472,18 +488,17 @@ def draft(
         real = {_key(table).rsplit(".", 1)[-1] if "$" not in table else _key(table): columns
                 for table, columns in found.items()}  # fmt: skip
         missing = [table for table in tables if _key(table) not in real]
-        if not single_company:
-            missing += [
-                table
-                for table, rule in tables.items()
-                if rule and table not in missing and not _filterable(rule, real[_key(table)])
-            ]
-            while lost := [  # lines without their document: nothing says whose they are
-                table
-                for table, rule in tables.items()
-                if rule and table not in missing and _parent(rule) in missing
-            ]:
-                missing += lost
+        missing += [
+            table
+            for table, rule in tables.items()
+            if rule and table not in missing and not _filterable(rule, real[_key(table)])
+        ]
+        while lost := [  # lines without their document: nothing says whose they are
+            table
+            for table, rule in tables.items()
+            if rule and table not in missing and _parent(rule) in missing
+        ]:
+            missing += lost
         tables = {table: rule for table, rule in tables.items() if table not in missing}
         hidden = [
             column
@@ -497,7 +512,7 @@ def draft(
             raise PolicyError(
                 f"the database has none of the tables of {erp.title} as expected: check {hint}"
             )
-    filters = {} if single_company else {t: rule for t, rule in tables.items() if rule}
+    filters = {table: rule for table, rule in tables.items() if rule}
     policy: dict[str, Any] = {"dialect": erp.dialect}
     schema_name = default_schema or erp.default_schema
     if schema_name:
@@ -513,7 +528,7 @@ def draft(
     shared = (
         ()
         if erp.company_in_name or single_company
-        else tuple(t for t in tables if t not in filters)
+        else tuple(t for t in tables if filters.get(t, erp.live) == erp.live)
     )
     result = Draft(erp, policy, shared, tuple(missing))
     _needs_parent(result)
@@ -558,7 +573,11 @@ def review(result: Draft, path: Path) -> list[str]:
     if result.missing:
         lines.append(f"Left out, not in the database as expected: {', '.join(result.missing)}")
     if str(path) != "-":
-        context = f" --context '{json.dumps(dict(result.erp.context))}'" if filters else ""
+        context = (
+            f" --context '{json.dumps(dict(result.erp.context))}'"
+            if "{" in str([*filters.values()])
+            else ""
+        )
         sql = f"SELECT COUNT(*) AS n FROM {policy['tables'][0]}".replace("'", "'\\''")
         lines.append(
             f"Try it, with FILE being the new policy: "

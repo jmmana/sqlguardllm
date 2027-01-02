@@ -49,19 +49,19 @@ With `--db`, a table is also left out if it does not have the column of its filt
 - **Tables.** Tables that are not listed stay closed. Add the ones you need, with their filter.
 - **Shared tables.** Check that every company may see all their rows.
 - **Columns.** The presets hide only a few columns, and some hide none. Add bank accounts, pay, passwords and personal data of yours to `hidden_columns`.
-- **Context.** Your application gives the value of `{company}`, from the signed-in user. Never take it from the model.
+- **Context.** Your application gives the value of `{company}`, from the signed-in user. Never take it from the model. Whoever works in several companies passes a list: `{"company": [1, 3]}`.
 
 | `--erp` | ERP | `{company}` is |
 |---|---|---|
 | `odoo` | Odoo | `company_id`. Partners, products, leads and locations without a company are visible to all. |
-| `sap-business-one` | SAP Business One on SQL Server | the branch (`BPLId`). Without branches, use `--single-company`. |
+| `sap-business-one` | SAP Business One on SQL Server | the branch (`BPLId`). Without branches, use `--single-company`. Balances and stock of `OCRD`, `OITM` and `OACT` are totals of all the branches. |
 | `sap-business-one-hana` | SAP Business One on SAP HANA | the branch (`BPLId`). Also pass `--default-schema` with the schema of your company. |
 | `sap-s4hana` | SAP S/4HANA | the company code (`BUKRS`). `{client}` is the SAP client (`MANDT`). **Not run on a real database yet.** |
 | `dynamics-365-business-central` | Dynamics 365 Business Central | no filter: the company is in the table name. Use `--prefix`. |
 | `dynamics-nav` | Dynamics NAV | no filter: the company is in the table name. Use `--prefix`. |
 | `dynamics-365-finance` | Dynamics 365 Finance & Operations, AX | `DATAAREAID`, such as `usmf`. The address book (`DIRPARTYTABLE`) is shared. |
 | `siesa` | Siesa Enterprise | the company (`f..._id_cia`). |
-| `totvs-protheus` | TOTVS Protheus | the branch (filial), such as `01`. `--prefix` is the group. |
+| `totvs-protheus` | TOTVS Protheus | the branch (filial), such as `01`. `--prefix` is the group. Rows marked as deleted are never read. |
 | `erpnext` | ERPNext | the `company` name. |
 | `dolibarr` | Dolibarr | the `entity`. On MySQL, change `dialect` to `mysql`. |
 | `oracle-ebs` | Oracle E-Business Suite | the operating unit (`ORG_ID`). |
@@ -91,8 +91,8 @@ tables:
 - OINV
 - '[@MY_TABLE]'
 row_filters:
-  OINV: BPLId = {company}
-  '[@MY_TABLE]': U_BPLId = {company}
+  OINV: BPLId IN ({company})
+  '[@MY_TABLE]': U_BPLId IN ({company})
 ```
 
 For SAP HANA see [HANA.md](HANA.md).
@@ -105,7 +105,7 @@ The lines of an invoice often do not say which company they are. The invoice doe
 dialect: tsql
 tables: [OINV, INV1]
 row_filters:
-  OINV: BPLId = {company}
+  OINV: BPLId IN ({company})
   INV1: DocEntry IN (SELECT DocEntry FROM OINV)
 ```
 
@@ -136,7 +136,7 @@ The guard runs real questions of these ERPs:
 | PeopleSoft | Oracle | `oracle` | `sysadm` | 5 |
 | Dolibarr | MariaDB | `mariadb` | none | 6 |
 
-**How they are tested.** These tests use their own test policies, not the `init` presets. Each question runs twice on an invented company group: guarded, on a database with the rows of every company, and as written, on a database that only holds one company. Both answers must be equal. Questions that depend on the clock or on chance only have to run. The tables have the public names of each ERP and a few of their columns; the ERPs themselves are not installed. In Business One and ERPNext, our invoice lines also have the company, which the real ones only keep in the invoice. The questions are in [`erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/erp_questions.py), [`more_erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/more_erp_questions.py) and [`hana_business.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/hana_business.py), and CI repeats them.
+**How they are tested.** Each question runs with a policy written by hand and with the preset of `init`. It runs twice on an invented company group: guarded, on a database with the rows of every company, and as written, on a database that only holds one company. Both answers must be equal. Questions that depend on the clock or on chance only have to run. The tables have the public names of each ERP and a few of their columns; the ERPs themselves are not installed. In Business One and ERPNext, our invoice lines also have the company, which the real ones only keep in the invoice. The questions are in [`erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/erp_questions.py), [`more_erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/more_erp_questions.py) and [`hana_business.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/hana_business.py), and CI repeats them.
 
 ## What they can ask
 

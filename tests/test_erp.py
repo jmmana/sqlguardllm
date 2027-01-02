@@ -32,7 +32,9 @@ def test_every_table_answers_and_keeps_to_the_company(name: str) -> None:
 @pytest.mark.parametrize("name", erp.ERPS)
 def test_without_the_company_nothing_is_answered(name: str) -> None:
     draft = erp.draft(name)
-    for table in draft.policy.get("row_filters", {}):
+    for table, rule in draft.policy.get("row_filters", {}).items():
+        if "{" not in rule:  # only leaves out the rows marked as deleted
+            continue
         assert not Guard(draft.to_policy()).check(f"SELECT COUNT(*) AS n FROM {table}", {}).ok
 
 
@@ -43,7 +45,24 @@ def test_hidden_columns_and_other_tables_stay_closed(name: str) -> None:
     for column in draft.policy.get("hidden_columns", []):
         table, _, field = column.rpartition(".")
         assert not guard.check(f"SELECT {field} FROM {table}", draft.erp.context).ok
-    assert not guard.check("SELECT id FROM res_users", draft.erp.context).ok
+    assert not guard.check("SELECT id FROM hr_payslip", draft.erp.context).ok
+
+
+@pytest.mark.parametrize("name", erp.ERPS)
+def test_whoever_works_in_two_companies_sees_both(name: str) -> None:
+    draft = erp.draft(name)
+    context = {**draft.erp.context, "company": ["C1", "C2"]}
+    for table, rule in draft.policy.get("row_filters", {}).items():
+        result = Guard(draft.to_policy()).check(f"SELECT COUNT(*) AS n FROM {table}", context)
+        assert result.ok and ("{company}" not in rule or "('C1', 'C2')" in (result.sql or ""))
+
+
+def test_deleted_rows_stay_out_of_protheus() -> None:
+    filters = erp.draft("totvs-protheus", single_company=True).policy["row_filters"]
+    assert set(filters.values()) == {"D_E_L_E_T_ = ' '"} and "SA1010" in filters
+    draft = erp.draft("totvs-protheus")
+    assert draft.policy["row_filters"]["SC5010"] == "C5_FILIAL IN ({company}) AND D_E_L_E_T_ = ' '"
+    assert "SA1010" in draft.shared  # no branch of its own
 
 
 def test_a_single_company_has_no_filters() -> None:

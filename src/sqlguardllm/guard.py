@@ -21,6 +21,7 @@ from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerp
 from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.dialects import writer  # also registers ours in sqlglot
+from sqlguardllm.dialects.postgres import keep_at_names
 from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy
@@ -483,6 +484,8 @@ class Guard:
         if root is None:
             return _State(violations)
 
+        if compiled.dialect_name == "postgres":
+            keep_at_names(sql, root)
         if compiled.dialect_name == "hana":
             refused = check_hana(sql, root, compiled)
             if refused:

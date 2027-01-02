@@ -49,19 +49,19 @@ Con `--db` también queda fuera una tabla que no tiene la columna de su filtro, 
 - **Tablas.** Las que no están en la lista siguen cerradas. Añade las que necesites, con su filtro.
 - **Tablas compartidas.** Comprueba que todas las empresas puedan ver todas sus filas.
 - **Columnas.** Las plantillas ocultan muy pocas columnas, y algunas ninguna. Añade a `hidden_columns` tus cuentas bancarias, sueldos, contraseñas y datos personales.
-- **Contexto.** Tu aplicación da el valor de `{company}`, según el usuario autenticado. Nunca lo tomes del modelo.
+- **Contexto.** Tu aplicación da el valor de `{company}`, según el usuario autenticado. Nunca lo tomes del modelo. Quien trabaja en varias empresas pasa una lista: `{"company": [1, 3]}`.
 
 | `--erp` | ERP | `{company}` es |
 |---|---|---|
 | `odoo` | Odoo | `company_id`. Los contactos, productos, oportunidades y ubicaciones sin empresa los ven todas. |
-| `sap-business-one` | SAP Business One en SQL Server | la sucursal (`BPLId`). Sin sucursales, usa `--single-company`. |
+| `sap-business-one` | SAP Business One en SQL Server | la sucursal (`BPLId`). Sin sucursales, usa `--single-company`. Los saldos y existencias de `OCRD`, `OITM` y `OACT` son totales de todas las sucursales. |
 | `sap-business-one-hana` | SAP Business One en SAP HANA | la sucursal (`BPLId`). Pasa además `--default-schema` con el esquema de tu empresa. |
 | `sap-s4hana` | SAP S/4HANA | la sociedad (`BUKRS`). `{client}` es el mandante (`MANDT`). **Todavía no se ha ejecutado en una base real.** |
 | `dynamics-365-business-central` | Dynamics 365 Business Central | sin filtro: la empresa va en el nombre de la tabla. Usa `--prefix`. |
 | `dynamics-nav` | Dynamics NAV | sin filtro: la empresa va en el nombre de la tabla. Usa `--prefix`. |
 | `dynamics-365-finance` | Dynamics 365 Finance & Operations, AX | `DATAAREAID`, como `usmf`. La libreta de direcciones (`DIRPARTYTABLE`) es compartida. |
 | `siesa` | Siesa Enterprise | la compañía (`f..._id_cia`). |
-| `totvs-protheus` | TOTVS Protheus | la sucursal (filial), como `01`. `--prefix` es el grupo. |
+| `totvs-protheus` | TOTVS Protheus | la sucursal (filial), como `01`. `--prefix` es el grupo. Las filas marcadas como borradas no se leen nunca. |
 | `erpnext` | ERPNext | el nombre en `company`. |
 | `dolibarr` | Dolibarr | la `entity`. En MySQL, cambia `dialect` a `mysql`. |
 | `oracle-ebs` | Oracle E-Business Suite | la unidad operativa (`ORG_ID`). |
@@ -91,8 +91,8 @@ tables:
 - OINV
 - '[@MI_TABLA]'
 row_filters:
-  OINV: BPLId = {company}
-  '[@MI_TABLA]': U_BPLId = {company}
+  OINV: BPLId IN ({company})
+  '[@MI_TABLA]': U_BPLId IN ({company})
 ```
 
 Para SAP HANA, mira [HANA.md](HANA.md).
@@ -105,7 +105,7 @@ Las líneas de una factura muchas veces no dicen de qué empresa son. La factura
 dialect: tsql
 tables: [OINV, INV1]
 row_filters:
-  OINV: BPLId = {company}
+  OINV: BPLId IN ({company})
   INV1: DocEntry IN (SELECT DocEntry FROM OINV)
 ```
 
@@ -136,7 +136,7 @@ El guard ejecuta preguntas reales de estos ERP:
 | PeopleSoft | Oracle | `oracle` | `sysadm` | 5 |
 | Dolibarr | MariaDB | `mariadb` | ninguno | 6 |
 
-**Cómo se prueban.** Estas pruebas usan sus propias políticas de prueba, no las plantillas de `init`. Cada pregunta se ejecuta dos veces sobre un grupo de empresas inventado: protegida, en una base con las filas de todas las empresas, y tal como está escrita, en una base que solo tiene una. Las dos respuestas deben ser iguales. Las preguntas que dependen del reloj o del azar solo tienen que ejecutarse. Las tablas llevan los nombres públicos de cada ERP y algunas de sus columnas; los ERP no están instalados. En Business One y ERPNext, nuestras líneas de factura también llevan la empresa, que los de verdad solo guardan en la factura. Las preguntas están en [`erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/erp_questions.py), [`more_erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/more_erp_questions.py) y [`hana_business.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/hana_business.py), y el CI las repite.
+**Cómo se prueban.** Cada pregunta se ejecuta con una política escrita a mano y con la plantilla de `init`. Lo hace dos veces sobre un grupo de empresas inventado: protegida, en una base con las filas de todas las empresas, y tal como está escrita, en una base que solo tiene una. Las dos respuestas deben ser iguales. Las preguntas que dependen del reloj o del azar solo tienen que ejecutarse. Las tablas llevan los nombres públicos de cada ERP y algunas de sus columnas; los ERP no están instalados. En Business One y ERPNext, nuestras líneas de factura también llevan la empresa, que los de verdad solo guardan en la factura. Las preguntas están en [`erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/erp_questions.py), [`more_erp_questions.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/more_erp_questions.py) y [`hana_business.py`](https://github.com/jmmana/sqlguardllm/blob/main/tests/engines/hana_business.py), y el CI las repite.
 
 ## Qué se puede preguntar
 

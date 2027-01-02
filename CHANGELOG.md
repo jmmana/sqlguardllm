@@ -14,6 +14,10 @@ For developers who connect an agent to an ERP database.
 - `sqlguardllm init --erp NAME` (experimental, [guide](docs/ERP.md)) writes a starter policy for SAP Business One (SQL Server and HANA), SAP S/4HANA, Odoo, Dynamics 365, Dynamics NAV, Siesa, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft. With `--db URL` it reads the names of tables and columns and leaves out what the database does not have. A preset is a start to review, and tables that are not listed stay closed. S/4HANA has not been run on a real database.
 - Row filters accept one subquery form, `column IN (SELECT key FROM parent_table)`, so the lines of a document follow the filter of the document. The parent needs its own filter. `NOT IN` and any other subquery are refused.
 
+### Fixed
+
+- PostgreSQL: the parameters `@p0` (Npgsql, Entity Framework Core) and `:id` come back as they were written. They became `ABS(p0)` and `%(id)s`. `@p0` is kept with sqlglot 30.40; with 30.19 it still changes.
+
 ## [1.6.1] - 2027-01-02
 
 Security fixes from a full review of the library. Update if you use hidden or masked columns, `aggregate_only`, or the Entity Framework Core package.
