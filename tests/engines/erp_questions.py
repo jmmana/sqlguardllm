@@ -17,13 +17,20 @@ Rows = dict[str, list[tuple[object, ...]]]
 COMPANY = 1  # the company whose rows the guarded user may read
 _START = dt.datetime(2025, 1, 1)
 
-# The last column of every filtered table is the company.
+# The last column of every filtered table is the company. Partners, product templates and
+# locations without one belong to every company.
 ODOO_COLUMNS: dict[str, dict[str, str]] = {
-    "res_partner": {"id": "int", "name": "text", "active": "bool", "signup_token": "text"},
+    "res_partner": {
+        "id": "int",
+        "name": "text",
+        "active": "bool",
+        "signup_token": "text",
+        "company_id": "int",
+    },
     "product_category": {"id": "int", "name": "text", "parent_id": "int", "parent_path": "text"},
-    "product_template": {"id": "int", "name": "json", "categ_id": "int"},
+    "product_template": {"id": "int", "name": "json", "categ_id": "int", "company_id": "int"},
     "product_product": {"id": "int", "product_tmpl_id": "int"},
-    "stock_location": {"id": "int", "usage": "text"},
+    "stock_location": {"id": "int", "usage": "text", "company_id": "int"},
     "sale_order": {
         "id": "int",
         "name": "text",
@@ -108,7 +115,8 @@ def odoo_rows() -> Rows:
     pick = random.Random(1)
     data: Rows = {name: [] for name in ODOO_COLUMNS}
     data["res_partner"] = [
-        (n, f"{'ab'[n % 2]}cliente {n} SAS", n % 5 != 0, f"tok-{n}") for n in range(1, 13)
+        (n, f"{'ab'[n % 2]}cliente {n} SAS", n % 5 != 0, f"tok-{n}", (None, 1, 2)[n % 3])
+        for n in range(1, 13)
     ]
     data["product_category"] = [
         (1, "Todo", None, "1/"),
@@ -118,9 +126,9 @@ def odoo_rows() -> Rows:
     ]
     for n in range(1, 9):
         name = f'{{"en_US": "Table {n}"' + (f', "es_CO": "Mesa {n}"}}' if n % 2 else "}")
-        data["product_template"].append((n, name, 1 + n % 4))
+        data["product_template"].append((n, name, 1 + n % 4, (None, 1, 2)[n % 3]))
         data["product_product"].append((n, n))
-    data["stock_location"] = [(1, "internal"), (2, "customer")]
+    data["stock_location"] = [(1, "internal", None), (2, "internal", 2), (3, "customer", 1)]
     line = 0
     for n in range(1, 121):
         company, partner = 1 + n % 3, pick.randint(1, 10)

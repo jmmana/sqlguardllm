@@ -43,7 +43,9 @@ _PROPERTIES: dict[str, dict[str, Any]] = {
     "row_filters": {
         "type": "object",
         "additionalProperties": {"type": "string", "minLength": 1},
-        "description": "Table → boolean SQL condition with {context.path} placeholders.",
+        "description": "Table → boolean SQL condition with {context.path} placeholders. The only "
+        "subquery accepted is column IN (SELECT key FROM parent_table), which applies "
+        "the parent's filter.",
     },
     "max_rows": {
         "type": ["integer", "null"],

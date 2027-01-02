@@ -36,7 +36,7 @@ En palabras simples:
 
 - [`tables`](../policy-reference.md#tables): el modelo puede leer `invoices`, `branches` y `customers`, y ninguna otra tabla.
 - [`hidden_columns`](../policy-reference.md#hidden_columns): `customers.email` no se puede usar en ningún lado, así que una consulta que la mencione se rechaza. Para que el modelo la vea enmascarada, mira el [paso 5](#5-cambia-una-regla).
-- [`row_filters`](../policy-reference.md#row_filters): toda lectura de `invoices` y `branches` se limita a las sucursales del usuario. `{user.branches}` sale del contexto que pasa tu aplicación, nunca del modelo.
+- [`row_filters`](../policy-reference.md#row_filters): toda lectura de `invoices` y `branches` se limita a las sucursales del usuario. `{user.branches}` sale del contexto que pasa tu aplicación, nunca del modelo. Para filtrar las líneas de un documento a través del documento, mira [filtros por fila](../DESIGN.md#7-row-filters) (en inglés).
 - [`max_rows`](../policy-reference.md#max_rows): como máximo 100 filas por consulta.
 
 ## 3. Revisa una consulta permitida y una rechazada

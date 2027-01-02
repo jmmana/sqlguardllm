@@ -25,7 +25,13 @@ from sqlalchemy import create_engine, event
 
 from sqlguardllm import AuditLog, Policy
 from sqlguardllm.cli import _read_row_budgets, main
-from sqlguardllm.mcp_server import _begin_read_only, _has_timeout, _jsonable, create_server
+from sqlguardllm.mcp_server import (
+    _begin_read_only,
+    _has_timeout,
+    _jsonable,
+    _without_values,
+    create_server,
+)
 from sqlguardllm.result_delivery import ResultPolicy
 from sqlguardllm.session_limits import RowBudgets
 
@@ -348,6 +354,36 @@ def test_missing_context_rejects_the_query(url: str) -> None:
 def test_database_errors_are_short_and_do_not_echo_the_sql(server: MCPServer[Any]) -> None:
     message = call_error(server, "query", {"sql": "SELECT nope FROM invoices"})
     assert message == "The database rejected the query: no such column: nope"
+
+
+@pytest.mark.parametrize(
+    ("detail", "shown"),
+    [
+        (
+            'invalid input syntax for type integer: "Ann"',
+            'invalid input syntax for type integer: "***"',
+        ),
+        ('invalid input syntax: "A "b" c"', 'invalid input syntax: "***"'),
+        ('invalid input syntax: "first line of two', 'invalid input syntax: "***'),
+        ('invalid input syntax: "O\'Brien"', 'invalid input syntax: "***"'),
+        (
+            "(245, b\"Conversion failed when converting the varchar value 'Ann' to int.\")",
+            "245: Conversion failed when converting the varchar value '***' to int.",
+        ),
+        ("Arithmetic overflow for type int, value = -12345.60.", "Arithmetic overflow for type"),
+        ('column "nope" does not exist', 'column "nope" does not exist'),
+        (
+            "(1054, \"Unknown column 'nope' in 'field list'\")",
+            "1054: Unknown column 'nope' in '***'",
+        ),
+        ("Table doesn't exist", "Table doesn't exist"),
+    ],
+)
+def test_database_errors_do_not_carry_data(detail: str, shown: str) -> None:
+    result = _without_values(detail, "SELECT nope FROM people")
+    assert result.startswith(shown)
+    for value in ("Ann", "Brien", "A ", "first", "12345"):
+        assert value not in result
 
 
 def test_slow_query_is_cancelled(url: str) -> None:

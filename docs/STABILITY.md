@@ -34,6 +34,7 @@ These may change, or be removed, in any minor release. Each is marked in its doc
 - Proxy mode (`sqlguardllm proxy`).
 - The `redact_spans` mask strategy, `sqlguardllm.span_redaction` and `ResultPolicy(detectors=...)` ([RESULT_DELIVERY.md](RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)). Everywhere except `ResultPolicy` it behaves as `redact`.
 - `sqlguardllm doctor` and the `sqlguardllm.doctor` module.
+- Starter policies for ERPs: `sqlguardllm init`, the `sqlguardllm.erp` module and what each preset contains ([ERP.md](ERP.md)). The policy file it writes is a normal policy.
 - Controlled writes: `Policy.writes`, `WritePolicy`, `TableWrites`, `Guard.check_write`, `WriteCheckResult`, and the codes `write_not_allowed`, `write_column_not_allowed`, `missing_where`, `too_many_rows`.
 - Stored procedures: `Policy.procedures` and the codes `procedure_not_allowed`, `procedure_param_invalid`.
 - Tainted sessions: `untrusted_columns`, `sensitive_tables`, `on_tainted` and the code `tainted_session`.

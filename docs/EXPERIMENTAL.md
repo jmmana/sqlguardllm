@@ -17,3 +17,4 @@ These features work today, but the [1.x stability guarantee](STABILITY.md) does 
 | 🕵️ | **Cross-query differencing check**: refuses an aggregate that differs from one already served to the session by too few rows ([design](DESIGN.md#mcp-row-budgets)) (MCP only) | `1.1.0` |
 | 🔎 | **Literal check**: opt-in `literal_check` refuses (`sensitive_literal`) a query whose literal looks like a national id, card number, email, phone, bank account or credential, or equals a declared value ([guide](CLASSES.md#literals-in-a-query-literal_check)) | `1.2.0` |
 | ✂️ | **Span redaction**: the `redact_spans` mask strategy keeps a free-text column and replaces emails, phones, SSNs, cards, IBANs and IPv4 addresses with typed placeholders at delivery ([guide](RESULT_DELIVERY.md#span-redaction-redact_spans-experimental)) | `1.2.0` |
+| 🏭 | **Starter policies for ERPs**: `sqlguardllm init --erp odoo` writes a policy to review ([guide](ERP.md)) | `1.7.0` |

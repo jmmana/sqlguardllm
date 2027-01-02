@@ -9,7 +9,7 @@ export type Policy = {
   tables?: (string[] | null);
   /** Columns that may never be referenced, as table.column. */
   hidden_columns?: string[];
-  /** Table → boolean SQL condition with {context.path} placeholders. */
+  /** Table → boolean SQL condition with {context.path} placeholders. The only subquery accepted is column IN (SELECT key FROM parent_table), which applies the parent's filter. */
   row_filters?: Record<string, string>;
   /** Maximum rows a query may return. null disables the limit. */
   max_rows?: (number | null);
