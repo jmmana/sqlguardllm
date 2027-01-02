@@ -114,6 +114,14 @@ def _prepare(item: Erp, space: str) -> list[str]:
             f"DROP USER IF EXISTS {space} CASCADE",
             f"CREATE USER {space} NO AUTHENTICATION QUOTA UNLIMITED ON users",
         ]
+    if item.dialect == "tsql":  # the server can still be closing the session of the ERP before
+        alone = f"ALTER DATABASE {space} SET SINGLE_USER WITH ROLLBACK IMMEDIATE"
+        return [
+            "USE master",
+            f"IF DB_ID('{space}') IS NOT NULL {alone}",
+            f"DROP DATABASE IF EXISTS {space}",
+            f"CREATE DATABASE {space}",
+        ]
     return [f"DROP DATABASE IF EXISTS {space}", f"CREATE DATABASE {space}"]
 
 
@@ -177,12 +185,16 @@ class Database:
 _OPEN: dict[str, Database] = {}
 
 
-@pytest.fixture(scope="module", autouse=True)
-def _close() -> Iterator[None]:
-    yield
+def _close_all() -> None:
     for database in _OPEN.values():
         database.close()
     _OPEN.clear()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _close() -> Iterator[None]:
+    yield
+    _close_all()
 
 
 def _database(item: Erp) -> Database:
@@ -192,6 +204,7 @@ def _database(item: Erp) -> Database:
             pytest.fail(f"{item.url} not set")
         pytest.skip(f"{item.dialect}: not started")
     if item.name not in _OPEN:
+        _close_all()  # the next ERP replaces the same two databases
         database = Database(item)
         database.seed()
         _OPEN[item.name] = database
