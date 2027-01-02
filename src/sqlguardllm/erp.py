@@ -36,7 +36,7 @@ class Erp:
     notes: tuple[str, ...] = ()
     context: Mapping[str, Any] = field(default_factory=lambda: {"company": 1})
     prefix: str | None = None  # default of {prefix}, which the names of the tables start with
-    company_in_name: bool = False
+    company_in_name: bool = False  # or each company has a database or a schema of its own
     live: str | None = None  # the rows that are not marked as deleted, in every table
 
 
@@ -401,6 +401,151 @@ ERPS: dict[str, Erp] = {
             "give PS_JOB a value of its own, such as {hr_unit}.",
         ),
         {"company": "US001"},
+    ),
+}
+
+
+def _words(text: str) -> tuple[str, ...]:
+    return tuple(text.split())
+
+
+_UNTRIED = "Not run on a real database yet: check it against yours first."
+
+
+def _own_database(
+    title: str, tables: str, hidden: str = "", *notes: str, schema: str | None = "dbo"
+) -> Erp:
+    """An ERP where each company has a database of its own, so no row needs a filter."""
+    where = ("Each company has its own database: connect only to the one of yours.",)
+    return Erp(
+        title,
+        "tsql",
+        _each(tables, None),
+        tuple(hidden.split()),
+        schema,
+        (*(notes or where), _UNTRIED),
+        {},
+        company_in_name=True,
+    )
+
+
+ERPS |= {
+    "aspel-sae": Erp(
+        "Aspel SAE on SQL Server",
+        "tsql",
+        dict.fromkeys(
+            f"{name}{{prefix}}"
+            for name in _words(
+                "CLIE PROV INVE MULT ALMACENES VEND FACTF PAR_FACTF FACTV PAR_FACTV FACTP "
+                "PAR_FACTP COMPC PAR_COMPC COMPO PAR_COMPO CUEN_M CUEN_DET PAGA_M MINVE"
+            )
+        ),
+        tuple(
+            name.replace(".", "{prefix}.")
+            for name in _words(
+                "PROV.CUENTA_BANCO PROV.CLABE PROV.TITULAR_CUENTA CLIE.NUMCTAPAGO FACTF.NUMCTAPAGO "
+                "FACTV.NUMCTAPAGO FACTP.NUMCTAPAGO CUEN_DET.NUMCTAPAGO_ORIGEN "
+                "CUEN_DET.NUMCTAPAGO_DESTINO CUEN_DET.NUMCHEQUE"
+            )
+        ),
+        "dbo",
+        ("The company is the number at the end of every table: CLIE01 is company 01.", _UNTRIED),
+        {},
+        "01",
+        company_in_name=True,
+    ),
+    "contpaqi-comercial": _own_database(
+        "CONTPAQi Comercial Premium",
+        "admClientes admProductos admAlmacenes admExistenciaCosto admMaximosMinimos admDocumentos "
+        "admMovimientos admConceptos admDocumentosModelo admAgentes admDomicilios "
+        "admAsocCargosAbonos admAsientosContables admMovimientosContables admCuentasBancarias",
+        "admCuentasBancarias.CNUMEROCUENTA admCuentasBancarias.CCLABE admCuentasBancarias.CCLAVE "
+        "admConceptos.CGDAPASSW",
+    ),
+    "dynamics-gp": _own_database(
+        "Dynamics GP",
+        "RM00101 PM00200 IV00101 IV00102 IV40700 SOP10100 SOP10200 SOP30200 SOP30300 POP10100 "
+        "POP10110 POP30300 POP30310 RM20101 RM30101 PM20000 PM30200 GL00100 GL00105 "
+        "GL20000 GL30000",
+        "RM00101.CRCRDNUM RM00101.CRCARDID RM00101.BANKNAME",
+    ),
+    "profit-plus": _own_database(
+        "Profit Plus",
+        "saCliente saProveedor saArticulo saStockAlmacen saAlmacen saFacturaVenta "
+        "saFacturaVentaReng saPedidoVenta saPedidoVentaReng saFacturaCompra saFacturaCompraReng "
+        "saOrdenCompra saOrdenCompraReng saDocumentoVenta saDocumentoCompra saCobro saPago "
+        "saCuentaBancaria saMovimientoBanco saVendedor",
+        "saCuentaBancaria.num_cta saCliente.password saCliente.login saVendedor.password",
+    ),
+    "sage-300": _own_database(
+        "Sage 300",
+        "ARCUS APVEN ICITEM ICILOC ICLOC ARIBH AROBL APOBL OEORDH OEORDD OEINVH OEINVD POPORH1 "
+        "POPORL POINVH1 POINVL GLAMF GLAFS GLPOST BKACCT",
+        "ARCUS.CCNUMBER ARCUS.CCEXP ARCUS.CCNAME BKACCT.BKACCT BKACCT.TRANSIT",
+    ),
+    "softland": _own_database(
+        "Softland ERP (Exactus) on SQL Server",
+        "CLIENTE PROVEEDOR ARTICULO BODEGA EXISTENCIA_BODEGA FACTURA FACTURA_LINEA PEDIDO "
+        "PEDIDO_LINEA ORDEN_COMPRA ORDEN_COMPRA_LINEA EMBARQUE EMBARQUE_LINEA DOCUMENTOS_CC "
+        "DOCUMENTOS_CP AUXILIAR_CC ASIENTO_DE_DIARIO DIARIO CUENTA_CONTABLE NIT",
+        "CLIENTE.Tarjeta_Credito CLIENTE.Fecha_Vence_Tarj",
+        "Each company has its own schema: set default_schema to the one of yours.",
+        "Add the bank accounts of your suppliers to hidden_columns: we do not know their names.",
+        schema=None,
+    ),
+    "tango-gestion": _own_database(
+        "Tango Gestion",
+        "GVA14 CPA01 STA11 STA19 STA22 STA14 STA20 GVA12 GVA53 GVA21 GVA03 CPA04 CPA46 CPA35 "
+        "CPA36 GVA01 GVA10 GVA17 GVA23 ASIENTO_ANALITICO_CN",
+        "",
+        "Each company has its own database: connect only to the one of yours.",
+        "Add bank accounts and other private columns to hidden_columns: none are listed here.",
+    ),
+    "epicor-kinetic": Erp(
+        "Epicor Kinetic",
+        "tsql",
+        _each(
+            "Customer Vendor Part PartWhse PartBin Warehse ShipTo OrderHed OrderDtl InvcHead "
+            "InvcDtl APInvHed APInvDtl POHeader PODetail CashDtl GLJrnDtl GLPeriodBal",
+            "Company IN ({company})",
+        ),
+        (),
+        "Erp",
+        ("{company} is the Company, as text.", _UNTRIED),
+        {"company": "EPIC06"},
+    ),
+    "sankhya": Erp(
+        "Sankhya",
+        "oracle",
+        {
+            **_each("TGFCAB TGFITE TGFEST TGFFIN TCBLAN TSIEMP TSICTA", "CODEMP IN ({company})"),
+            **_each("TGFPAR TGFPRO TGFLOC TGFVEN TGFTOP TGFGRU", None),
+        },
+        _words(
+            "TGFPAR.CHAVEPIX TGFPAR.CODBCO TGFPAR.CODAGE TGFPAR.CODCTABCO TGFPAR.SENHAECONECT "
+            "TSICTA.CODBCO TSICTA.CODAGE TSICTA.CODCTABCO TSICTA.CHAVEPIX TGFVEN.SENHA"
+        ),
+        None,
+        ("{company} is the company (CODEMP). On SQL Server, change dialect to tsql.", _UNTRIED),
+    ),
+    "senior-erp": Erp(
+        "Senior ERP (Sapiens)",
+        "tsql",
+        {
+            **_each(
+                "E070EMP E070FIL E085HCL E095HFO E140NFV E140IPV E140ISV E440NFC E440IPC E120PED "
+                "E120IPD E205DEP E210MVP E210EST E075PRO E075DER E045PLA E301TCR E301MCR E501TCP "
+                "E501MCP E640LCT",
+                "CodEmp IN ({company})",
+            ),
+            **_each("E085CLI E095FOR", None),
+        },
+        _words(
+            "E085CLI.SenCli E095FOR.SenFor E085HCL.CodBan E085HCL.CodAge E085HCL.CcbCli "
+            "E095HFO.CodBan E095HFO.CodAge E095HFO.CcbFor"
+        ),
+        "dbo",
+        ("{company} is the company (CodEmp). On Oracle, change dialect to oracle.", _UNTRIED),
     ),
 }
 

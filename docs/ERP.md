@@ -68,6 +68,21 @@ With `--db`, a table is also left out if it does not have the column of its filt
 | `jd-edwards` | JD Edwards EnterpriseOne | the document company, as text: `00001`. |
 | `peoplesoft` | PeopleSoft | the business unit. |
 
+The presets below are **newer and have not been run on a real database**. Their names come from public code and manuals. Use `--db`, which leaves out what your database does not have, and tell us what is missing:
+
+| `--erp` | ERP | `{company}` is |
+|---|---|---|
+| `aspel-sae` | Aspel SAE on SQL Server | no filter: the company is the number at the end of the tables. Use `--prefix`, such as `01`. |
+| `contpaqi-comercial` | CONTPAQi Comercial Premium | no filter: one database per company. |
+| `dynamics-gp` | Dynamics GP | no filter: one database per company. |
+| `epicor-kinetic` | Epicor Kinetic | the `Company`, as text. |
+| `profit-plus` | Profit Plus | no filter: one database per company. |
+| `sage-300` | Sage 300 | no filter: one database per company. |
+| `sankhya` | Sankhya | the `CODEMP`. On SQL Server, change `dialect` to `tsql`. |
+| `senior-erp` | Senior ERP (Sapiens) | the `CodEmp`. On Oracle, change `dialect` to `oracle`. |
+| `softland` | Softland ERP (Exactus) | no filter: one schema per company. Use `--default-schema`. |
+| `tango-gestion` | Tango Gestión | no filter: one database per company. |
+
 Without `--prefix`, Business Central and NAV use the demo company `CRONUS International Ltd_`:
 
 ```bash

@@ -10,6 +10,7 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 ### Added
 
 - FastMCP middleware (experimental, [guide](docs/FASTMCP.md)): `SqlGuardMiddleware` checks the SQL of the tools you name in any FastMCP server, and hides and refuses the rest. Servers that load middleware by module name, such as mcp-clickhouse, need no code: `MCP_MIDDLEWARE_MODULE=sqlguardllm.fastmcp`. Install it with `sqlguardllm[fastmcp]`.
+- `sqlguardllm init` knows ten more ERPs: Aspel SAE, CONTPAQi Comercial, Dynamics GP, Epicor Kinetic, Profit Plus, Sage 300, Sankhya, Senior, Softland and Tango Gestión. These have not been run on a real database yet.
 
 ## [1.7.0] - 2027-01-02
 
