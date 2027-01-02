@@ -960,7 +960,7 @@ The engine is Python because it is built on sqlglot, which only exists in Python
 | **1.4.1** | Security patch: attacks on real Oracle, ClickHouse, Trino, DuckDB, MariaDB and SAP HANA, and a fix for the 46 that got through. **Upgrade recommended** ([changelog](CHANGELOG.md#141---2027-01-02)) | ✅ |
 | **1.5.0** | SAP HANA is no longer experimental: 133 SAP Business One style questions and 207 attacks on a real HANA, repeated in CI ([guide](docs/HANA.md)) | ✅ |
 | **1.6.0** | Made for ERPs: 400 questions of eleven ERPs, such as SAP Business One, Odoo, Dynamics 365 and Siesa, on real databases, and fixes for what they refused or changed ([guide](docs/ERP.md)) | ✅ |
-| **1.6.1** | Security: fixes from a full review. Update from any earlier version ([changelog](CHANGELOG.md)) | ✅ |
+| **1.6.1** | Security: fixes from a full review, such as a way to read hidden columns in PostgreSQL. Update from any earlier version ([changelog](CHANGELOG.md)) | ✅ |
 | **Toward 1.x** | Optional extras for other projects ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planned |
 
 Details in [docs/ROADMAP.md](docs/ROADMAP.md).
