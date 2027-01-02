@@ -7,7 +7,7 @@
 
 ### The SQL firewall for LLM apps and agents.
 
-Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables and columns, per-user row filters and a row limit. Tested on real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle, SAP HANA, ClickHouse, Trino, SQLite and DuckDB, with built-in rules for Snowflake and BigQuery ([full list](#supported-databases)). Writes, stored procedures and untrusted data are opt-in and controlled.
+Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables, hidden columns blocked, per-user row filters and a row limit. Tested on real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle, SAP HANA, ClickHouse, Trino, SQLite and DuckDB, with built-in rules for Snowflake and BigQuery ([full list](#supported-databases)). Writes, stored procedures and untrusted data are opt-in and controlled.
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.5.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry.svg" height="36"></a>
@@ -443,7 +443,7 @@ Also in CI: a 169-case adversarial corpus, fuzzing against the same engines, a c
 
 | | Capability | Available in | [1.x guarantee](docs/STABILITY.md) |
 |---|---|---|---|
-| 🛡️ | **Read-only guarantees**: one statement, a query only, no write at any depth, allowlisted tables and columns, denied functions per dialect, row limit, fails closed | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
+| 🛡️ | **Read-only guarantees**: one statement, a query only, no write at any depth, allowlisted tables, hidden columns blocked, denied functions per dialect, row limit, fails closed | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
 | 🔑 | **Row-level security**: every occurrence of a table becomes a filtered derived table with the user's values bound as escaped literals | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
 | 🎭 | **Masking and k-anonymity**: masked columns (`null`, `redact`, `hash`, `partial`) and `aggregate_only` tables | `0.5.0a8`, `1.0.0` | Stable guard decisions and documented policy fields |
 | 💸 | **Cost limits and audit**: join and subquery caps, `EXPLAIN` cost guard, JSONL and OpenTelemetry audit | `0.5.0a8`, `1.0.0` | Policy limits and documented audit event fields are covered. Log formats and exporter output are outside the contract. |
