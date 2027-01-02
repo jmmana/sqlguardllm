@@ -10,9 +10,12 @@ every ERP is customized. Tables that are not listed stay closed.
 
 from __future__ import annotations
 
+import json
 import re
+import shlex
 from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from sqlguardllm.policy import Policy
@@ -417,6 +420,13 @@ def _key(name: str) -> str:
     return re.sub(r"[\[\]`\"]", "", name).casefold()
 
 
+def known(name: str) -> Erp:
+    """The ERP called ``name``."""
+    if name not in ERPS:
+        raise PolicyError(f"unknown ERP {name!r}: use one of {', '.join(sorted(ERPS))}")
+    return ERPS[name]
+
+
 def draft(
     name: str,
     *,
@@ -431,9 +441,7 @@ def draft(
     Dolibarr) or carry (the group in Protheus). ``single_company`` leaves the filters out.
     ``found`` are the tables and columns of a database: what it does not have is left out.
     """
-    erp = ERPS.get(name)
-    if erp is None:
-        raise PolicyError(f"unknown ERP {name!r}: use one of {', '.join(sorted(ERPS))}")
+    erp = known(name)
     if prefix is not None and erp.prefix is None:
         raise PolicyError(f"{erp.title} has no prefix in the names of its tables")
     if prefix is not None and not re.fullmatch(r"[\w .,&()\-]+", prefix):
@@ -472,8 +480,10 @@ def draft(
         ]  # fmt: skip
         schema = {table: list(real[_key(table)]) for table in tables}
         if not tables:
-            hint = " Is the prefix right?" if erp.prefix is not None else ""
-            raise PolicyError(f"the database has none of the tables of {erp.title}.{hint}")
+            hint = "the prefix and the schema" if erp.prefix is not None else "the schema"
+            raise PolicyError(
+                f"the database has none of the tables of {erp.title} as expected: check {hint}"
+            )
     filters = {} if single_company else {t: rule for t, rule in tables.items() if rule}
     policy: dict[str, Any] = {"dialect": erp.dialect}
     schema_name = default_schema or erp.default_schema
@@ -502,3 +512,42 @@ def _needs_parent(result: Draft) -> None:
     from sqlguardllm.guard import Guard  # noqa: PLC0415 - guard imports policy
 
     Guard(result.to_policy())
+
+
+def render(result: Draft, *, as_json: bool = False) -> str:
+    """The policy file."""
+    if as_json:
+        return json.dumps(result.policy, indent=2, ensure_ascii=False) + "\n"
+    try:
+        import yaml  # noqa: PLC0415
+    except ImportError as exc:
+        raise PolicyError(
+            'a YAML policy needs: pip install "sqlguardllm[yaml]" (or use --output policy.json)'
+        ) from exc
+    head = [f"Starter policy for {result.erp.title}, to review: every ERP is customized."]
+    head += result.erp.notes
+    body = yaml.safe_dump(result.policy, sort_keys=False, allow_unicode=True, width=100)
+    return "".join(f"# {line}\n" for line in head) + str(body)
+
+
+def review(result: Draft, path: Path) -> list[str]:
+    """What the person should look at before using the policy."""
+    policy = result.policy
+    filters = policy.get("row_filters", {})
+    lines = [
+        f"{result.erp.title}: {len(policy['tables'])} tables, {len(filters)} with a row filter."
+    ]
+    lines += result.erp.notes
+    if result.shared:
+        lines.append(f"Every company sees these, they have no filter: {', '.join(result.shared)}")
+    if not filters and not result.erp.company_in_name:
+        lines.append("No row filters: whoever asks sees every row of these tables.")
+    if result.missing:
+        lines.append(f"Left out, not in the database as expected: {', '.join(result.missing)}")
+    if str(path) != "-":
+        context = f" --context '{json.dumps(dict(result.erp.context))}'" if filters else ""
+        sql = f"SELECT COUNT(*) AS n FROM {policy['tables'][0]}".replace("'", "'\\''")
+        lines.append(
+            f"Try it: sqlguardllm check --policy {shlex.quote(str(path))}{context} '{sql}'"
+        )
+    return lines

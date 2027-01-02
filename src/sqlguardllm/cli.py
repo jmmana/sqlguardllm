@@ -2,6 +2,7 @@
 
     sqlguardllm check --policy policy.yaml --context '{"user": {"branches": [1, 2]}}' "SELECT …"
     echo "SELECT …" | sqlguardllm check --policy policy.yaml --format json -
+    sqlguardllm init --erp odoo   # experimental: a starter policy for an ERP database
     sqlguardllm schema > schema/policy.schema.json
     sqlguardllm schema --policy-set > schema/policy-set.schema.json
     sqlguardllm test examples/policy-tests.yaml --policy examples/policy.yaml
@@ -105,6 +106,42 @@ def _parser() -> argparse.ArgumentParser:
         help="experimental: also print the query score and findings (as SQL comments in text)",
     )
     _add_audit_options(check)
+
+    init = commands.add_parser(
+        "init",
+        help="(experimental) write a starter policy for the database of an ERP",
+        description="Experimental: not covered by the 1.x stability guarantee (see STABILITY.md). "
+        "Writes the tables people ask about, whose rows belong to one company and the columns to "
+        "hide. It is a start to review: tables that are not listed stay closed. See docs/ERP.md.",
+    )
+    what = init.add_mutually_exclusive_group(required=True)
+    what.add_argument("--list", action="store_true", dest="list_erps", help="show the ERPs")
+    what.add_argument("--erp", default=None, metavar="NAME", help="the ERP, such as odoo")
+    init.add_argument(
+        "--db",
+        default=None,
+        help="SQLAlchemy URL: reads the names of tables and columns (never a row), leaves out "
+        "what the database does not have and adds the schema",
+    )
+    init.add_argument(
+        "--prefix",
+        default=None,
+        help="what the names of the tables carry: the company in Business Central and NAV, the "
+        "group in Protheus, llx_ in Dolibarr",
+    )
+    init.add_argument(
+        "--single-company",
+        action="store_true",
+        help="leave the row filters out: the database has only one company",
+    )
+    init.add_argument("--default-schema", default=None, help="the schema of the tables")
+    init.add_argument(
+        "--output",
+        type=Path,
+        default=Path("policy.yaml"),
+        help="policy file to write, .yaml or .json (default policy.yaml), or - to print it",
+    )
+    init.add_argument("--force", action="store_true", help="replace the file if it exists")
 
     schema = commands.add_parser("schema", help="print the JSON Schema of policy files")
     schema_kind = schema.add_mutually_exclusive_group()
@@ -1086,6 +1123,50 @@ def _doctor(args: argparse.Namespace, stdout: TextIO) -> int:
     return EXIT_INCONCLUSIVE if report.verdict == doctor_module.VERDICT_INCONCLUSIVE else EXIT_OK
 
 
+def _init(args: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
+    from sqlguardllm import erp as erp_module  # noqa: PLC0415 - used only here
+
+    if args.list_erps:
+        width = max(map(len, erp_module.ERPS))
+        for name, item in erp_module.ERPS.items():
+            print(f"{name:<{width}}  {item.title} ({item.dialect})", file=stdout)
+        return EXIT_OK
+    try:
+        found = None
+        if args.db:
+            schema = args.default_schema or erp_module.known(args.erp).default_schema
+            found = _tables_of(args.db, schema)
+        draft = erp_module.draft(
+            args.erp,
+            prefix=args.prefix,
+            single_company=args.single_company,
+            default_schema=args.default_schema,
+            found=found,
+        )
+        text = erp_module.render(draft, as_json=args.output.suffix == ".json")
+    except PolicyError as exc:
+        raise _UsageError(str(exc)) from None
+    if str(args.output) == "-":
+        print(text, end="", file=stdout)
+    else:
+        try:
+            with args.output.open("w" if args.force else "x", encoding="utf-8") as file:
+                file.write(text)
+        except FileExistsError:
+            raise _UsageError(f"{args.output} exists: use --force to replace it") from None
+        except OSError as exc:
+            raise _UsageError(f"cannot write the policy: {exc}") from None
+    for line in erp_module.review(draft, args.output):  # not in stdout, which can be the policy
+        print(line, file=stderr)
+    return EXIT_OK
+
+
+def _tables_of(url: str, schema: str | None) -> dict[str, tuple[str, ...]]:
+    from sqlguardllm.introspect import read_database  # noqa: PLC0415 - used only here
+
+    return read_database(url, schemas=[schema] if schema else None)[0]
+
+
 def _protect(args: argparse.Namespace, stdout: TextIO) -> int:
     from sqlguardllm import protect as protect_module  # noqa: PLC0415 - used only here
 
@@ -1190,6 +1271,8 @@ def main(
             return _redteam(args, upstream, stdout)
         if args.command == "doctor":
             return _doctor(args, stdout)
+        if args.command == "init":
+            return _init(args, stdout, stderr)
         if args.command == "protect":
             return _protect(args, stdout)
         if args.command == "schema":
