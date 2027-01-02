@@ -180,3 +180,34 @@ def test_words_each_engine_knows() -> None:
     written = rewritten("oracle", "SELECT id FROM orders MINUS SELECT id FROM customers")
     assert " MINUS SELECT" in written and "EXCEPT" not in written
     assert "TABLESAMPLE" in rewritten("postgres", "SELECT id FROM orders TABLESAMPLE SYSTEM (10)")
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["orders (NOLOCK)", "dbo.orders (nolock) o", "orders o (NOLOCK)", "[orders] (READPAST) AS o"],
+)
+def test_a_sql_server_hint_without_with_is_not_a_function(source: str) -> None:
+    policy = Policy(
+        dialect="tsql",
+        tables=["orders"],
+        default_schema="dbo",
+        row_filters={"orders": "tenant_id = {tenant}"},
+    )
+    result = Guard(policy).check(f"SELECT id FROM {source}", {"tenant": 1})
+    assert result.ok and result.sql, result.messages
+    assert "WITH (" in result.sql and "tenant_id = 1" in result.sql
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "secrets (NOLOCK)",
+        "secrets s (NOLOCK)",
+        "orders (id)",
+        "orders ([NOLOCK])",
+        "orders (TABLOCKX)",
+    ],
+)
+def test_the_hint_does_not_open_another_table_or_a_function(source: str) -> None:
+    policy = Policy(dialect="tsql", tables=["orders"], default_schema="dbo")
+    assert not Guard(policy).check(f"SELECT 1 AS n FROM {source}").ok

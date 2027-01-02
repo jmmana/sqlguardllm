@@ -234,6 +234,50 @@ def _same_name(one: exp.Identifier, other: exp.Identifier, dialect_name: str) ->
     return fold is not None and fold(one.this) == one.this
 
 
+# SQL Server hints, among the ones that lock nothing, that are also accepted without WITH.
+_BARE_HINTS = frozenset({"NOLOCK", "NOWAIT", "READCOMMITTED", "READPAST", "READUNCOMMITTED"})
+
+
+def _bare_hints(items: list[exp.Expression]) -> list[exp.Expression]:
+    """``items`` as hints, or nothing when one of them is something else."""
+    names = []
+    for item in items:
+        name = item.this if isinstance(item, exp.Column) and len(item.parts) == 1 else item
+        if not isinstance(name, exp.Identifier) or name.args.get("quoted"):
+            return []
+        if name.name.upper() not in _BARE_HINTS:
+            return []
+        names.append(exp.var(name.name.upper()))
+    return list(names)
+
+
+def read_bare_hints(root: exp.Expression, dialect_name: str) -> None:
+    """Read ``FROM t (NOLOCK)`` and ``FROM t x (NOLOCK)`` as SQL Server does: as a hint.
+
+    The oldest sqlglot we support reads a function and a list of columns. There, no column can be
+    in scope for the argument, so the name can only be the hint. The table is then checked as any.
+    """
+    if dialect_name != "tsql":
+        return
+    for table in list(root.find_all(exp.Table)):
+        called, alias = table.this, table.args.get("alias")
+        if isinstance(called, exp.Anonymous):
+            hints = _bare_hints(called.expressions)
+            if hints:
+                name = called.this
+                table.set(
+                    "this", name if isinstance(name, exp.Identifier) else exp.to_identifier(name)
+                )
+        elif isinstance(called, exp.Identifier) and isinstance(alias, exp.TableAlias):
+            hints = _bare_hints(alias.args.get("columns") or [])
+            if hints:
+                alias.set("columns", None)
+        else:
+            continue
+        if hints:
+            table.append("hints", exp.WithTableHint(expressions=hints))
+
+
 def mark_recursion(root: exp.Expression, dialect_name: str) -> list[exp.With]:
     """Mark the ``WITH`` queries that SQL Server and Oracle run as recursive.
 

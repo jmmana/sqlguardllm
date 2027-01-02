@@ -23,6 +23,7 @@ For ERP databases. We wrote the questions that eleven ERPs get (SAP Business One
 - `TOP 20 PERCENT`, `TOP 5 WITH TIES` and `FETCH FIRST ... PERCENT` or `WITH TIES` keep their meaning. Before, they were replaced with the row limit of the policy, so the answer could have many more rows than asked for. Now both limits apply. In the result, a column without a name gets one (`column_2`), and a repeated name gets a number.
 - `TABLESAMPLE` is no longer lost on a table with a row filter.
 - Oracle: `MINUS` is written as `MINUS`, not as `EXCEPT`, which Oracle only knows since 21c.
+- SQL Server: `FROM t (NOLOCK)`, the hint without `WITH`, is accepted with every supported version of sqlglot. The oldest one read it as a function, and it was refused.
 - SQL Server: `APPROX_COUNT_DISTINCT` and the ODBC literals `{d '...'}` and `{ts '...'}` are written in a form that it runs.
 
 ### Changed

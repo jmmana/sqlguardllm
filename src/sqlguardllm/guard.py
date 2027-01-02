@@ -52,7 +52,7 @@ from sqlguardllm.rules.procedures import (
 )
 from sqlguardllm.rules.required_filters import check_required_filters
 from sqlguardllm.rules.row_filters import apply_filters, compile_filter
-from sqlguardllm.rules.sources import PhysicalRef, collect_sources, mark_recursion
+from sqlguardllm.rules.sources import PhysicalRef, collect_sources, mark_recursion, read_bare_hints
 from sqlguardllm.rules.statement import check_statements
 from sqlguardllm.rules.writes import check_write_statement
 
@@ -488,6 +488,7 @@ class Guard:
                 return _State(refused)
 
         try:
+            read_bare_hints(root, compiled.dialect_name)
             marked = mark_recursion(root, compiled.dialect_name)
             scopes = traverse_scope(root)
         except (SqlglotError, TypeError, ValueError, RecursionError) as exc:
