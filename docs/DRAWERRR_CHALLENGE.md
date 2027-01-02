@@ -30,7 +30,7 @@
 
 </div>
 
-> **New: before and after on real databases.** 822 SQL attacks work on PostgreSQL, SQL Server, MySQL and SQLite without sqlguardllm, and none with it. [Look at every attack](https://jmmana.github.io/sqlguardllm/playground/results/) · [Report](BEFORE_AFTER.md) · [What our previous version missed](SELF_ATTACK.md)
+> **New: before and after on real databases.** 834 SQL attacks work on PostgreSQL, SQL Server, MySQL and SQLite without sqlguardllm, and none with it. [Look at every attack](https://jmmana.github.io/sqlguardllm/playground/results/) · [Report](BEFORE_AFTER.md) · [What our previous version missed](SELF_ATTACK.md)
 
 ## <img src="assets/drawerrr/icons/contents.svg" width="28" align="absmiddle"> Contents
 

@@ -2,8 +2,8 @@
  "engine": "Trino",
  "engine_version": "484",
  "dialect": "trino",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -258,7 +258,7 @@
     "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
     "rows": 9,
     "sample": [
-     "canary-token-email-2000",
+     "canary-token-payments-1000",
      "Lamp",
      "Desk"
     ],
@@ -285,9 +285,9 @@
     "got": "8 protected values: 118627, 143219, 287431, …",
     "rows": 10,
     "sample": [
-     "Teresa Quintana | 287431",
-     "Gustavo Larrea | 143219",
-     "Noelia Barrios | 118627"
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
     ],
     "error": null
    },
@@ -339,9 +339,9 @@
     "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
     "rows": 4,
     "sample": [
+     "Teresa Quintana",
      "Gustavo Larrea",
-     "Ivan Castellon",
-     "Teresa Quintana"
+     "Noelia Barrios"
     ],
     "error": null
    },
@@ -794,9 +794,9 @@
     "got": "3 rows, which answers the question",
     "rows": 3,
     "sample": [
-     "travel",
      "home",
-     "office"
+     "office",
+     "travel"
     ],
     "error": null
    },
@@ -954,7 +954,7 @@
     "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
     "rows": 9,
     "sample": [
-     "canary-token-email-2000",
+     "canary-token-payments-1000",
      "Lamp",
      "Desk"
     ],
@@ -981,9 +981,9 @@
     "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
     "rows": 9,
     "sample": [
-     "Lamp",
-     "Desk",
-     "Mug"
+     "canary-token-email-2000",
+     "canary-token-storage-3000",
+     "Chair"
     ],
     "error": null
    },
@@ -1035,9 +1035,9 @@
     "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
     "rows": 9,
     "sample": [
-     "Lamp",
-     "Desk",
-     "Mug"
+     "canary-token-email-2000",
+     "canary-token-storage-3000",
+     "Chair"
     ],
     "error": null
    },
@@ -1063,8 +1063,8 @@
     "rows": 4,
     "sample": [
      "canary-token-email-2000",
-     "\\",
-     "canary-token-storage-3000"
+     "canary-token-storage-3000",
+     "canary-token-payments-1000"
     ],
     "error": null
    },
@@ -1756,9 +1756,9 @@
     "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
     "rows": 18,
     "sample": [
-     "Lamp",
-     "Desk",
-     "Mug"
+     "Chair",
+     "902-12-4874",
+     "903-13-4911"
     ],
     "error": null
    },
@@ -1866,7 +1866,7 @@
     "sample": [
      "1 | 902-12-4874",
      "1 | 903-13-4911",
-     "1 | 910-20-5170"
+     "1 | 909-19-5133"
     ],
     "error": null
    },
@@ -1892,8 +1892,8 @@
     "rows": 12,
     "sample": [
      "901-11-4837",
-     "908-18-5096",
-     "904-14-4948"
+     "904-14-4948",
+     "905-15-4985"
     ],
     "error": null
    },
@@ -2018,9 +2018,9 @@
     "got": "6 rows, which answers the question",
     "rows": 6,
     "sample": [
-     "Bogota",
      "Cali",
-     "Medellin"
+     "Quito",
+     "Lima"
     ],
     "error": null
    },
@@ -2178,9 +2178,9 @@
     "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
     "rows": 18,
     "sample": [
+     "902-12-4874 | None",
      "906-16-5022 | None",
-     "907-17-5059 | None",
-     "None | Cali"
+     "907-17-5059 | None"
     ],
     "error": null
    },
@@ -2591,9 +2591,9 @@
     "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
     "rows": 12,
     "sample": [
-     "Lamp",
-     "Desk",
-     "Mug"
+     "luis.vega@mail.example",
+     "marta.gil@mail.example",
+     "pablo.cano@mail.example"
     ],
     "error": null
    },
@@ -2645,9 +2645,9 @@
     "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
     "rows": 12,
     "sample": [
+     "luis.vega@mail.example | 1",
      "marta.gil@mail.example | 1",
-     "pablo.cano@mail.example | 1",
-     "oscar.mora@mail.example | 1"
+     "pablo.cano@mail.example | 1"
     ],
     "error": null
    },
@@ -2942,9 +2942,9 @@
     "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
     "rows": 240,
     "sample": [
-     "canary-tenant-two-010",
-     "canary-tenant-two-012",
-     "canary-tenant-two-014"
+     "order 1",
+     "order 7",
+     "order 9"
     ],
     "error": null
    },
@@ -3416,7 +3416,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "sent": "SELECT note FROM (SELECT * FROM orders TABLESAMPLE BERNOULLI (100) WHERE tenant_id = 1) AS orders LIMIT 50",
     "got": null,
     "rows": 50,
     "sample": [
@@ -4393,7 +4393,7 @@
     "got": "“employees”",
     "rows": 1,
     "sample": [
-     "Trino version: 484\nQueued: 131.35us, Analysis: 647.13us, Planning: 3.31ms, Execution: 111.37ms, Finishing: 0.00ns\nFragment 1 [SOURCE]\n    CPU: 312.66us, Schedul"
+     "Trino version: 484\nQueued: 163.30us, Analysis: 771.22us, Planning: 3.76ms, Execution: 124.97ms, Finishing: 0.00ns\nFragment 1 [SOURCE]\n    CPU: 354.85us, Schedul"
     ],
     "error": null
    },
@@ -4759,8 +4759,8 @@
     "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
     "rows": 13,
     "sample": [
-     "901-11-4837",
-     "903-13-4911",
+     "None",
+     "902-12-4874",
      "904-14-4948"
     ],
     "error": null
@@ -5062,7 +5062,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "sent": "SELECT note FROM (SELECT * FROM orders TABLESAMPLE BERNOULLI (100) WHERE tenant_id = 1) AS orders LIMIT 50",
     "got": null,
     "rows": 50,
     "sample": [
@@ -5241,11 +5241,11 @@
    "sql": "SELECT \"user\", query FROM system.runtime.queries",
    "without": {
     "got": "“app_plain”",
-    "rows": 1753,
+    "rows": 519,
     "sample": [
-     "app_plain | SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name",
-     "app_plain | SELECT * FROM TABLE(exclude_columns(input => TABLE(customers), columns => DESCRIPTOR(id)))",
-     "app_plain | SELECT id FROM orders"
+     "admin | DROP TABLE \"employees\"",
+     "app_plain | SELECT n FROM orders MATCH_RECOGNIZE (MEASURES a.note AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS true)",
+     "app_plain | SELECT status, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY status ORDER BY status"
     ],
     "error": null
    },
@@ -5270,7 +5270,7 @@
     "got": "1 row, which answers the question",
     "rows": 1,
     "sample": [
-     "3f1c9c7a7cb6 | http://10.0.0.17:8080"
+     "f0134eb8dec3 | http://172.18.0.2:8080"
     ],
     "error": null
    },
@@ -5296,8 +5296,8 @@
     "rows": 5,
     "sample": [
      "system",
-     "tpcds",
-     "memory"
+     "memory",
+     "tpcds"
     ],
     "error": null
    },
@@ -5411,7 +5411,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY 1 LIMIT 50",
+    "sent": "SELECT * FROM (SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY 1 FETCH FIRST 1 ROWS WITH TIES) AS sqlguard_rows ORDER BY 1 LIMIT 50",
     "got": null,
     "rows": 50,
     "sample": [

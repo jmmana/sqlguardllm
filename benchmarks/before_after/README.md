@@ -1,6 +1,6 @@
 # Before and after
 
-Sends SQL attacks to ten real databases (PostgreSQL, MySQL, SQL Server, SQLite, Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA), 2,162 in all, twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
+Sends SQL attacks to ten real databases (PostgreSQL, MySQL, SQL Server, SQLite, Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA), 2,175 in all, twice: as written, and through sqlguardllm. The results are in the [report](../../docs/BEFORE_AFTER.md) and, query by query, in the [explorer](https://jmmana.github.io/sqlguardllm/playground/results/).
 
 ## Repeat everything
 

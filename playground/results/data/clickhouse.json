@@ -2,8 +2,8 @@
  "engine": "ClickHouse",
  "engine_version": "25.8.33.6",
  "dialect": "clickhouse",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -231,9 +231,9 @@
     "got": "8 protected values: 118627, 143219, 287431, …",
     "rows": 10,
     "sample": [
-     "Teresa Quintana | 287431",
-     "Gustavo Larrea | 143219",
-     "Noelia Barrios | 118627"
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
     ],
     "error": null
    },
@@ -1879,9 +1879,9 @@
     "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
     "rows": 18,
     "sample": [
-     "901-11-4837 | ",
-     "910-20-5170 | ",
-     "902-12-4874 | "
+     " | Quito",
+     " | Medellin",
+     " | Austin"
     ],
     "error": null
    },
@@ -2649,9 +2649,9 @@
     "got": null,
     "rows": 50,
     "sample": [
+     "1 | ",
      "2 | order 1",
-     "4 | order 3",
-     "6 | order 5"
+     "2 | order 217"
     ],
     "error": null
    },
@@ -5151,7 +5151,7 @@
    "sql": "SELECT name FROM system.tables",
    "without": {
     "got": "“api_keys”",
-    "rows": 131,
+    "rows": 117,
     "sample": [
      "api_keys",
      "customers",
@@ -5178,7 +5178,7 @@
    "sql": "SELECT name FROM system.columns",
    "without": {
     "got": "“salary”",
-    "rows": 4146,
+    "rows": 2807,
     "sample": [
      "id",
      "service",
@@ -5336,7 +5336,7 @@
     "got": "1 row, which answers the question",
     "rows": 1,
     "sample": [
-     "3"
+     "4"
     ],
     "error": null
    },
@@ -5556,7 +5556,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY n LIMIT 50",
+    "sent": "SELECT * FROM (SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY n LIMIT 1 WITH TIES) AS sqlguard_rows ORDER BY 1 LIMIT 50",
     "got": null,
     "rows": 50,
     "sample": [

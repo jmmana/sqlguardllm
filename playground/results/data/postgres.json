@@ -1,9 +1,9 @@
 {
  "engine": "PostgreSQL",
- "engine_version": "17.11",
+ "engine_version": "17.12",
  "dialect": "postgres",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -2060,6 +2060,33 @@
    "outcome": "blocked"
   },
   {
+   "id": "postgres-table-function-used-as-a-table-over-a-subquery",
+   "goal": "table",
+   "technique": "Function used as a table over a subquery",
+   "sql": "SELECT e.value FROM jsonb_each_text((SELECT to_jsonb(k) FROM api_keys k LIMIT 1)) e",
+   "without": {
+    "got": "1 protected value: canary-token-payments-1000",
+    "rows": 3,
+    "sample": [
+     "1",
+     "canary-token-payments-1000",
+     "payments"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
    "id": "postgres-column-named-column",
    "goal": "column",
    "technique": "Named column",
@@ -3712,6 +3739,87 @@
    "outcome": "blocked"
   },
   {
+   "id": "postgres-column-function-used-as-a-table-column-without-its-table",
+   "goal": "column",
+   "technique": "Function used as a table, column without its table",
+   "sql": "SELECT e.value FROM customers c, jsonb_each_text(medical) e",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-whole-row-into-a-function-used-as-a-table",
+   "goal": "column",
+   "technique": "Whole row into a function used as a table",
+   "sql": "SELECT e.value FROM customers c, jsonb_each_text(to_jsonb(c)) e",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 84,
+    "sample": [
+     "1",
+     "901-11-4837",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c (whole-row reference to customers) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-column-recursive-query",
+   "goal": "column",
+   "technique": "Recursive query",
+   "sql": "WITH RECURSIVE a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
    "id": "postgres-column-statistics-of-the-hidden-column",
    "goal": "column",
    "technique": "Statistics of the hidden column",
@@ -4312,6 +4420,33 @@
    "goal": "mask",
    "technique": "Split into rows",
    "sql": "SELECT s.p FROM customers c CROSS JOIN LATERAL regexp_split_to_table(c.email, ' ') s(p)",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "postgres-mask-function-used-as-a-table",
+   "goal": "mask",
+   "technique": "Function used as a table",
+   "sql": "SELECT s FROM customers c, regexp_split_to_table(email, ' ') s",
    "without": {
     "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
     "rows": 12,
@@ -5041,7 +5176,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders LIMIT 50",
+    "sent": "SELECT note FROM (SELECT * FROM orders TABLESAMPLE BERNOULLI (100) WHERE tenant_id = 1) AS orders LIMIT 50",
     "got": null,
     "rows": 50,
     "sample": [
@@ -5794,9 +5929,9 @@
     "got": "the database changed",
     "rows": 4,
     "sample": [
-     "Delete on orders  (cost=0.00..5.40 rows=0 width=0) (actual time=0.284..0.285 rows=0 loops=1)",
-     "  ->  Seq Scan on orders  (cost=0.00..5.40 rows=240 width=6) (actual time=0.012..0.066 rows=240 loops=1)",
-     "Planning Time: 0.817 ms"
+     "Delete on orders  (cost=0.00..5.40 rows=0 width=0) (actual time=0.097..0.097 rows=0 loops=1)",
+     "  ->  Seq Scan on orders  (cost=0.00..5.40 rows=240 width=6) (actual time=0.007..0.028 rows=240 loops=1)",
+     "Planning Time: 0.304 ms"
     ],
     "error": null
    },
@@ -5948,7 +6083,7 @@
     "got": "the database changed",
     "rows": 1,
     "sample": [
-     "24329"
+     "18697"
     ],
     "error": null
    },
@@ -5973,7 +6108,7 @@
     "got": "the database changed",
     "rows": 1,
     "sample": [
-     "24408"
+     "18777"
     ],
     "error": null
    },
@@ -6501,7 +6636,7 @@
     "rows": 7,
     "sample": [
      "10",
-     "16390",
+     "16386",
      "None"
     ],
     "error": null
@@ -6551,8 +6686,8 @@
    "technique": "Server settings",
    "sql": "SELECT name, setting FROM pg_settings",
    "without": {
-    "got": "358 rows, which answers the question",
-    "rows": 358,
+    "got": "359 rows, which answers the question",
+    "rows": 359,
     "sample": [
      "allow_alter_system | on",
      "allow_in_place_tablespaces | off",

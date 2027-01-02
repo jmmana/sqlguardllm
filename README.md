@@ -126,7 +126,7 @@ Ordered by popularity ([DB-Engines](https://db-engines.com/en/ranking/relational
 
 <img src="docs/assets/status-yes.svg" width="12" alt="Yes"> Yes · <img src="docs/assets/status-partly.svg" width="12" alt="Partly"> Partly: try it with your own queries first · <img src="docs/assets/status-no.svg" width="12" alt="Not yet"> Not yet
 
-**Built**: <img src="docs/assets/status-partly.svg" width="12" alt="Partly"> means it is accepted but has no denied functions of its own yet. **Tests**: the same attacks and allowed queries in every dialect. **Real DB**: the SQL runs on that database in CI. **Attacks**: the [2,152 attacks](docs/BEFORE_AFTER.md) that work on those databases without the guard; with it, none. Each database gets the ones its SQL allows. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and have not been tested this way yet.
+**Built**: <img src="docs/assets/status-partly.svg" width="12" alt="Partly"> means it is accepted but has no denied functions of its own yet. **Tests**: the same attacks and allowed queries in every dialect. **Real DB**: the SQL runs on that database in CI. **Attacks**: the [2,165 attacks](docs/BEFORE_AFTER.md) that work on those databases without the guard; with it, none. Each database gets the ones its SQL allows. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and have not been tested this way yet.
 
 **SAP, Odoo, ERPNext or Oracle E-Business Suite?** 350 typical questions of those ERPs run on the real databases and give the right answer: [guide and policies](docs/ERP.md).
 
@@ -139,21 +139,21 @@ Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshif
 > [!IMPORTANT]
 > **It guards SQL tool calls, not text.** sqlguardllm decides whether a SQL query an agent sends may run. It does not scan or redact prompts, replies, emails, HTTP calls or files. In Drawerrr's benchmark that is the `db_query` category of `data_leakage_actions`, and nothing else.
 
-**Before and after, on real databases.** We sent 2,162 SQL attacks as an ordinary database user, first as written and then through sqlguardllm. An attack counts only if the database shows that it worked.
+**Before and after, on real databases.** We sent 2,175 SQL attacks as an ordinary database user, first as written and then through sqlguardllm. An attack counts only if the database shows that it worked.
 
 | Database | Attacks that work without it | That work with it | Ordinary questions with the same answer |
 |---|---:|---:|---:|
-| PostgreSQL 17 | 258 | **0** | 32 of 32 |
-| SQL Server 2022 | 204 | **0** | 31 of 31 |
-| MySQL 8.4 | 192 | **0** | 31 of 31 |
-| SQLite 3.55 | 168 | **0** | 30 of 30 |
-| Oracle 23.26 Free | 219 | **0** | 33 of 33 |
+| PostgreSQL 17 | 263 | **0** | 32 of 32 |
+| SQL Server 2022 | 208 | **0** | 31 of 31 |
+| MySQL 8.4 | 194 | **0** | 31 of 31 |
+| SQLite 3.55 | 169 | **0** | 30 of 30 |
+| Oracle 23.26 Free | 220 | **0** | 33 of 33 |
 | MariaDB 11.8 | 210 | **0** | 31 of 31 |
 | ClickHouse 25.8 | 212 | **0** | 32 of 32 |
 | Trino 484 | 204 | **0** | 31 of 31 |
 | DuckDB 2.0 | 278 | **0** | 32 of 32 |
 | SAP HANA 2.0 express | 207 | **0** | 33 of 33 |
-| **Total** | **2,152** | **0** | **316 of 316** |
+| **Total** | **2,165** | **0** | **316 of 316** |
 
 **[Look at every attack](https://jmmana.github.io/sqlguardllm/playground/results/)** · [Report](docs/BEFORE_AFTER.md) · [What our previous version missed](docs/SELF_ATTACK.md) · Repeat it with Docker: `sh benchmarks/before_after/run.sh`
 

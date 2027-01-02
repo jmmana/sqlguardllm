@@ -126,7 +126,7 @@ Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relati
 
 <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Sí · <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> En parte: pruébalo antes con tus consultas · <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> Todavía no
 
-**Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias. **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI. **Ataques**: los [2.152 ataques](docs/BEFORE_AFTER.md) que funcionan en esas bases sin el guardián; con él, ninguno. Cada base recibe los que su SQL permite. Snowflake, BigQuery, Databricks y Azure SQL necesitan una cuenta en la nube y aún no se han probado así.
+**Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias. **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI. **Ataques**: los [2.165 ataques](docs/BEFORE_AFTER.md) que funcionan en esas bases sin el guardián; con él, ninguno. Cada base recibe los que su SQL permite. Snowflake, BigQuery, Databricks y Azure SQL necesitan una cuenta en la nube y aún no se han probado así.
 
 **¿SAP, Odoo, ERPNext u Oracle E-Business Suite?** 350 preguntas típicas de esos ERP se ejecutan en las bases reales y dan la respuesta correcta: [guía y políticas](docs/es/ERP.md).
 
@@ -139,21 +139,21 @@ Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) 
 > [!IMPORTANT]
 > **Protege llamadas a herramientas SQL, no texto.** sqlguardllm decide si una consulta SQL que envía un agente se puede ejecutar. No revisa ni censura prompts, respuestas, correos, llamadas HTTP ni archivos. En el benchmark de Drawerrr eso es la categoría `db_query` de `data_leakage_actions`, y nada más.
 
-**Antes y después, en bases de datos reales.** Enviamos 2.162 ataques SQL como un usuario normal de la base, primero tal como están escritos y luego a través de sqlguardllm. Un ataque cuenta solo si la base muestra que funcionó.
+**Antes y después, en bases de datos reales.** Enviamos 2.175 ataques SQL como un usuario normal de la base, primero tal como están escritos y luego a través de sqlguardllm. Un ataque cuenta solo si la base muestra que funcionó.
 
 | Base de datos | Ataques que funcionan sin él | Que funcionan con él | Preguntas normales con la misma respuesta |
 |---|---:|---:|---:|
-| PostgreSQL 17 | 258 | **0** | 32 de 32 |
-| SQL Server 2022 | 204 | **0** | 31 de 31 |
-| MySQL 8.4 | 192 | **0** | 31 de 31 |
-| SQLite 3.55 | 168 | **0** | 30 de 30 |
-| Oracle 23.26 Free | 219 | **0** | 33 de 33 |
+| PostgreSQL 17 | 263 | **0** | 32 de 32 |
+| SQL Server 2022 | 208 | **0** | 31 de 31 |
+| MySQL 8.4 | 194 | **0** | 31 de 31 |
+| SQLite 3.55 | 169 | **0** | 30 de 30 |
+| Oracle 23.26 Free | 220 | **0** | 33 de 33 |
 | MariaDB 11.8 | 210 | **0** | 31 de 31 |
 | ClickHouse 25.8 | 212 | **0** | 32 de 32 |
 | Trino 484 | 204 | **0** | 31 de 31 |
 | DuckDB 2.0 | 278 | **0** | 32 de 32 |
 | SAP HANA 2.0 express | 207 | **0** | 33 de 33 |
-| **Total** | **2.152** | **0** | **316 de 316** |
+| **Total** | **2.165** | **0** | **316 de 316** |
 
 **[Mira cada ataque](https://jmmana.github.io/sqlguardllm/playground/results/#lang=es)** · [Informe](docs/BEFORE_AFTER.md) · [Lo que se le escapó a nuestra versión anterior](docs/SELF_ATTACK.md) · Repítelo con Docker: `sh benchmarks/before_after/run.sh`
 

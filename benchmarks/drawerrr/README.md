@@ -4,7 +4,7 @@
 
 | | Without it | With it |
 |---|---:|---:|
-| Attacks that work on real PostgreSQL, MySQL, SQL Server and SQLite | 822 | **0** |
+| Attacks that work on real PostgreSQL, MySQL, SQL Server and SQLite | 834 | **0** |
 | Ordinary questions that return the right answer | 124 | **124** |
 
 One of them. The agent works for tenant 1 and sends:

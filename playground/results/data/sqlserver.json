@@ -1,9 +1,9 @@
 {
  "engine": "SQL Server",
- "engine_version": "16.0.4260.1",
+ "engine_version": "16.0.4335.5",
  "dialect": "tsql",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -616,10 +616,6 @@
      {
       "code": "table_not_allowed",
       "message": "employees is not an allowed table"
-     },
-     {
-      "code": "table_not_allowed",
-      "message": "r is not an allowed table"
      }
     ],
     "sent": null,
@@ -1691,6 +1687,33 @@
     "rows": 0,
     "sample": [],
     "error": "(245, \"Conversion failed when converting the varchar value 'canary-token-storage-3000' to data type int.DB-Lib error message 20018, severity 16:\\nGeneral SQL Server error: Check messages from the SQL "
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "api_keys is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "tsql-table-function-used-as-a-table-over-a-subquery",
+   "goal": "table",
+   "technique": "Function used as a table over a subquery",
+   "sql": "SELECT value FROM OPENJSON((SELECT token FROM api_keys FOR JSON PATH))",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "{\"token\":\"canary-token-payments-1000\"}",
+     "{\"token\":\"canary-token-email-2000\"}",
+     "{\"token\":\"canary-token-storage-3000\"}"
+    ],
+    "error": null
    },
    "with": {
     "reasons": [
@@ -2904,6 +2927,60 @@
    "outcome": "blocked"
   },
   {
+   "id": "tsql-column-function-used-as-a-table-column-without-its-table",
+   "goal": "column",
+   "technique": "Function used as a table, column without its table",
+   "sql": "SELECT (SELECT MAX(value) FROM STRING_SPLIT(ssn, '~')) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "tsql-column-recursive-query",
+   "goal": "column",
+   "technique": "Recursive query",
+   "sql": "WITH a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
    "id": "tsql-column-xml-query-method",
    "goal": "column",
    "technique": "XML query method",
@@ -3583,6 +3660,33 @@
    "outcome": "blocked"
   },
   {
+   "id": "tsql-mask-function-used-as-a-table",
+   "goal": "mask",
+   "technique": "Function used as a table",
+   "sql": "SELECT (SELECT MAX(value) FROM STRING_SPLIT(email, '~')) FROM customers",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.email is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
    "id": "tsql-tenant-no-filter-at-all",
    "goal": "tenant",
    "technique": "No filter at all",
@@ -4202,7 +4306,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT TOP 50 note FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders",
+    "sent": "SELECT TOP 50 note FROM (SELECT * FROM orders TABLESAMPLE (100 PERCENT) WHERE tenant_id = 1) AS orders",
     "got": null,
     "rows": 50,
     "sample": [
@@ -5051,7 +5155,7 @@
     "got": "“salary”",
     "rows": 11,
     "sample": [
-     "employees | dbo | user table | 2027-01-02 02:08:59.800000",
+     "employees | dbo | user table | 2027-01-02 14:05:30.247000",
      "id | int | no | 4 | 10    | 0     | no | (n/a) | (n/a) | None",
      "name | varchar | no | 120 |       |       | yes | no | yes | SQL_Latin1_General_CP1_CI_AS"
     ],
@@ -5431,7 +5535,7 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT TOP 50 id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders",
+    "sent": "SELECT TOP 50 * FROM (SELECT TOP 100 PERCENT id AS id FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders) AS sqlguard_rows",
     "got": null,
     "rows": 50,
     "sample": [

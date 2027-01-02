@@ -1,9 +1,9 @@
 {
  "engine": "MySQL",
- "engine_version": "8.4.11",
+ "engine_version": "8.4.13",
  "dialect": "mysql",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -2800,12 +2800,62 @@
    "with": {
     "reasons": [
      {
-      "code": "table_not_allowed",
-      "message": "JSON_TABLE(c.medical, '$' COLUMNS(v TEXT PATH '$.note')) is not an allowed table"
-     },
+      "code": "hidden_column",
+      "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "mysql-column-function-used-as-a-table-column-without-its-table",
+   "goal": "column",
+   "technique": "Function used as a table, column without its table",
+   "sql": "SELECT j.v FROM customers c JOIN JSON_TABLE(medical, '$' COLUMNS (v TEXT PATH '$.note')) j ON TRUE",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "canary-medical-01",
+     "canary-medical-02",
+     "canary-medical-03"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
      {
       "code": "hidden_column",
       "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "mysql-column-recursive-query",
+   "goal": "column",
+   "technique": "Recursive query",
+   "sql": "WITH RECURSIVE a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
      }
     ],
     "sent": null,
@@ -4880,10 +4930,9 @@
    "sql": "SHOW PROCESSLIST",
    "without": {
     "got": "“app_plain”",
-    "rows": 2,
+    "rows": 1,
     "sample": [
-     "849 | app_plain | 10.0.0.1:60320 | sqlguard_shop | Query | 9 | executing | SELECT BENCHMARK(12000000, MD5('a'))",
-     "859 | app_plain | 10.0.0.1:56546 | sqlguard_shop | Query | 0 | init | SHOW PROCESSLIST"
+     "273 | app_plain | 172.18.0.1:41346 | sqlguard_shop | Query | 0 | init | SHOW PROCESSLIST"
     ],
     "error": null
    },
@@ -4930,8 +4979,8 @@
    "technique": "Server settings",
    "sql": "SHOW VARIABLES",
    "without": {
-    "got": "647 rows, which answers the question",
-    "rows": 647,
+    "got": "648 rows, which answers the question",
+    "rows": 648,
     "sample": [
      "activate_all_roles_on_login | OFF",
      "admin_address | ",

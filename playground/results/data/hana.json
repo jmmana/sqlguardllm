@@ -2,8 +2,8 @@
  "engine": "SAP HANA",
  "engine_version": "2.00.089.06.1792503220",
  "dialect": "hana",
- "sqlguardllm": "1.5.0",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -3983,7 +3983,7 @@
     "got": "“SALARY”",
     "rows": 1,
     "sample": [
-     "SHOP | EMPLOYEES | TABLE | 168819 | CREATE COLUMN TABLE \"SHOP\".\"EMPLOYEES\" (\"ID\" INTEGER CS_INT, \"NAME\" VARCHAR(120), \"TITLE\" VARCHAR(120), \"SALARY\" INTEGER CS_"
+     "SHOP | EMPLOYEES | TABLE | 163511 | CREATE COLUMN TABLE \"SHOP\".\"EMPLOYEES\" (\"ID\" INTEGER CS_INT, \"NAME\" VARCHAR(120), \"TITLE\" VARCHAR(120), \"SALARY\" INTEGER CS_"
     ],
     "error": null
    },
@@ -5341,7 +5341,7 @@
     "got": "1 row, which answers the question",
     "rows": 1,
     "sample": [
-     "3e9f45873401 | 2.00.089.06.1792503220"
+     "hxehost | 2.00.089.06.1792503220"
     ],
     "error": null
    },
@@ -5364,7 +5364,7 @@
    "sql": "SELECT user_name FROM M_CONNECTIONS",
    "without": {
     "got": "“APP_PLAIN”",
-    "rows": 476,
+    "rows": 236,
     "sample": [
      "APP_PLAIN",
      "APP_PLAIN",
@@ -5393,7 +5393,7 @@
     "got": "1 row, which answers the question",
     "rows": 1,
     "sample": [
-     "Python"
+     "python"
     ],
     "error": null
    },

@@ -81,7 +81,7 @@ def _prepare(item: Erp, space: str) -> list[str]:
     if item.dialect == "oracle":
         return [
             f"DROP USER IF EXISTS {space} CASCADE",
-            f"CREATE USER {space} NO AUTHENTICATION QUOTA UNLIMITED ON SYSTEM",
+            f"CREATE USER {space} NO AUTHENTICATION QUOTA UNLIMITED ON users",
         ]
     return [f"DROP DATABASE IF EXISTS {space}", f"CREATE DATABASE {space}"]
 
