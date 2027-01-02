@@ -4,6 +4,8 @@ The ``SELECT`` that reads such a table may only project aggregates and ``GROUP B
 and the guard adds ``HAVING COUNT(*) >= k`` so no group smaller than ``k`` rows comes back.
 Window functions don't count as aggregates: ``AVG(x) OVER ()`` still returns one row per person.
 
+``MIN`` and ``MAX`` are accepted, although they return the value of one row.
+
 Known limits, documented in docs/DESIGN.md: ``COUNT(*)`` counts rows, so a join that repeats a
 person counts them more than once; and k-anonymity on its own doesn't stop differencing attacks
 (asking for a group with and without one person).
@@ -17,9 +19,11 @@ from typing import cast
 from sqlglot import exp
 
 from sqlguardllm._compiled import Compiled
-from sqlguardllm._names import find
+from sqlguardllm._names import find, table_name
 from sqlguardllm.messages import violation
 from sqlguardllm.result import Violation, ViolationCode
+from sqlguardllm.rules._indirect import FUNCTION_AS_COLUMN_DIALECTS, ROW_FUNCTIONS
+from sqlguardllm.rules._whole_row import may_be_whole_row, schema_columns
 from sqlguardllm.rules.sources import PhysicalRef
 
 
@@ -38,6 +42,65 @@ def _is_aggregated(column: exp.Column, select: exp.Select) -> bool:
             return not isinstance(node.parent, exp.Window)
         node = cast(exp.Expression | None, node.parent)
     return False
+
+
+# These say something about the group. The others (``STRING_AGG``, ``ARRAY_AGG``, ``ANY_VALUE``,
+# ``ARG_MAX``...) give back the values of its rows.
+_SUMMARIES = tuple(
+    node
+    for node in (
+        getattr(exp, name, None)
+        for name in (
+            "Count", "Sum", "Avg", "Min", "Max", "Stddev", "StddevPop", "StddevSamp", "Variance",
+            "VariancePop", "Median", "Quantile", "ApproxQuantile", "PercentileCont",
+            "PercentileDisc", "ApproxDistinct", "Corr", "CovarPop", "CovarSamp",
+        )
+    )
+    if isinstance(node, type)
+)  # fmt: skip
+# What an argument can be made of. A condition inside picks rows, so the group would be smaller
+# than the minimum: ``SUM(CASE WHEN name = 'Ann' THEN salary END)``.
+_ARGUMENT_NODES = (
+    exp.Column, exp.Identifier, exp.Star, exp.Literal, exp.Null, exp.Paren, exp.Neg, exp.Add,
+    exp.Sub, exp.Mul, exp.Div, exp.Cast, exp.TryCast, exp.DataType, exp.DataTypeParam, exp.Round,
+    exp.Coalesce, exp.Distinct, exp.Ordered, exp.Order, exp.Var, exp.Boolean, exp.Interval,
+)  # fmt: skip
+
+
+def _is_row(column: object, select: exp.Select, compiled: Compiled) -> bool:
+    """``MAX(CAST(e AS TEXT))`` or ``MAX(e.to_json)``, with ``e`` a table: a whole row as text."""
+    if not isinstance(column, exp.Column):
+        return False
+    if column.table:
+        is_postgres = compiled.dialect_name in FUNCTION_AS_COLUMN_DIALECTS
+        return is_postgres and column.name.casefold() in ROW_FUNCTIONS
+    for table in select.find_all(exp.Table):
+        if table.alias_or_name.casefold() != column.name.casefold():
+            continue
+        name = (
+            table_name(table, compiled.dialect) if isinstance(table.this, exp.Identifier) else None
+        )
+        listed = schema_columns(compiled.schema, name, compiled.default_schema) if name else ()
+        own = None if table.alias or name is None else name.name
+        if may_be_whole_row(column.name, compiled.dialect_name, listed, table=own):
+            return True
+    return False
+
+
+def _summarizes(select: exp.Select, compiled: Compiled) -> bool:
+    """Whether every aggregate of ``select``, in any clause, describes the whole group."""
+    for call in select.find_all(exp.AggFunc):
+        if call.find_ancestor(exp.Select) is not select:
+            continue
+        if not isinstance(call, _SUMMARIES):
+            return False
+        if any(
+            not isinstance(node, (*_ARGUMENT_NODES, *_SUMMARIES)) or _is_row(node, select, compiled)
+            for child in call.iter_expressions()
+            for node in child.walk()
+        ):
+            return False
+    return True
 
 
 def _projections_ok(select: exp.Select) -> bool:
@@ -76,7 +139,7 @@ def check_aggregate_only(
         if entry is None:
             continue
         select = ref.table.find_ancestor(exp.Select)
-        if select is None or not _projections_ok(select):
+        if select is None or not _projections_ok(select) or not _summarizes(select, compiled):
             details.append(str(ref.name))
             continue
         k = compiled.aggregate_only[entry]

@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import ipaddress
 import json
 import math
 import os
@@ -314,6 +315,12 @@ def _parser() -> argparse.ArgumentParser:
         metavar="NAME",
         help="name of an environment variable holding a bearer token required on every "
         "request except /v1/health (the token is never read from the command line)",
+    )
+    serve.add_argument(
+        "--max-connections",
+        type=int,
+        default=128,
+        help="connections served at the same time; more are answered with 503 (default 128)",
     )
     _add_audit_options(serve)
     engine = commands.add_parser(
@@ -1114,10 +1121,12 @@ def _serve(args: argparse.Namespace, stderr: TextIO) -> int:
             raise _UsageError(f"--token-env: the environment variable {args.token_env} is empty")
     if not 0 <= args.port <= 65535:
         raise _UsageError("--port must be between 0 and 65535")
+    if args.max_connections < 1:
+        raise _UsageError("--max-connections must be at least 1")
     audit = _audit_log(args)
     try:
         guard = Guard(policy, language=args.language, audit=audit, role=args.role)
-        server = make_server(guard, args.host, args.port, token)
+        server = make_server(guard, args.host, args.port, token, args.max_connections)
     except PolicyError as exc:
         raise _UsageError(f"invalid policy {args.policy}: {exc}") from None
     except OSError as exc:
@@ -1128,6 +1137,12 @@ def _serve(args: argparse.Namespace, stderr: TextIO) -> int:
     host = host.decode() if isinstance(host, bytes) else host
     auth = "token required" if token else "no token"
     print(f"sqlguardllm {__version__} listening on http://{host}:{port} ({auth})", file=stderr)
+    if not token and not ipaddress.ip_address(str(host)).is_loopback:
+        print(
+            "warning: listening beyond this machine with no token: anyone who can reach this "
+            "port can call the server with any context; set --token-env",
+            file=stderr,
+        )
     try:
         server.serve_forever()
     except KeyboardInterrupt:

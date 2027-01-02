@@ -7,8 +7,11 @@ See docs/SERVER.md for the contract. SQL and context are never logged or echoed 
 
 from __future__ import annotations
 
+import contextlib
 import hmac
 import json
+import socket
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
@@ -17,6 +20,15 @@ from sqlguardllm.guard import Guard
 from sqlguardllm.result import CheckResult, violation_to_dict
 
 MAX_BODY = 1024 * 1024
+SOCKET_TIMEOUT = 30.0
+"""Seconds a connection may stay silent (sending a request or idle between two) before closing."""
+MAX_CONNECTIONS = 128
+"""Connections served at the same time by default; one thread each."""
+_BUSY_BODY = b'{"error": {"code": "too_many_connections", "message": "try again later"}}'
+_BUSY = (
+    b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\n"
+    b"Content-Length: %d\r\nConnection: close\r\n\r\n%s" % (len(_BUSY_BODY), _BUSY_BODY)
+)
 _JSON = "application/json; charset=utf-8"
 
 
@@ -42,16 +54,52 @@ class GuardServer(ThreadingHTTPServer):
     # The default backlog is 5: a burst of parallel requests would be reset by the kernel.
     request_queue_size = 128
 
-    def __init__(self, address: tuple[str, int], guard: Guard, token: str | None = None) -> None:
+    def __init__(
+        self,
+        address: tuple[str, int],
+        guard: Guard,
+        token: str | None = None,
+        max_connections: int = MAX_CONNECTIONS,
+    ) -> None:
+        if max_connections < 1:
+            raise ValueError("max_connections must be at least 1")
         self.guard = guard
         self.token = token
+        self._slots = threading.BoundedSemaphore(max_connections)
         super().__init__(address, _Handler)
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        """Serve the connection on its own thread, or answer 503 and close it when full."""
+        if not self._slots.acquire(blocking=False):
+            self._refuse(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request: Any, client_address: Any) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
+
+    def _refuse(self, request: socket.socket) -> None:
+        # This runs on the accept loop: never block on the client.
+        with contextlib.suppress(OSError):
+            request.setblocking(False)
+            request.send(_BUSY)
+            # Unread input would turn the close into a reset that discards the answer.
+            request.recv(65536)
+        self.shutdown_request(request)
 
 
 class _Handler(BaseHTTPRequestHandler):
     server: GuardServer
     protocol_version = "HTTP/1.1"
     server_version = "sqlguardllm"
+    timeout = SOCKET_TIMEOUT
 
     def log_message(self, format: str, *args: Any) -> None:
         """Silence the default access log: request lines could carry sensitive data."""
@@ -107,6 +155,9 @@ class _Handler(BaseHTTPRequestHandler):
             return
         try:
             sql, context = self._read_body()
+        except TimeoutError:
+            self.close_connection = True
+            return
         except _BadRequest as exc:
             self._error(400, "bad_request", str(exc), close=True)
             return
@@ -178,7 +229,11 @@ class _Handler(BaseHTTPRequestHandler):
 
 
 def make_server(
-    guard: Guard, host: str = "127.0.0.1", port: int = 8787, token: str | None = None
+    guard: Guard,
+    host: str = "127.0.0.1",
+    port: int = 8787,
+    token: str | None = None,
+    max_connections: int = MAX_CONNECTIONS,
 ) -> GuardServer:
     """Build the server (port 0 picks a free one); call ``serve_forever()`` to run it."""
-    return GuardServer((host, port), guard, token)
+    return GuardServer((host, port), guard, token, max_connections)

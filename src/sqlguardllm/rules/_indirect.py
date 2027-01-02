@@ -1,20 +1,23 @@
 """Reads that reach a column without naming it the usual way, shared by every column rule.
 
-A rule that only looks at ``table.column`` misses four other ways to read a column:
+A rule that only looks at ``table.column`` misses other ways to read a column:
 
 - a star inside an expression: ``to_jsonb(o.*)``, ``(o.*)::text``, ``OBJECT_CONSTRUCT(*)``;
 - a path or a method through the column: ``o.address.city``, ``o.doc.value('(/a)[1]', 'int')``;
 - a position or an engine alias: ``$2`` (Snowflake), ``#2`` (DuckDB), ``$IDENTITY`` (SQL Server);
-- a table alias that renames the columns: ``users AS u(a, b, c)``, where ``c`` may be any of them.
+- a table alias that renames the columns: ``users AS u(a, b, c)``, where ``c`` may be any of them;
+- a function written as a column: PostgreSQL runs ``u.to_jsonb`` as ``to_jsonb(u)``;
+- another spelling that the engine takes for the same name: ``émail`` in MySQL.
 
 ``indirect_reads`` lists them for one scope. Each rule decides what to do with them.
 """
 
 from __future__ import annotations
 
-from collections.abc import Container, Iterator, Mapping
+import unicodedata
+from collections.abc import Container, Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 from sqlglot import exp
 from sqlglot.optimizer.scope import Scope
@@ -31,6 +34,49 @@ _FALLBACK_DIALECTS = frozenset({"duckdb", "spark", "spark2", "databricks", "hive
 # The only nodes that can hold an indirect read. Most nodes are none of these.
 _CANDIDATES = (exp.Column, exp.Table, exp.Star, exp.Dot, exp.PositionalColumn, exp.Parameter)
 
+# PostgreSQL reads `t.f` as `f(t)` when `t` has no column `f`. These take a whole row and return it,
+# or what it says. https://www.postgresql.org/docs/current/rowtypes.html#ROWTYPES-USAGE
+FUNCTION_AS_COLUMN_DIALECTS = frozenset({"postgres", "redshift", "materialize", "risingwave"})
+ROW_FUNCTIONS = frozenset(
+    {
+        "to_json",
+        "to_jsonb",
+        "row_to_json",
+        "json_build_array",
+        "jsonb_build_array",
+        "json_agg",
+        "jsonb_agg",
+        "json_agg_strict",
+        "jsonb_agg_strict",
+        "array_agg",
+        "array_to_json",
+        "any_value",
+        "min",
+        "max",
+        "concat",
+        "hstore",
+        "quote_literal",
+        "quote_nullable",
+        "record_out",
+        "record_send",
+        "hash_record",
+        "st_asgeojson",
+        "st_asmvt",
+    }
+)
+_POSTGRES_SYSTEM_COLUMNS = frozenset({"ctid", "xmin", "xmax", "cmin", "cmax", "tableoid", "oid"})
+# Another name for the integer primary key, whatever it is called.
+_SQLITE_ROWID = frozenset({"rowid", "_rowid_", "oid"})
+# Their collations can take two spellings for one name, by accent or by width.
+_LOOSE_NAME_DIALECTS = frozenset({"tsql", "mysql", "mariadb"})
+
+
+def _loose(name: str) -> str:
+    """``name`` without case, accents, width or final blanks."""
+    plain = unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", name).casefold())
+    kept = "".join(c for c in plain if not unicodedata.combining(c))
+    return kept.replace("\u0131", "i").rstrip()
+
 
 @dataclass(frozen=True)
 class IndirectRead:
@@ -40,6 +86,7 @@ class IndirectRead:
     qualifier: str | None
     names: frozenset[str] | None  # case-folded columns it may read; None: the whole row
     is_guess: bool = False  # the names may be a schema, a package or an alias, not a column
+    is_loose: bool = False  # the names are compared without accents or width
 
     def reached(
         self,
@@ -55,6 +102,14 @@ class IndirectRead:
                 if self.qualifier in (None, alias)
             ]
             return [f"{self.label} over {', '.join(tables)}"] if tables else []
+        if self.is_loose:
+            return [
+                f"{table}.{column}"
+                for alias, (table, columns) in visible.items()
+                if self.qualifier in (None, alias)
+                for column in cast(Iterable[str], columns)
+                if _loose(column) in self.names
+            ]
         return [
             f"{table}.{name}"
             for alias, (table, columns) in visible.items()
@@ -132,6 +187,57 @@ def _is_plain_column(
     return seen[key]
 
 
+def has_loose_names(compiled: Compiled) -> bool:
+    return any(
+        _loose(column) != column.casefold()
+        for entries in (compiled.hidden, compiled.masked, compiled.untrusted)
+        for columns in entries.values()
+        for column in columns
+    )
+
+
+def named_otherwise(
+    node: exp.Column, sources: Mapping[str, object], compiled: Compiled, loose_policy: bool
+) -> IndirectRead | None:
+    """A column whose name stands for something else in this engine."""
+    dialect_name = compiled.dialect_name
+    if not isinstance(node.this, exp.Identifier):
+        return None
+    table = node.args.get("table")
+    qualifier = norm(table, compiled.dialect) if isinstance(table, exp.Identifier) else None
+    name = norm(node.this, compiled.dialect)
+    key = name.casefold()
+
+    def whole_row() -> IndirectRead:
+        return IndirectRead(node.sql(dialect=dialect_name)[:80], qualifier, None)
+
+    if dialect_name in _LOOSE_NAME_DIALECTS:
+        if dialect_name == "tsql" and key in ("identitycol", "rowguidcol"):
+            return whole_row()
+        loose = _loose(name)
+        if loose == key and not loose_policy:
+            return None
+        label = node.sql(dialect=dialect_name)[:80]
+        return IndirectRead(label, qualifier, frozenset({loose}), is_loose=True)
+    if dialect_name == "sqlite":
+        return whole_row() if key in _SQLITE_ROWID else None
+    if dialect_name in FUNCTION_AS_COLUMN_DIALECTS and qualifier is not None:
+        source = sources.get(qualifier)
+        if not isinstance(source, exp.Table) or not isinstance(source.this, exp.Identifier):
+            return None
+        listed = {
+            column.casefold()
+            for column in schema_columns(
+                compiled.schema, table_name(source, compiled.dialect), compiled.default_schema
+            )
+        }
+        if key in listed or key in _POSTGRES_SYSTEM_COLUMNS:
+            return None
+        # With the real columns at hand, any other name can only be a function.
+        return whole_row() if listed or key in ROW_FUNCTIONS else None
+    return None
+
+
 def _path_reads(
     node: exp.Expression, sources: Mapping[str, object], compiled: Compiled
 ) -> Iterator[IndirectRead]:
@@ -177,7 +283,15 @@ def indirect_reads(
     names = {norm(alias, compiled.dialect): source for alias, source in sources.items()}
     found: list[IndirectRead] = []
     seen: dict[tuple[str, bool], bool] = {}
+    renames = compiled.dialect_name in (
+        _LOOSE_NAME_DIALECTS | FUNCTION_AS_COLUMN_DIALECTS | {"sqlite"}
+    )
+    loose_policy = compiled.dialect_name in _LOOSE_NAME_DIALECTS and has_loose_names(compiled)
     for node in scope.walk():
+        if renames and isinstance(node, exp.Column):
+            other = named_otherwise(node, names, compiled, loose_policy)
+            if other is not None:
+                found.append(other)
         if not isinstance(node, _CANDIDATES) or _is_plain_column(node, names, seen, compiled):
             continue
         if isinstance(node, exp.Star):

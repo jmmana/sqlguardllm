@@ -159,6 +159,82 @@ public class IntegrationTests
         Assert.NotEmpty(g.Seen);
     }
 
+    private const string RawRows = "SELECT Id, TenantId, Total FROM invoices";
+    private const string RawIds = "SELECT Id AS Value FROM invoices";
+
+    [Fact] public async Task Ef_checks_composed_raw_sql_sync_and_async()
+    {
+        await using var c = await Db(); var g = new FakeGuard();
+        await using var db = Ef(c, g);
+        var captured = db.Database.SqlQueryRaw<int>(RawIds);
+        var compiled = EF.CompileQuery((ShopContext x) => x.Invoices.FromSqlRaw("SELECT Id, TenantId, Total FROM invoices").Where(i => i.Id > 0));
+        var cases = new Func<Task>[]
+        {
+            () => db.Invoices.FromSqlRaw(RawRows).Where(i => i.Id > 0).ToListAsync(),
+            () => { db.Invoices.FromSqlRaw(RawRows).Where(i => i.Id > 0).ToList(); return Task.CompletedTask; },
+            () => db.Invoices.FromSqlRaw(RawRows).CountAsync(),
+            () => { db.Invoices.FromSqlRaw(RawRows).Count(); return Task.CompletedTask; },
+            () => db.Invoices.FromSqlInterpolated($"SELECT Id, TenantId, Total FROM invoices").TagWith("mine").OrderBy(i => i.Id).ToListAsync(),
+            () => db.Database.SqlQueryRaw<int>(RawIds).FirstOrDefaultAsync(),
+            () => { db.Database.SqlQueryRaw<int>(RawIds).FirstOrDefault(); return Task.CompletedTask; },
+            () => db.Invoices.Where(i => captured.Contains(i.Id)).ToListAsync(),
+            () => db.Invoices.Where(i => db.Database.SqlQueryRaw<int>("SELECT Id AS Value FROM invoices").Contains(i.Id)).ToListAsync(),
+            () => { compiled(db).ToList(); return Task.CompletedTask; },
+        };
+        // Twice: the second round runs from EF's query cache, where the interceptor does not see the expression again.
+        foreach (var round in new[] { 1, 2 })
+            for (var n = 0; n < cases.Length; n++)
+            {
+                var before = g.Seen.Count;
+                // FakeGuard appends a LIMIT that some composed statements cannot take; only the check matters here.
+                try { await cases[n](); } catch (SqliteException) { }
+                Assert.True(g.Seen.Count == before + 1, $"case {n}, round {round}");
+                Assert.DoesNotContain("sqlguard:", g.Seen[^1]);
+            }
+    }
+
+    [Fact] public async Task Ef_rejects_composed_raw_sql()
+    {
+        await using var c = await Db(); var g = new FakeGuard();
+        await using var db = Ef(c, g);
+        var bad = db.Invoices.FromSqlRaw("SELECT Id, TenantId, Total FROM invoices WHERE 'DELETE' <> ''");
+        await Assert.ThrowsAsync<GuardViolationException>(() => bad.Where(i => i.Id > 0).ToListAsync());
+        Assert.Throws<GuardViolationException>(() => bad.Count());
+        await Assert.ThrowsAsync<GuardViolationException>(() => bad.ExecuteDeleteAsync());
+        Assert.Throws<GuardViolationException>(() => bad.ExecuteDelete());
+        Assert.Equal(3, await db.Invoices.CountAsync());
+    }
+
+    [Fact] public async Task Ef_plain_linq_stays_unchecked_and_unchanged()
+    {
+        await using var c = await Db(); var g = new FakeGuard(); var log = new List<string>();
+        await using var db = new ShopContext(new DbContextOptionsBuilder<ShopContext>().UseSqlite(c).UseSqlGuard(g).UseSqlGuard(g)
+            .LogTo(log.Add, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted]).Options);
+        var compiled = EF.CompileAsyncQuery((ShopContext x) => x.Invoices.Where(i => i.Id > 0));
+        foreach (var _ in new[] { 1, 2 })
+        {
+            await db.Invoices.Where(i => i.Id > 0).ToListAsync();
+            db.Invoices.Where(i => i.Id > 0).ToList();
+            await db.Invoices.TagWith("mine").CountAsync();
+            db.Invoices.FirstOrDefault();
+            await foreach (var row in compiled(db)) { }
+            await db.Invoices.Where(i => i.Id < 0).ExecuteDeleteAsync();
+            db.Invoices.Where(i => i.Id < 0).ExecuteUpdate(s => s.SetProperty(i => i.Total, 0));
+        }
+        Assert.Empty(g.Seen);
+        Assert.DoesNotContain(log, line => line.Contains("sqlguard:"));
+    }
+
+    [Fact] public async Task Ef_checks_a_query_cached_by_an_unguarded_context()
+    {
+        await using var c = await Db(); var g = new FakeGuard();
+        static IQueryable<int> Query(ShopContext x) => x.Database.SqlQueryRaw<int>("SELECT Id AS Value FROM invoices").Where(v => v > -12345);
+        await using (var open = new ShopContext(new DbContextOptionsBuilder<ShopContext>().UseSqlite(c).Options)) await Query(open).ToListAsync();
+        await using var db = Ef(c, g);
+        await Query(db).ToListAsync();
+        Assert.Single(g.Seen);
+    }
+
     [Fact] public async Task AIFunction_runs_safe_sql_and_returns_violations_otherwise()
     {
         var g = new FakeGuard(); var ran = new List<string>();

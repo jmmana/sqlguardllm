@@ -59,6 +59,28 @@ def _unwrap(node: exp.Expression) -> exp.Expression:
     return node
 
 
+def _query_of(statement: exp.Expression) -> exp.Expression:
+    """The query without its parentheses, keeping what is written after them.
+
+    ``(SELECT name FROM t) ORDER BY name LIMIT 1`` orders and limits the query inside.
+    """
+    node = statement
+    while isinstance(node, (exp.Subquery, exp.Paren)) and isinstance(node.this, exp.Expression):
+        outside = {key: value for key, value in node.args.items() if key != "this" and value}
+        if outside:
+            query = exp.select("*").from_(
+                exp.Subquery(
+                    this=_query_of(node.this),
+                    alias=exp.TableAlias(this=exp.to_identifier("sqlguard_query")),
+                )
+            )
+            for key, value in outside.items():
+                query.set(key, value)
+            return query
+        node = node.this
+    return node
+
+
 def describe(node: exp.Expression) -> str:
     """A short, readable name for a statement or node (``DELETE``, ``SELECT ... INTO``)."""
     if isinstance(node, exp.Command):
@@ -106,4 +128,4 @@ def check_statements(
 
     if violations:
         return None, violations
-    return _unwrap(statements[0]), []
+    return _query_of(statements[0]), []

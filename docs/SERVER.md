@@ -19,6 +19,7 @@ The extra only adds PyYAML, so the server can read YAML policy files.
 | `--port` | `8787` | Port (0 picks a free one) |
 | `--language en\|es` | `en` | Language of violation messages |
 | `--token-env NAME` | none | Name of an environment variable holding a bearer token |
+| `--max-connections N` | `128` | Connections served at the same time, one thread each |
 
 An invalid policy or an empty `--token-env` variable exits with code 2. The token is never read from the command line.
 
@@ -34,11 +35,15 @@ All responses are `application/json; charset=utf-8`.
   the same JSON as `sqlguardllm check --format json`. A rejected query is still 200 with `"ok": false`.
 - `POST /v1/explain` takes the same body and returns `Guard.explain(...).to_dict()`.
 
-Errors are `{"error": {"code": "...", "message": "..."}}`: 400 `bad_request` (invalid JSON or wrong types), 401 `unauthorized`, 404 `not_found`, 405 `method_not_allowed`, 413 `payload_too_large` (body over 1 MiB). Errors and logs never include the SQL, the context or the token; the server writes no access log.
+Errors are `{"error": {"code": "...", "message": "..."}}`: 400 `bad_request` (invalid JSON or wrong types), 401 `unauthorized`, 404 `not_found`, 405 `method_not_allowed`, 413 `payload_too_large` (body over 1 MiB), 503 `too_many_connections`. Errors and logs never include the SQL, the context or the token; the server writes no access log.
 
 ```bash
 curl -s localhost:8787/v1/check -d '{"sql": "SELECT id FROM invoices", "context": {"user": {"branches": [1]}}}'
 ```
+
+## Limits
+
+A connection that sends nothing for 30 seconds is closed, also between two requests of a kept-alive connection. Above `--max-connections` (idle kept-alive connections count), a new connection gets 503 `too_many_connections` and is closed, `/v1/health` included. The 30 seconds run between two reads, not over the whole request, so put a reverse proxy in front if untrusted clients can reach the port.
 
 ## Token
 
@@ -70,6 +75,6 @@ The image runs as a non-root user, binds `0.0.0.0` inside the container and has 
 
 ## Security notes
 
-- Bind to loopback (the default) or put the server behind your network controls (private network, service mesh, firewall). There is no TLS; terminate it in front if traffic leaves the host. With `--host 0.0.0.0` always set a token.
+- Bind to loopback (the default) or put the server behind your network controls (private network, service mesh, firewall). There is no TLS; terminate it in front if traffic leaves the host. With `--host 0.0.0.0` always set a token; without one the server starts and prints a warning on stderr.
 - The `context` (row-filter values such as the user's branches) must come from your application's authenticated session, never from the model's output. Anyone who can call the server can pass any context.
 - The server only checks and rewrites SQL; it never connects to a database. Execute the returned SQL with a read-only database user.
