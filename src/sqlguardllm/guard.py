@@ -21,6 +21,7 @@ from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerp
 from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
 from sqlguardllm.dialects import writer  # also registers ours in sqlglot
+from sqlguardllm.dialects.postgres import keep_at_names
 from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy
@@ -51,7 +52,7 @@ from sqlguardllm.rules.procedures import (
     is_procedure_statement,
 )
 from sqlguardllm.rules.required_filters import check_required_filters
-from sqlguardllm.rules.row_filters import apply_filters, compile_filter
+from sqlguardllm.rules.row_filters import apply_filters, compile_filter, link_parents
 from sqlguardllm.rules.sources import PhysicalRef, collect_sources, mark_recursion, read_bare_hints
 from sqlguardllm.rules.statement import check_statements
 from sqlguardllm.rules.writes import check_write_statement
@@ -108,6 +109,7 @@ def _compile(policy: Policy, language: str) -> Compiled:
         if tables is not None and find(tables, table, default_schema) is None:
             raise PolicyError(f"row filter for {key!r}, which is not in the allowed tables")
         filters[table] = compile_filter(table, template, dialect_name)
+    filters = link_parents(filters, dialect, default_schema)
 
     required: dict[TableName, frozenset[str]] = {}
     for key, columns in sorted(policy.required_filters.items()):
@@ -482,6 +484,8 @@ class Guard:
         if root is None:
             return _State(violations)
 
+        if compiled.dialect_name == "postgres":
+            keep_at_names(sql, root)
         if compiled.dialect_name == "hana":
             refused = check_hana(sql, root, compiled)
             if refused:

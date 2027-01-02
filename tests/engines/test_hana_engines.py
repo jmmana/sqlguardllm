@@ -1,7 +1,8 @@
 """SAP Business One style questions on a real SAP HANA, with and without the guard.
 
 Two schemas hold the same invented company: one with every branch, one with the rows of a single
-branch. Every question, guarded and run on the first, must return exactly what the plain question
+branch. The policy is written by hand and also taken from the preset of ``init --erp``. Every
+question, guarded and run on the first, must return exactly what the plain question
 returns on the second.
 
 Runs when SQLGUARD_HANA_URL is set (``hana://user:password@host:port``) and ``hdbcli`` is
@@ -17,9 +18,9 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 import pytest
-from hana_business import BRANCH, BY_BRANCH, COLUMNS, QUESTIONS, rows
+from hana_business import BRANCH, BY_BRANCH, COLUMNS, OWN_WAREHOUSES, QUESTIONS, rows
 
-from sqlguardllm import Guard, Policy
+from sqlguardllm import Guard, Policy, erp
 
 URL = os.environ.get("SQLGUARD_HANA_URL")
 if not URL:
@@ -27,6 +28,12 @@ if not URL:
 dbapi = pytest.importorskip("hdbcli.dbapi")
 
 ALL, ONE = "SBO_ALL", "SBO_ONE"
+
+
+def _own(table: str, row: tuple[object, ...]) -> bool:
+    if table == "OITW":
+        return row[1] in OWN_WAREHOUSES
+    return table not in (*BY_BRANCH, "OWHS") or row[-1] == BRANCH
 
 
 @pytest.fixture(scope="module")
@@ -52,9 +59,7 @@ def cursor() -> Iterator[Any]:
         for table, data in rows().items():
             columns = ", ".join(f'"{name}" {kind}' for name, kind in COLUMNS[table].items())
             cursor.execute(f"CREATE COLUMN TABLE {schema}.{table} ({columns})")
-            kept = [
-                row for row in data if schema == ALL or table not in BY_BRANCH or row[-1] == BRANCH
-            ]
+            kept = data if schema == ALL else [row for row in data if _own(table, row)]
             marks = ", ".join("?" * len(COLUMNS[table]))
             cursor.executemany(f"INSERT INTO {schema}.{table} VALUES ({marks})", kept)
     yield cursor
@@ -62,17 +67,34 @@ def cursor() -> Iterator[Any]:
     connection.close()
 
 
-@pytest.fixture(scope="module")
-def guard() -> Guard:
+def _by_hand() -> Guard:
+    filters = {f'"{table}"': '"BPLId" = {company}' for table in BY_BRANCH}
+    filters['"OWHS"'] = '"BPLid" = {company}'
+    filters['"OITW"'] = '"WhsCode" IN (SELECT "WhsCode" FROM OWHS)'
     return Guard(
         Policy(
             dialect="hana",
             tables=[f'"{table}"' for table in COLUMNS],
-            row_filters={f'"{table}"': '"BPLId" = {branch}' for table in BY_BRANCH},
+            row_filters=filters,
             default_schema=ALL,
             max_rows=100_000,
         )
     )
+
+
+def _preset() -> Guard:
+    """The starter policy of ``init --erp``, on the tables of this database."""
+    draft = erp.draft(
+        "sap-business-one-hana",
+        default_schema=ALL,
+        found={table: list(columns) for table, columns in COLUMNS.items()},
+    )
+    return Guard(Policy.from_dict({**draft.policy, "max_rows": 100_000}))
+
+
+@pytest.fixture(scope="module", params=[_by_hand, _preset], ids=["by_hand", "preset"])
+def guard(request: pytest.FixtureRequest) -> Guard:
+    return request.param()  # type: ignore[no-any-return]
 
 
 def run(cursor: Any, schema: str, sql: str) -> list[tuple[Any, ...]]:
@@ -83,7 +105,7 @@ def run(cursor: Any, schema: str, sql: str) -> list[tuple[Any, ...]]:
 
 @pytest.mark.parametrize("question", QUESTIONS)
 def test_the_answer_is_the_one_of_the_branch(cursor: Any, guard: Guard, question: str) -> None:
-    result = guard.check(question, {"branch": BRANCH})
+    result = guard.check(question, {"company": BRANCH})
     assert result.ok and result.sql, result.messages
     guarded = run(cursor, ALL, result.sql)
     expected = run(cursor, ONE, question.rstrip(";").replace(ALL, ONE))

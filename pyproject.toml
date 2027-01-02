@@ -1,6 +1,6 @@
 [project]
 name = "sqlguardllm"
-version = "1.6.1"
+version = "1.8.0"
 description = "The SQL firewall for LLM apps: validate SQL written by AI and rewrite it read-only, allowlisted, row-filtered and limited."
 readme = "docs/pypi.md"
 requires-python = ">=3.10"
@@ -31,6 +31,7 @@ yaml = ["pyyaml>=6.0"]
 db = ["sqlalchemy>=2.0,<3"]
 serve = ["pyyaml>=6.0"]  # YAML policy files; the server itself is standard library
 mcp = ["mcp>=2.0.1,<3", "sqlalchemy>=2.0,<3", "pyyaml>=6.0"]
+fastmcp = ["fastmcp>=4.1.2,<5", "pyyaml>=6.0"]  # the guard inside a FastMCP server
 otel = ["opentelemetry-api>=1.20"]
 oidc = ["pyjwt[crypto]>=2.10.1"]  # per-user identity for the remote MCP server (experimental)
 
@@ -59,6 +60,7 @@ dev = [
     "duckdb-engine>=0.17.0",
     "hypothesis>=6.100",
     "anthropic>=1.0",
+    "fastmcp>=4.1.2,<5",
 ]
 docs = [
     "mkdocs>=1.6,<2",

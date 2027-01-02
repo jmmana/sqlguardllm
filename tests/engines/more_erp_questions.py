@@ -330,7 +330,7 @@ PROTHEUS: tuple[str, ...] = (
     "SELECT SUBSTRING(D2_EMISSAO, 1, 6) AS MES, SUM(D2_TOTAL) AS TOTAL FROM SD2010 (NOLOCK) WHERE D_E_L_E_T_ <> '*' GROUP BY SUBSTRING(D2_EMISSAO, 1, 6)",
     "SELECT DISTINCT D2_DOC, CONVERT(VARCHAR(10), CONVERT(DATE, D2_EMISSAO, 112), 103) AS EMISSAO FROM SD2010 WITH (NOLOCK) WHERE D_E_L_E_T_ = ''",
     "SELECT E1_CLIENTE, SUM(E1_SALDO) AS SALDO FROM dbo.SE1010 SE1 WHERE SE1.D_E_L_E_T_ = ' ' AND E1_FILIAL = '01' AND E1_SALDO > 0 GROUP BY E1_CLIENTE HAVING SUM(E1_SALDO) > 1000",
-    "SELECT * FROM (SELECT D2_COD, D2_TOTAL, ROW_NUMBER() OVER (PARTITION BY D2_COD ORDER BY D2_TOTAL DESC, D2_DOC) AS ORDEM FROM SD2010) T WHERE ORDEM <= 3",
+    "SELECT * FROM (SELECT D2_COD, D2_TOTAL, ROW_NUMBER() OVER (PARTITION BY D2_COD ORDER BY D2_TOTAL DESC, D2_DOC) AS ORDEM FROM SD2010 WHERE D_E_L_E_T_ = ' ') T WHERE ORDEM <= 3",
     "~ SELECT E1_CLIENTE, E1_VENCREA FROM SE1010 WHERE E1_VENCREA < CONVERT(VARCHAR(8), GETDATE(), 112)",
 )
 
@@ -429,6 +429,7 @@ PEOPLESOFT_COLUMNS: Columns = {
         "EFFSEQ": "int",
         "DEPTID": "text",
         "COMPANY": "text",
+        "BUSINESS_UNIT": "text",
     },
     "PS_LEDGER": {
         "ACCOUNT": "text",
@@ -446,7 +447,14 @@ def peoplesoft_rows() -> Rows:
     rows: Rows = {name: [] for name in PEOPLESOFT_COLUMNS}
     for number, company in enumerate(("US001", "FRA01")):
         rows["PS_JOB"] += [
-            (f"K{number}{n % 9:03d}", _day(rnd), n % 2, rnd.choice(["10100", "10200"]), company)
+            (
+                f"K{number}{n % 9:03d}",
+                _day(rnd),
+                n % 2,
+                rnd.choice(["10100", "10200"]),
+                company,
+                company,
+            )
             for n in range(40)
         ]
         rows["PS_LEDGER"] += [

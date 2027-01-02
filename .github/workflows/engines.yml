@@ -138,6 +138,14 @@ jobs:
         options: >-
           --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Test-only-1234 -Q 'SELECT 1'"
           --health-interval 10s --health-timeout 5s --health-retries 20
+      clickhouse:
+        image: clickhouse/clickhouse-server:25.8
+        env:
+          CLICKHOUSE_PASSWORD: test-only
+        ports: ["8123:8123"]
+        options: >-
+          --health-cmd "clickhouse-client --password test-only -q 'SELECT 1'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -147,13 +155,15 @@ jobs:
       - name: Dependencies
         run: uv sync --locked --extra db --extra mcp
       - name: Drivers
-        run: uv pip install "psycopg[binary]" pymssql
+        run: uv pip install "psycopg[binary]" pymssql mcp-clickhouse==0.10.0
       - name: Proxy tests against Postgres MCP Pro and a SQL Server MCP server
         env:
           SQLGUARD_PROXY_UPSTREAMS: "1"
           SQLGUARD_PG_URL: postgresql+psycopg://postgres:test-only@localhost:5432/postgres
           SQLGUARD_MSSQL_URL: mssql+pymssql://sa:Test-only-1234@localhost:1433/master
-        run: uv run pytest tests/engines/test_proxy_upstreams.py tests/engines/test_protect_dbhub.py -v -s
+          SQLGUARD_CLICKHOUSE_HOST: localhost
+          SQLGUARD_CLICKHOUSE_PASSWORD: test-only
+        run: uv run pytest tests/engines/test_fastmcp_clickhouse.py tests/engines/test_proxy_upstreams.py tests/engines/test_protect_dbhub.py -v -s
 
   attacks:
     name: Attacks without and with the guard (${{ matrix.server }})

@@ -7,6 +7,30 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.8.0] - 2027-01-02
+
+### Added
+
+- FastMCP middleware (experimental, [guide](docs/FASTMCP.md)): `SqlGuardMiddleware` checks the SQL of the tools you name in any FastMCP server, and hides and refuses the rest. Servers that load middleware by module name, such as mcp-clickhouse, need no code: `MCP_MIDDLEWARE_MODULE=sqlguardllm.fastmcp`. Install it with `sqlguardllm[fastmcp]`.
+- `sqlguardllm init` knows ten more ERPs: Aspel SAE, CONTPAQi Comercial, Dynamics GP, Epicor Kinetic, Profit Plus, Sage 300, Sankhya, Senior, Softland and Tango Gestión. These have not been run on a real database yet.
+
+## [1.7.0] - 2027-01-02
+
+For developers who connect an agent to an ERP database.
+
+### Added
+
+- `sqlguardllm init --erp NAME` (experimental, [guide](docs/ERP.md)) writes a starter policy for SAP Business One (SQL Server and HANA), SAP S/4HANA, Odoo, Dynamics 365, Dynamics NAV, Siesa, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft. With `--db URL` it reads the names of tables and columns and leaves out what the database does not have. A preset is a start to review, and tables that are not listed stay closed. S/4HANA has not been run on a real database.
+- Row filters accept one subquery form, `column IN (SELECT key FROM parent_table)`, so the lines of a document follow the filter of the document. The parent needs its own filter. `NOT IN` and any other subquery are refused.
+
+### Security (stricter)
+
+- MCP server: the error of the database no longer carries values of the rows. A failed conversion, such as `CAST(name AS INT)`, could show one that the row filter or `aggregate_only` protects. If your application gives database errors to the model, remove the values too ([threat model](docs/THREAT_MODEL.md)).
+
+### Fixed
+
+- PostgreSQL: the parameters `@p0` (Npgsql, Entity Framework Core) and `:id` come back as they were written. They became `ABS(p0)` and `%(id)s`. `@p0` is kept with sqlglot 30.40; with 30.19 it still changes.
+
 ## [1.6.1] - 2027-01-02
 
 Security fixes from a full review of the library. Update if you use hidden or masked columns, `aggregate_only`, or the Entity Framework Core package.

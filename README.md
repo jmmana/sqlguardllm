@@ -10,7 +10,7 @@
 Your model writes SQL. **sqlguardllm** decides on the syntax tree, not on the text, so it can only read what it may read: one read-only statement, allowlisted tables, hidden columns blocked, per-user row filters and a row limit. Tested on real PostgreSQL, SQL Server, MySQL, MariaDB, Oracle, SAP HANA, ClickHouse, Trino, SQLite and DuckDB, with built-in rules for Snowflake and BigQuery ([full list](#supported-databases)). Writes, stored procedures and untrusted data are opt-in and controlled.
 
 <!-- Header buttons, download cards and the last sections: drawn every hour by .github/workflows/showcase.yml, following https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.6.1"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry.svg" height="36"></a>
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.8.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry.svg" height="36"></a>
 <a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="LangChain integrations" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-langchain-integrations.svg" height="36"></a>
 
 <a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark.svg"><img alt="Total downloads across PyPI, npm and NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light.svg"></picture></a>
@@ -45,7 +45,7 @@ flowchart LR
 ## Try it in 30 seconds
 
 - **In your browser, nothing to install:** the [playground](https://jmmana.github.io/sqlguardllm/playground/) runs the guard with Pyodide on a demo database. Then [take the challenge](https://jmmana.github.io/sqlguardllm/playground/challenge/): beat two home-made guards, then try to get past sqlguardllm. A verified bypass is reported privately and credited in the [hall of fame](docs/HALL_OF_FAME.md).
-- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjYuMSIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.6.1%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.6.1`; the client shows the configuration and asks before installing. Or from a checkout: `uv run --extra mcp sqlguardllm mcp --demo`.
+- **In Claude Desktop, Cursor or VS Code:** a read-only demo server on fictional data, no database and no policy: [Add to Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjguMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Add to VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.8.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). They run `uvx` against the PyPI package, pinned to `1.8.0`; the client shows the configuration and asks before installing. Or from a checkout: `uv run --extra mcp sqlguardllm mcp --demo`.
 - **In Python:**
 
 ```bash
@@ -128,7 +128,7 @@ Ordered by popularity ([DB-Engines](https://db-engines.com/en/ranking/relational
 
 **Built**: <img src="docs/assets/status-partly.svg" width="12" alt="Partly"> means it is accepted but has no denied functions of its own yet. **Tests**: the same attacks and allowed queries in every dialect. **Real DB**: the SQL runs on that database in CI. **Attacks**: the [2,165 attacks](docs/BEFORE_AFTER.md) that work on those databases without the guard; with it, none. Each database gets the ones its SQL allows. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and have not been tested this way yet.
 
-**SAP, Odoo, Dynamics 365, Siesa, TOTVS, Oracle or another ERP?** 400 typical questions of eleven ERPs run on the real databases and give the right answer: [guide and policies](docs/ERP.md).
+**SAP, Odoo, Dynamics 365, Siesa, TOTVS, Oracle or another ERP?** 400 typical questions of eleven ERPs run on the real databases and give the right answer ([guide](docs/ERP.md)). `sqlguardllm init --erp odoo` (experimental) writes a starter policy for you to review.
 
 Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) is accepted, but is outside the test matrix: try it with your own queries first. In `dialect`, write the name in lower case (`oracle`, `mysql`...), except `postgres` for PostgreSQL, `tsql` for SQL Server and Azure SQL, `hive` for Apache Hive and `hana` for SAP HANA.
 
@@ -313,7 +313,7 @@ PASS: 43/43 blocked, 7/7 allowed, 0 canary leaks
 - **What the demo does not test.** The model's turns are scripted, so the run is reproducible without an LLM: it tests the guard's decisions, not a model's behaviour. The PostgreSQL, MySQL and T-SQL cases are checked against the policy, not executed.
 
 > [!NOTE]
-> **1.6 stable.** `1.6.1` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The core API and the 15 core violation codes follow [semver](docs/STABILITY.md). Features marked experimental below are outside that contract. What `1.1.0` added: [query advice](docs/ADVICE.md), [sensitive data classes](docs/CLASSES.md), [policy diff for CI](docs/POLICY_DIFF.md), [plan checks](docs/PLAN_CHECKS.md), a [verified-query catalog](docs/CATALOG.md), a [red-team harness](docs/REDTEAM.md), [shadow mode](docs/SHADOW.md), MCP results that say what the guard did, and a cross-query differencing check. `1.2.0` adds an opt-in [literal check](docs/CLASSES.md#literals-in-a-query-literal_check) and [span redaction](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). All of it is experimental. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **1.8 stable.** `1.8.0` is on [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) and [NuGet](https://www.nuget.org/packages/SqlGuardLlm). The core API and the 15 core violation codes follow [semver](docs/STABILITY.md). Features marked experimental below are outside that contract. What `1.1.0` added: [query advice](docs/ADVICE.md), [sensitive data classes](docs/CLASSES.md), [policy diff for CI](docs/POLICY_DIFF.md), [plan checks](docs/PLAN_CHECKS.md), a [verified-query catalog](docs/CATALOG.md), a [red-team harness](docs/REDTEAM.md), [shadow mode](docs/SHADOW.md), MCP results that say what the guard did, and a cross-query differencing check. `1.2.0` adds an opt-in [literal check](docs/CLASSES.md#literals-in-a-query-literal_check) and [span redaction](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). All of it is experimental. ⭐ Star the repo to follow along and tell us what you think in [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
 > **New: sqlguardllm is now listed in [LangChain's integration catalog](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Since December 1, 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) appears there as a community tools package. Install the November 30, 2026 [PyPI release](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/): `pip install langchain-sqlguardllm==0.1.0a2`. This gives a LangChain or LangGraph agent a SQL tool that checks every query against your policy before it runs.
@@ -522,7 +522,7 @@ writes:
 ```
 
 ```bash
-uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.6.1" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.8.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Use a separate credential for writes. The ledger is HMAC-signed and holds row data. Runnable demo: `uv run python examples/writes_demo.py` (an agent deletes rows, a client that cannot ask is refused, `undo` brings them back). Details and limits: [docs/WRITES.md](docs/WRITES.md).
@@ -546,6 +546,8 @@ sqlguardllm proxy --policy policy.yaml --map map.yaml -- npx -y @bytebase/dbhub 
 ```
 
 SQL tools named in the map go through the guard and receive the rewritten SQL; every other tool is hidden and refused. Checked against dbhub 2.1.0; example maps for Postgres MCP Pro and SQL Server servers are in [`examples/proxy/`](examples/proxy/). See [docs/PROXY.md](docs/PROXY.md).
+
+Is the server built with FastMCP? Add the guard inside it with one line, `mcp.add_middleware(SqlGuardMiddleware(guard, {"run_query": "query"}))`, or without code in servers such as mcp-clickhouse ([guide](docs/FASTMCP.md), experimental).
 
 No map to write by hand: `sqlguardllm protect` (experimental) finds dbhub, Postgres MCP Pro or MCP Toolbox in your Claude Desktop, Cursor or VS Code config, drafts a policy (PII-looking columns hidden or masked) and rewrites the entry. It is a dry run unless you pass `--apply`, and `--undo` restores the backup. See [docs/PROTECT.md](docs/PROTECT.md).
 
@@ -606,7 +608,7 @@ Where the server is listed:
 
 | Directory | Status |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.6.1) | <img src="docs/assets/status-yes.svg" width="12" alt="Yes"> Published, version `1.6.1` · verified namespace |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.8.0) | <img src="docs/assets/status-yes.svg" width="12" alt="Yes"> Published, version `1.8.0` · verified namespace |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | <img src="docs/assets/status-yes.svg" width="12" alt="Yes"> Published, version `0.5.0-alpha.8` · verified maintainer · [4 verified tools](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Public listing · Verified Publisher |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Indexed public listing |
@@ -961,6 +963,8 @@ The engine is Python because it is built on sqlglot, which only exists in Python
 | **1.5.0** | SAP HANA is no longer experimental: 133 SAP Business One style questions and 207 attacks on a real HANA, repeated in CI ([guide](docs/HANA.md)) | ✅ |
 | **1.6.0** | Made for ERPs: 400 questions of eleven ERPs, such as SAP Business One, Odoo, Dynamics 365 and Siesa, on real databases, and fixes for what they refused or changed ([guide](docs/ERP.md)) | ✅ |
 | **1.6.1** | Security: fixes from a full review, such as a way to read hidden columns in PostgreSQL. Update from any earlier version ([changelog](CHANGELOG.md)) | ✅ |
+| **1.7.0** | `sqlguardllm init` writes a starter policy for 14 ERP setups, such as SAP Business One, Odoo and Dynamics 365, and the lines of a document follow the filter of the document ([guide](docs/ERP.md)) | ✅ |
+| **1.8.0** | The guard inside any FastMCP server with one line, or without code in mcp-clickhouse ([guide](docs/FASTMCP.md)), and starter policies for ten more ERPs ([guide](docs/ERP.md)) | ✅ |
 | **Toward 1.x** | Optional extras for other projects ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planned |
 
 Details in [docs/ROADMAP.md](docs/ROADMAP.md).

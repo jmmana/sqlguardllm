@@ -59,6 +59,7 @@ from typing_extensions import TypedDict
 from sqlguardllm import __version__
 from sqlguardllm._compiled import Compiled
 from sqlguardllm._cost import ENGINES, CostEstimate, explain_statements, parse_plan
+from sqlguardllm._db_errors import without_values
 from sqlguardllm._names import TableName, find, norm, parse_table_entry
 from sqlguardllm.audit import AuditEvent, AuditLog, audit_catalog, audit_subject
 from sqlguardllm.auth import AuthError, OIDCVerifier, claims_to_context
@@ -1170,6 +1171,7 @@ class _Tools:
             if exc.connection_invalidated:
                 raise self._unavailable(exc) from None
             detail = _first_line(str(exc.orig), self._password) or type(exc.orig).__name__
+            detail = without_values(detail, sql)
             raise ToolError(self._text("rejected_by_db", detail=detail)) from None
         except SQLAlchemyError as exc:
             if delivery is not None:
