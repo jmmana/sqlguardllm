@@ -84,5 +84,5 @@ Para un servidor que no usa FastMCP está el [proxy](PROXY.md), que acepta el mi
 
 - **Solo se revisa el argumento nombrado.** Los demás llegan a la herramienta tal como vinieron.
 - **Las herramientas de `allow` no se filtran.** Una que liste tablas también muestra las que la política oculta.
-- Se rechazan las políticas con `sensitive_tables` o `untrusted_columns`: solo [`sqlguardllm mcp`](MCP.md) sigue lo que una sesión ha leído.
+- Se rechazan las políticas con `sensitive_tables` o `untrusted_columns`: solo [`sqlguardllm mcp`](../MCP.md) sigue lo que una sesión ha leído.
 - Conecta el servidor con un usuario de solo lectura. El guard es una segunda capa.
