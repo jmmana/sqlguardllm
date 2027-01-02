@@ -7,7 +7,7 @@
 
 ### El firewall de SQL para apps y agentes con IA.
 
-Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas. Probado en bases reales de PostgreSQL, SQL Server, MySQL, MariaDB, Oracle, SAP HANA, ClickHouse, Trino, SQLite y DuckDB, con reglas propias para Snowflake y BigQuery ([lista completa](#bases-de-datos-compatibles)). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
+Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas en lista blanca, columnas ocultas bloqueadas, filtros por fila según el usuario y un límite de filas. Probado en bases reales de PostgreSQL, SQL Server, MySQL, MariaDB, Oracle, SAP HANA, ClickHouse, Trino, SQLite y DuckDB, con reglas propias para Snowflake y BigQuery ([lista completa](#bases-de-datos-compatibles)). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
 <a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.6.1"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
@@ -445,7 +445,7 @@ También en CI: un corpus adversarial de 169 casos, fuzzing contra los mismos mo
 
 | | Capacidad | Disponible en | [Garantía 1.x](docs/es/STABILITY.md) |
 |---|---|---|---|
-| 🛡️ | **Garantías de solo lectura**: una sola sentencia, solo una consulta, ninguna escritura a ninguna profundidad, tablas y columnas en lista blanca, funciones prohibidas por dialecto, límite de filas, falla cerrado | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
+| 🛡️ | **Garantías de solo lectura**: una sola sentencia, solo una consulta, ninguna escritura a ninguna profundidad, tablas en lista blanca, columnas ocultas bloqueadas, funciones prohibidas por dialecto, límite de filas, falla cerrado | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
 | 🔑 | **Seguridad por fila**: cada aparición de una tabla se vuelve una tabla derivada filtrada, con los valores del usuario como literales escapados | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
 | 🎭 | **Enmascarado y k-anonimato**: columnas enmascaradas (`null`, `redact`, `hash`, `partial`) y tablas `aggregate_only` | `0.5.0a8`, `1.0.0` | Decisiones del guardián y campos documentados de la política estables |
 | 💸 | **Límites de costo y auditoría**: topes de joins y subconsultas, control de costo con `EXPLAIN`, auditoría en JSONL y OpenTelemetry | `0.5.0a8`, `1.0.0` | La garantía cubre los límites de la política y los campos documentados de los eventos de auditoría. Los formatos de registro y la salida de los exportadores quedan fuera del contrato. |
