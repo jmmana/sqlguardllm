@@ -2,14 +2,15 @@
 
 Two databases hold the same invented ERP: one with the rows of every company, one with only those
 of one company. Each question, guarded and run on the first, must return what the plain question
-returns on the second. SAP Business One on SAP HANA has its own test, ``test_hana_engines.py``.
+returns on the second. Each runs with a policy written by hand and with the starter policy of
+``init --erp``. SAP Business One on SAP HANA has its own test, ``test_hana_engines.py``.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import pytest
@@ -20,6 +21,7 @@ import erp_questions as erp  # noqa: E402
 import more_erp_questions as more  # noqa: E402
 
 from sqlguardllm import Guard, Policy  # noqa: E402
+from sqlguardllm import erp as presets  # noqa: E402
 
 ALL, ONE = "erp_all", "erp_one"
 _TYPES = {
@@ -50,12 +52,42 @@ class Erp:
     questions: tuple[str, ...]
     default_schema: str | None = None
     value: int | str = erp.COMPANY
+    shared_empty: tuple[str, ...] = ()  # there, a row without a company is of every company
+    # lines without a company column of their own: (their column, the parent's key, the parent)
+    through: dict[str, tuple[str, str, str]] = field(default_factory=dict)
 
     def filtered(self) -> dict[str, str]:
         """The tables with rows of several companies, and the column that says whose they are."""
         if isinstance(self.company, dict):
             return self.company
-        return {name: self.company for name, cols in self.columns.items() if self.company in cols}
+        wanted = self.company.casefold()  # OWHS of Business One spells it BPLid
+        return {
+            name: self.company
+            for name, cols in self.columns.items()
+            if wanted in map(str.casefold, cols)
+        }
+
+    def rules(self) -> dict[str, str]:
+        """The row filters written by hand."""
+        rules = {name: f"{column} = {{company}}" for name, column in self.filtered().items()}
+        for name in self.shared_empty:
+            rules[name] = f"({self.company} IS NULL OR {rules[name]})"
+        for name, (column, key, parent) in self.through.items():
+            rules[name] = f"{column} IN (SELECT {key} FROM {_quoted(self, parent)})"
+        return rules
+
+    def own(self, table: str, data: erp.Rows) -> list[tuple[object, ...]]:
+        """The rows of ``table`` that the company may read."""
+        if table in self.through:
+            column, key, parent = self.through[table]
+            at = list(self.columns[parent]).index(key)
+            keys = {row[at] for row in self.own(parent, data)}
+            at = list(self.columns[table]).index(column)
+            return [row for row in data[table] if row[at] in keys]
+        if table not in self.filtered():
+            return data[table]
+        values = (self.value, None) if table in self.shared_empty else (self.value,)
+        return [row for row in data[table] if row[-1] in values]
 
 
 def _last(columns: dict[str, dict[str, str]], *shared: str) -> dict[str, str]:
@@ -66,9 +98,12 @@ ERPS = {
     item.name: item
     for item in (
         Erp("odoo", "postgres", "SQLGUARD_PG_URL", "postgresql+psycopg", erp.ODOO_COLUMNS,
-            erp.odoo_rows, "company_id", erp.ODOO, ALL),
+            erp.odoo_rows, "company_id", erp.ODOO, ALL,
+            shared_empty=("res_partner", "product_template", "stock_location"),
+            through={"product_product": ("product_tmpl_id", "id", "product_template")}),
         Erp("business_one", "tsql", "SQLGUARD_MSSQL_URL", "mssql+pymssql",
-            erp.BUSINESS_ONE_COLUMNS, erp.business_one_rows, "BPLId", erp.BUSINESS_ONE, "dbo"),
+            erp.BUSINESS_ONE_COLUMNS, erp.business_one_rows, "BPLId", erp.BUSINESS_ONE, "dbo",
+            through={"OITW": ("WhsCode", "WhsCode", "OWHS")}),
         Erp("erpnext", "mariadb", "SQLGUARD_MARIADB_URL", "mariadb+pymysql",
             erp.ERPNEXT_COLUMNS, erp.erpnext_rows, "company", erp.ERPNEXT),
         Erp("ebs", "oracle", "SQLGUARD_ORACLE_URL", "oracle+oracledb", erp.EBS_COLUMNS,
@@ -147,14 +182,12 @@ class Database:
                 self.do(statement)
             self.do(_enter(item, space))
             types = _TYPES[item.dialect]
-            for table, data in item.rows().items():
+            rows = item.rows()
+            for table, data in rows.items():
                 columns = item.columns[table]
                 made = ", ".join(f"{name} {types.get(t, t)}" for name, t in columns.items())
                 self.do(f"CREATE TABLE {_quoted(item, table)} ({made})")
-                every = space == ALL or table not in item.filtered()
-                for row in data:
-                    if not every and row[-1] != item.value:
-                        continue
+                for row in data if space == ALL else item.own(table, rows):
                     self.do(f"INSERT INTO {_quoted(item, table)} VALUES ({self._values(row)})")
 
     def _values(self, row: tuple[object, ...]) -> str:
@@ -211,31 +244,68 @@ def _database(item: Erp) -> Database:
     return _OPEN[item.name]
 
 
-def _guard(item: Erp) -> Guard:
+def _by_hand(item: Erp) -> Guard:
     return Guard(
         Policy(
             dialect=item.dialect,
             tables=[_quoted(item, name) for name in item.columns],
             hidden_columns=["res_partner.signup_token"] if item.name == "odoo" else [],
-            row_filters={
-                _quoted(item, name): f"{column} = {{company}}"
-                for name, column in item.filtered().items()
-            },
+            row_filters={_quoted(item, name): rule for name, rule in item.rules().items()},
             default_schema=item.default_schema,
             max_rows=10_000,
         )
     )
 
 
+# The preset of each ERP, and what its tables start with or carry.
+PRESETS: dict[str, tuple[str, str | None]] = {
+    "odoo": ("odoo", None),
+    "business_one": ("sap-business-one", None),
+    "erpnext": ("erpnext", None),
+    "ebs": ("oracle-ebs", None),
+    "business_central": ("dynamics-365-business-central", "CRONUS International Ltd_"),
+    "dynamics": ("dynamics-365-finance", None),
+    "siesa": ("siesa", None),
+    "protheus": ("totvs-protheus", "01"),
+    "dolibarr": ("dolibarr", None),
+    "jde": ("jd-edwards", None),
+    "peoplesoft": ("peoplesoft", None),
+}
+
+
+def _bare(name: str) -> str:
+    """A name as the catalog of a database gives it, without quotes."""
+    return name.strip('[]`"')
+
+
+def _preset(item: Erp, *others: str) -> Guard:
+    """The starter policy of ``init --erp``, on the tables of this database and ``others``."""
+    name, prefix = PRESETS[item.name]
+    found = {
+        _bare(table): [_bare(column) for column in columns]
+        for table, columns in item.columns.items()
+    }
+    found.update({_bare(table): ["No_"] for table in others})
+    draft = presets.draft(name, prefix=prefix, default_schema=item.default_schema, found=found)
+    # Only the row limit changes: the questions are compared with their whole answer.
+    return Guard(Policy.from_dict({**draft.policy, "max_rows": 10_000}))
+
+
 @pytest.mark.parametrize(
-    ("name", "question"),
-    [(item.name, question) for item in ERPS.values() for question in item.questions],
+    ("name", "source", "question"),
+    [  # the ERP goes first: the next one replaces its databases
+        (item.name, source, question)
+        for item in ERPS.values()
+        for source in ("by_hand", "preset")
+        for question in item.questions
+    ],
 )
-def test_the_answer_is_the_one_of_the_company(name: str, question: str) -> None:
+def test_the_answer_is_the_one_of_the_company(name: str, source: str, question: str) -> None:
     item = ERPS[name]
     only_runs = question.startswith("~ ")
     question = question.removeprefix("~ ")
-    result = _guard(item).check(question, {"company": item.value})
+    guard = _by_hand(item) if source == "by_hand" else _preset(item)
+    result = guard.check(question, {"company": item.value})
     assert result.ok and result.sql, result.messages  # decided without the database
 
     database = _database(item)
@@ -243,3 +313,11 @@ def test_the_answer_is_the_one_of_the_company(name: str, question: str) -> None:
     guarded = database.rows(ALL, result.sql)
     if not only_runs:
         assert sorted(guarded) == sorted(expected)
+
+
+def test_the_preset_closes_the_tables_of_the_other_companies() -> None:
+    """Business Central puts the company in the name of the table, so there is no row filter."""
+    item = ERPS["business_central"]
+    other = next(iter(item.columns)).replace("CRONUS International Ltd_", "Other Company")
+    result = _preset(item, other).check(f"SELECT [No_] FROM {other}", {})
+    assert not result.ok

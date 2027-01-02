@@ -429,6 +429,7 @@ PEOPLESOFT_COLUMNS: Columns = {
         "EFFSEQ": "int",
         "DEPTID": "text",
         "COMPANY": "text",
+        "BUSINESS_UNIT": "text",
     },
     "PS_LEDGER": {
         "ACCOUNT": "text",
@@ -446,7 +447,14 @@ def peoplesoft_rows() -> Rows:
     rows: Rows = {name: [] for name in PEOPLESOFT_COLUMNS}
     for number, company in enumerate(("US001", "FRA01")):
         rows["PS_JOB"] += [
-            (f"K{number}{n % 9:03d}", _day(rnd), n % 2, rnd.choice(["10100", "10200"]), company)
+            (
+                f"K{number}{n % 9:03d}",
+                _day(rnd),
+                n % 2,
+                rnd.choice(["10100", "10200"]),
+                company,
+                company,
+            )
             for n in range(40)
         ]
         rows["PS_LEDGER"] += [

@@ -12,6 +12,8 @@ import random
 
 BRANCH = 1
 BY_BRANCH = ("OINV", "INV1", "ORCT", "JDT1")
+# Stock is of the branch of its warehouse: OWHS says which one that is, in ``BPLid``.
+OWN_WAREHOUSES = ("01", "02")
 
 COLUMNS: dict[str, dict[str, str]] = {
     "OINV": {
@@ -39,6 +41,7 @@ COLUMNS: dict[str, dict[str, str]] = {
         "ItemCode": "NVARCHAR(50)", "WhsCode": "NVARCHAR(8)", "OnHand": "DECIMAL(21,6)",
         "IsCommited": "DECIMAL(21,6)", "OnOrder": "DECIMAL(21,6)", "MinStock": "DECIMAL(21,6)",
     },
+    "OWHS": {"WhsCode": "NVARCHAR(8)", "WhsName": "NVARCHAR(100)", "BPLid": "INTEGER"},
     "OITB": {"ItmsGrpCod": "SMALLINT", "ItmsGrpNam": "NVARCHAR(100)"},
     "OSLP": {"SlpCode": "INTEGER", "SlpName": "NVARCHAR(155)"},
     "ORCT": {
@@ -79,6 +82,9 @@ def rows() -> dict[str, list[tuple[object, ...]]]:
         data["OITM"].append((code, f"Artículo {n}", 100 + n % 3, stock, 5 * n, active))
         for warehouse in ("01", "02"):
             data["OITW"].append((code, warehouse, pick.randint(0, 150), n % 4, n % 9, 20))
+    data["OWHS"] = [(code, f"Bodega {code}", BRANCH) for code in OWN_WAREHOUSES]
+    data["OWHS"].append(("03", "Bodega 03", BRANCH + 1))
+    data["OITW"] += [(f"A{n:04d}", "03", 7 * n, n % 4, n % 9, 20) for n in range(1, 16)]
     data["OACT"] = [
         ("1", "Activo", None, 1), ("11", "Caja y bancos", "1", 2), ("1105", "Caja", "11", 3),
         ("4", "Ingresos", None, 1), ("41", "Ventas", "4", 2), ("4135", "Comercio", "41", 3),
