@@ -6,7 +6,7 @@
 
 # sqlguardllm — the SQL firewall for LLM apps
 
-Your model writes SQL. **sqlguardllm** makes sure it can only read what it's allowed to read: one read-only statement, allowlisted tables and columns, row-level filters per user, and a row limit.
+Your model writes SQL. **sqlguardllm** makes sure it can only read what it's allowed to read: one read-only statement, allowlisted tables, hidden columns blocked, row-level filters per user, and a row limit.
 
 ```bash
 pip install sqlguardllm
