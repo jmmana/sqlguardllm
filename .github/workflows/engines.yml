@@ -162,7 +162,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        server: [oracle, mariadb, clickhouse, trino, hana] # each job also runs SQLite and DuckDB
+        server: [postgres, mysql, sqlserver, oracle, mariadb, clickhouse, trino, hana] # and SQLite and DuckDB
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -173,6 +173,12 @@ jobs:
         env:
           SERVERS: ${{ matrix.server }}
         run: sh benchmarks/before_after/run.sh
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attacks-${{ matrix.server }}
+          path: before-after-results
 
   doctor:
     name: doctor on PostgreSQL 16 and SQL Server 2022

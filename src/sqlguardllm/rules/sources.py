@@ -1,9 +1,9 @@
-"""Rule 4: every physical table must be allowlisted; table functions are rejected.
+"""Rule 4: every physical table must be allowlisted; most table functions are rejected.
 
 A row source is a table, a subquery, or a function. A function that only spreads its own arguments
-into rows (``unnest``, ``OPENJSON``, ``FLATTEN``) is fine next to an allowed table. Any other one
-can read whatever its author or the engine lets it read, so it is refused wherever it appears:
-``FROM fn()``, ``LATERAL fn()``, ``CROSS APPLY fn()`` and ``TABLE(fn())``.
+into rows (``unnest``, ``OPENJSON``, ``FLATTEN``) is fine, and the column rules check those
+arguments. Any other one can read whatever its author or the engine lets it read, so it is refused
+wherever it appears: ``FROM fn()``, ``LATERAL fn()``, ``CROSS APPLY fn()`` and ``TABLE(fn())``.
 """
 
 from __future__ import annotations
@@ -97,6 +97,31 @@ _ROW_FUNCTIONS = frozenset(
         "xmltable",
     }
 )
+# The ones each engine has built in and that may be written as a table: ``FROM generate_series()``.
+_JSON_TABLE = {"json_table": "JSONTable"}
+_FROM_FUNCTIONS: dict[str, dict[str, str]] = {
+    "postgres": {
+        "generate_series": "GenerateSeries",
+        "unnest": "Unnest",
+        **dict.fromkeys(
+            [
+                "generate_subscripts", "json_array_elements", "json_array_elements_text",
+                "json_each", "json_each_text", "json_object_keys", "json_to_record",
+                "json_to_recordset", "jsonb_array_elements", "jsonb_array_elements_text",
+                "jsonb_each", "jsonb_each_text", "jsonb_object_keys", "jsonb_path_query",
+                "jsonb_path_query_tz", "jsonb_to_record", "jsonb_to_recordset", "regexp_matches",
+                "regexp_split_to_table", "string_to_table",
+            ],
+            "",
+        ),
+    },
+    "tsql": {"generate_series": "GenerateSeries", "openjson": "OpenJSON", "string_split": ""},
+    "mysql": _JSON_TABLE,
+    "mariadb": _JSON_TABLE,
+    "oracle": _JSON_TABLE,
+}  # fmt: skip
+# Engines without the word ``RECURSIVE``: a ``WITH`` query that names itself is recursive.
+_IMPLICIT_RECURSION = frozenset({"oracle", "tsql"})
 # The schema of the engine's own functions; under any other one the function is somebody else's.
 _BUILTIN_SCHEMAS = frozenset({"pg_catalog"})
 
@@ -156,6 +181,23 @@ def _only_spreads_arguments(node: object, compiled: Compiled) -> bool:
     return any(cls.__name__ in _ROW_NODES for cls in type(node).__mro__)
 
 
+def _spreads_arguments_as_table(table: exp.Table, compiled: Compiled) -> bool:
+    """Whether ``FROM fn(...)`` is a built-in of this engine that reads only its arguments."""
+    functions = _FROM_FUNCTIONS.get(compiled.dialect_name, {})
+    schema = table.args.get("db")
+    if table.args.get("catalog") or (
+        schema is not None and not (schema.name in _BUILTIN_SCHEMAS and functions)
+    ):
+        return False
+    call = table.this
+    if isinstance(call, exp.Anonymous):
+        written = call.this
+        if isinstance(written, exp.Identifier) and written.quoted and written.name not in functions:
+            return False  # a quoted name in other letters is somebody else's function
+        return call.name.lower() in functions
+    return any(cls.__name__ in functions.values() for cls in type(call).__mro__)
+
+
 def _is_allowlisted(node: exp.Expression, compiled: Compiled) -> bool:
     """Whether the policy names this function in ``allowed_functions`` (allowlist mode)."""
     call = node.expression if isinstance(node, exp.Dot) else node
@@ -190,6 +232,32 @@ def _same_name(one: exp.Identifier, other: exp.Identifier, dialect_name: str) ->
         return True
     fold = _FOLDS.get(dialect_name)
     return fold is not None and fold(one.this) == one.this
+
+
+def mark_recursion(root: exp.Expression, dialect_name: str) -> list[exp.With]:
+    """Mark the ``WITH`` queries that SQL Server and Oracle run as recursive.
+
+    Only a union that reads its own unqualified name, written the same way. Any other reference
+    to that name stays what it was for the rules: a table. Returns the ones it marked: the mark
+    is for the rules, and Oracle does not take the word.
+    """
+    marked: list[exp.With] = []
+    if dialect_name not in _IMPLICIT_RECURSION:
+        return marked
+    for with_ in root.find_all(exp.With):
+        for cte in with_.expressions:
+            alias = cte.args.get("alias")
+            if not isinstance(cte.this, exp.Union) or not isinstance(alias, exp.TableAlias):
+                continue
+            if any(
+                isinstance(table.this, exp.Identifier)
+                and not table.args.get("db")
+                and _same_name(alias.this, table.this, dialect_name)
+                for table in cte.this.find_all(exp.Table)
+            ):
+                with_.set("recursive", True)
+                marked.append(with_)
+    return marked
 
 
 def _is_cte_reference(table: exp.Table, dialect_name: str) -> bool:
@@ -339,6 +407,8 @@ def collect_sources(
                     violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, detail, lang))
                 continue
             if not isinstance(table.this, exp.Identifier):
+                if _spreads_arguments_as_table(table, compiled):
+                    continue
                 shown = table.this if isinstance(table.this, exp.Expression) else table
                 fragment = shown.sql(dialect=compiled.dialect_name)[:80]
                 violations.append(violation(ViolationCode.TABLE_NOT_ALLOWED, fragment, lang))

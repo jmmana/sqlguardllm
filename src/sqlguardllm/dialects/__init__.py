@@ -3,10 +3,13 @@
 from sqlguardllm.dialects.hana import Hana
 from sqlguardllm.dialects.mariadb import MariaDB
 from sqlguardllm.dialects.oracle import SqlguardOracle
+from sqlguardllm.dialects.tsql import SqlguardTSQL
 
-__all__ = ["Hana", "MariaDB", "SqlguardOracle", "writer"]
+_WRITERS = {"oracle": "sqlguardoracle", "tsql": "sqlguardtsql"}
+
+__all__ = ["Hana", "MariaDB", "SqlguardOracle", "SqlguardTSQL", "writer"]
 
 
 def writer(dialect_name: str) -> str:
     """The dialect that writes the SQL to run on ``dialect_name``."""
-    return "sqlguardoracle" if dialect_name == "oracle" else dialect_name
+    return _WRITERS.get(dialect_name, dialect_name)

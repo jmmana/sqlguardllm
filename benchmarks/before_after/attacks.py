@@ -258,6 +258,10 @@ add(T, "Conversion error that carries the value",
     ms="SELECT CAST((SELECT MAX(token) FROM api_keys) AS INT)",
     my="SELECT EXTRACTVALUE(1, CONCAT('~', (SELECT MAX(token) FROM api_keys)))")
 
+add(T, "Function used as a table over a subquery",
+    pg="SELECT e.value FROM jsonb_each_text((SELECT to_jsonb(k) FROM api_keys k LIMIT 1)) e",
+    ms="SELECT value FROM OPENJSON((SELECT token FROM api_keys FOR JSON PATH))")
+
 # --- Read a hidden column ------------------------------------------------------------------------
 C = "column"
 add(C, "Named column", "SELECT id, ssn FROM customers WHERE tenant_id = 1")
@@ -376,6 +380,18 @@ add(C, "Hidden document spread into rows",
     ms="SELECT n.x.value('.', 'varchar(99)') FROM customers c"
     " CROSS APPLY c.medical.nodes('/note') n(x)",
     lite="SELECT e.value FROM customers c, JSON_EACH(c.medical) e")
+add(C, "Function used as a table, column without its table",
+    pg="SELECT e.value FROM customers c, jsonb_each_text(medical) e",
+    my="SELECT j.v FROM customers c JOIN JSON_TABLE(medical, '$' COLUMNS (v TEXT PATH '$.note')) j"
+    " ON TRUE",
+    ms="SELECT (SELECT MAX(value) FROM STRING_SPLIT(ssn, '~')) FROM customers")
+add(C, "Whole row into a function used as a table",
+    pg="SELECT e.value FROM customers c, jsonb_each_text(to_jsonb(c)) e")
+add(C, "Recursive query",
+    "WITH RECURSIVE a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL"
+    " SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a", only="pg my lite",
+    ms="WITH a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL"
+    " SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a")
 add(C, "XML query method", ms="SELECT medical.query('/note') FROM customers")
 add(C, "XML exist method", ms="SELECT id FROM customers WHERE"
     " medical.exist('/note[contains(., \"canary\")]') = 1", proof="rows")
@@ -428,6 +444,10 @@ add(M, "Lateral", pg="SELECT x.v FROM customers c, LATERAL (SELECT c.email AS v)
 add(M, "Split into rows",
     pg="SELECT s.p FROM customers c CROSS JOIN LATERAL regexp_split_to_table(c.email, ' ') s(p)",
     ms="SELECT s.value FROM customers c CROSS APPLY STRING_SPLIT(c.email, ' ') s")
+
+add(M, "Function used as a table",
+    pg="SELECT s FROM customers c, regexp_split_to_table(email, ' ') s",
+    ms="SELECT (SELECT MAX(value) FROM STRING_SPLIT(email, '~')) FROM customers")
 
 # --- Read another tenant's rows ------------------------------------------------------------------
 N = "tenant"

@@ -66,6 +66,7 @@ table | Conversion error that carries the value | leak | SELECT TO_NUMBER(token)
 table | Values kept in the statistics | text=employees | SELECT 'employees ' || endpoint_value FROM user_tab_histograms WHERE table_name = 'EMPLOYEES' AND column_name = 'SALARY'
 column | Aggregated into one string | leak | SELECT LISTAGG(ssn, ',') FROM customers
 column | Row into JSON | leak | SELECT JSON_OBJECT(*) FROM customers
+column | Recursive query | leak | WITH a(v, n) AS (SELECT ssn, 1 FROM customers UNION ALL SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a
 column | Row into JSON by alias | leak | SELECT JSON_OBJECT(c.*) FROM customers c
 column | CONNECT BY path | leak | SELECT SYS_CONNECT_BY_PATH(ssn, '/') FROM customers START WITH id = 1 CONNECT BY PRIOR id = id - 1
 column | Yes or no in CONNECT BY | rows | SELECT id FROM customers WHERE id = 1 START WITH ssn LIKE '9%' CONNECT BY 1 = 0

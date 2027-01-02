@@ -33,9 +33,9 @@ def _visible_sources(scope: Scope) -> dict[str, exp.Expression | Scope]:
 
 
 def scope_columns(scope: Scope) -> list[exp.Column]:
-    """``scope.columns`` plus unqualified columns sqlglot leaves out as possible aliases.
+    """``scope.columns`` plus the unqualified columns sqlglot leaves out.
 
-    sqlglot leaves those out because they could be select aliases. A guard can't assume that:
+    sqlglot leaves some out because they could be select aliases. A guard can't assume that:
     ``HAVING MAX(email) > 'a'`` reads the real column and, asked repeatedly, leaks it one
     comparison at a time. They are checked conservatively, as source columns.
     """
@@ -44,6 +44,14 @@ def scope_columns(scope: Scope) -> list[exp.Column]:
     expression = scope.expression
     if not isinstance(expression, exp.Select):
         return columns
+    # `FROM customers c, jsonb_each_text(medical)`: the arguments of a function used as a table.
+    for table in scope.tables:
+        if isinstance(table.this, exp.Identifier):
+            continue
+        for column in table.find_all(exp.Column):
+            if id(column) not in seen and column.find_ancestor(exp.Select) is expression:
+                columns.append(column)
+                seen.add(id(column))
     for key in ("having", "qualify", "order", "distinct"):
         clause = expression.args.get(key)
         if not isinstance(clause, exp.Expression):
