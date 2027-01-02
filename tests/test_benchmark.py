@@ -51,6 +51,17 @@ def test_fails_over_budget(bench: ModuleType) -> None:
     assert bench.main(["--rounds", "1", "--per-round", "1", "--budget-ms", "0.000001"]) == 1
 
 
+def test_warn_budget_reports_without_failing(
+    bench: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["--rounds", "1", "--per-round", "1", "--budget-ms", "0.000001", "--warn-budget"]
+    assert bench.main(args) == 0
+    assert (
+        "::warning title=Performance budget::Over budget: select_one_table"
+        in capsys.readouterr().out
+    )
+
+
 def test_compare_flags_regressions_over_the_threshold(bench: ModuleType, tmp_path: Path) -> None:
     def save(name: str, medians: dict[str, float]) -> Path:
         path = tmp_path / name

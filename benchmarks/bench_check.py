@@ -486,6 +486,9 @@ def run_command(args: argparse.Namespace) -> int:
     slow = [t for t in timings if t.over_budget]
     if slow and not args.no_budget:
         names = ", ".join(f"{t.name} ({t.median_ms:.3f} > {t.budget_ms:g} ms)" for t in slow)
+        if args.warn_budget:
+            print(f"::warning title=Performance budget::Over budget: {names}")
+            return 0
         print(f"\nOver budget: {names}", file=sys.stderr)
         return 1
     return 0
@@ -516,6 +519,11 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     parser.add_argument("--warmup", type=int, default=20, help="untimed calls per case first")
     parser.add_argument("--budget-ms", type=float, default=BUDGET_MS)
     parser.add_argument("--no-budget", action="store_true", help="report only, never fail")
+    parser.add_argument(
+        "--warn-budget",
+        action="store_true",
+        help="over budget is a GitHub Actions warning, not a failure",
+    )
     parser.add_argument("--json", help="write the timings to this file")
     parser.add_argument("--summary", help="append a Markdown report to this file")
     sub = parser.add_subparsers(dest="command")

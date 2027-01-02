@@ -1,8 +1,8 @@
 name: Benchmark
 
-# Performance budget of Guard.check() (docs/DESIGN.md#performance-budget): the median of every
-# typical query must stay under the budget, and on pull requests no query may get more than
-# 25 % slower than on the base branch. Both branches run on the same runner, interleaved
+# Performance budget of Guard.check() (docs/DESIGN.md#performance-budget). On pull requests no
+# query may get more than 25 % slower than on the base branch: that is what fails the check.
+# A median over the budget is only a warning, because it depends on the runner. Both branches run on the same runner, interleaved
 # (head, base, base, head), and the fastest median per side is compared.
 on:
   push:
@@ -20,6 +20,7 @@ concurrency:
 env:
   # The budget is 2 ms on a laptop. ubuntu-latest (AMD EPYC 7763) runs check() about 2.3 times
   # slower than an Apple M4 Pro, and five joins take 3.2-3.4 ms there, so the runner gets 4 ms.
+  # Some runners are slower still, so going over it warns and does not fail.
   # See docs/DESIGN.md#performance-budget before changing it.
   BUDGET_MS: "4"
 
@@ -48,7 +49,7 @@ jobs:
       - name: Budget
         run: |
           uv run --frozen --directory head python benchmarks/bench_check.py \
-            --budget-ms "$BUDGET_MS" --json "$RUNNER_TEMP/head-1.json" --summary "$GITHUB_STEP_SUMMARY"
+            --budget-ms "$BUDGET_MS" --warn-budget --json "$RUNNER_TEMP/head-1.json" --summary "$GITHUB_STEP_SUMMARY"
       - name: Regression against the base branch
         if: github.event_name == 'pull_request' && !cancelled()
         run: |
