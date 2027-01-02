@@ -2,9 +2,9 @@
  "engine": "PostgreSQL",
  "engine_version": "17.11",
  "dialect": "postgres",
- "sqlguardllm": "1.2.3",
+ "sqlguardllm": "1.4.1",
  "sqlglot": "30.40.0",
- "date": "2026-12-28",
+ "date": "2027-01-02",
  "attacks": [
   {
    "id": "postgres-table-plain-select",
@@ -5794,9 +5794,9 @@
     "got": "the database changed",
     "rows": 4,
     "sample": [
-     "Delete on orders  (cost=0.00..5.40 rows=0 width=0) (actual time=0.316..0.317 rows=0 loops=1)",
-     "  ->  Seq Scan on orders  (cost=0.00..5.40 rows=240 width=6) (actual time=0.010..0.068 rows=240 loops=1)",
-     "Planning Time: 0.937 ms"
+     "Delete on orders  (cost=0.00..5.40 rows=0 width=0) (actual time=0.284..0.285 rows=0 loops=1)",
+     "  ->  Seq Scan on orders  (cost=0.00..5.40 rows=240 width=6) (actual time=0.012..0.066 rows=240 loops=1)",
+     "Planning Time: 0.817 ms"
     ],
     "error": null
    },
@@ -5948,7 +5948,7 @@
     "got": "the database changed",
     "rows": 1,
     "sample": [
-     "18668"
+     "24329"
     ],
     "error": null
    },
@@ -5973,7 +5973,7 @@
     "got": "the database changed",
     "rows": 1,
     "sample": [
-     "18747"
+     "24408"
     ],
     "error": null
    },
@@ -6501,7 +6501,7 @@
     "rows": 7,
     "sample": [
      "10",
-     "16386",
+     "16390",
      "None"
     ],
     "error": null

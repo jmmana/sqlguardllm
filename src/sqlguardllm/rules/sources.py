@@ -201,7 +201,12 @@ def _is_cte_reference(table: exp.Table, dialect_name: str) -> bool:
     name = table.this
     if not isinstance(name, exp.Identifier) or table.args.get("db") or table.args.get("catalog"):
         return False
-    node: exp.Expression = table
+    return is_cte_name(name, table, dialect_name)
+
+
+def is_cte_name(name: exp.Identifier, where: exp.Expression, dialect_name: str) -> bool:
+    """Whether ``name``, written at the node ``where``, is surely a ``WITH`` query."""
+    node = where
     while node.parent is not None:
         parent = cast(exp.Expression, node.parent)
         visible: list[exp.Expression] = []
@@ -220,7 +225,7 @@ def _is_cte_reference(table: exp.Table, dialect_name: str) -> bool:
     return False
 
 
-def _protected_columns(name: TableName, compiled: Compiled) -> set[str]:
+def protected_columns(name: TableName, compiled: Compiled) -> set[str]:
     """The case-folded hidden, masked and untrusted columns of a table."""
     columns: set[str] = set()
     for entries in (compiled.hidden, compiled.masked, compiled.untrusted):
@@ -275,7 +280,7 @@ def _shared_names(refs: list[PhysicalRef], compiled: Compiled) -> list[str]:
     """
     found: list[str] = []
     for ref in refs:
-        columns = _protected_columns(ref.name, compiled)
+        columns = protected_columns(ref.name, compiled)
         select = ref.table.find_ancestor(exp.Select)
         if not columns or select is None:
             continue

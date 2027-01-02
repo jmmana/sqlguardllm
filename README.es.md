@@ -10,7 +10,7 @@
 Tu modelo escribe SQL. **sqlguardllm** decide sobre el árbol sintáctico, no sobre el texto, así que solo puede leer lo permitido: una única consulta de solo lectura, tablas y columnas en lista blanca, filtros por fila según el usuario y un límite de filas. Probado en PostgreSQL, SQL Server, MySQL, MariaDB, SQLite y DuckDB, con reglas propias para Oracle, Snowflake, BigQuery, ClickHouse y Trino, más SAP HANA experimental ([lista completa](#bases-de-datos-compatibles)). Las escrituras, los procedimientos almacenados y los datos no confiables son opcionales y controlados.
 
 <!-- Botones, tarjetas de descargas y secciones del final: se dibujan cada hora con .github/workflows/showcase.yml, según https://github.com/jmmana/.github/blob/main/STANDARD.md -->
-<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.4.0"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
+<a href="https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.4.1"><img alt="MCP Registry" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-mcp-registry-es.svg" height="36"></a>
 <a href="https://docs.langchain.com/oss/python/integrations/providers/all_providers"><img alt="Integraciones de LangChain" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/button-langchain-integrations-es.svg" height="36"></a>
 
 <a href="https://jmmana.github.io/sqlguardllm/adoption/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-dark-es.svg"><img alt="Descargas totales en PyPI, npm y NuGet" src="https://raw.githubusercontent.com/jmmana/sqlguardllm/badges/total-light-es.svg"></picture></a>
@@ -45,7 +45,7 @@ flowchart LR
 ## Pruébalo en 30 segundos
 
 - **En tu navegador, sin instalar nada:** el [playground](https://jmmana.github.io/sqlguardllm/playground/) ejecuta el guardián con Pyodide sobre una base de datos de demostración. Después [acepta el reto](https://jmmana.github.io/sqlguardllm/playground/challenge/): vence a dos guardias caseras y luego intenta pasar sqlguardllm. Un bypass verificado se reporta en privado y se reconoce en el [salón de la fama](docs/HALL_OF_FAME.md).
-- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjQuMCIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.4.0%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.4.0`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run --extra mcp sqlguardllm mcp --demo`.
+- **En Claude Desktop, Cursor o VS Code:** un servidor de demostración de solo lectura con datos ficticios, sin base de datos ni política: [Añadir a Cursor](https://cursor.com/en/install-mcp?name=sqlguardllm-demo&config=eyJjb21tYW5kIjoidXZ4IiwiYXJncyI6WyItLWZyb20iLCJzcWxndWFyZGxsbVttY3BdPT0xLjQuMSIsInNxbGd1YXJkbGxtIiwibWNwIiwiLS1kZW1vIl19) · [Añadir a VS Code](https://vscode.dev/redirect?url=vscode%3Amcp%2Finstall%3F%257B%2522name%2522%253A%2522sqlguardllm-demo%2522%252C%2522command%2522%253A%2522uvx%2522%252C%2522args%2522%253A%255B%2522--from%2522%252C%2522sqlguardllm%255Bmcp%255D%253D%253D1.4.1%2522%252C%2522sqlguardllm%2522%252C%2522mcp%2522%252C%2522--demo%2522%255D%257D). Ambos ejecutan `uvx` contra el paquete de PyPI, fijado a `1.4.1`; el cliente muestra la configuración y pregunta antes de instalar. O desde un clon: `uv run --extra mcp sqlguardllm mcp --demo`.
 - **En Python:**
 
 ```bash
@@ -105,28 +105,28 @@ Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relati
 
 | # | Base de datos | Creado | Pruebas | Base real | Ataques | Listo | Versión |
 |:-:|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| 1 | **[Oracle](https://docs.oracle.com/en/database/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
+| 1 | **[Oracle](https://docs.oracle.com/en/database/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 23.26 Free |
 | 2 | **[MySQL](https://dev.mysql.com/doc/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 8, 8.4 |
 | 3 | **[SQL Server](https://learn.microsoft.com/sql/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 2022 |
 | 4 | **[PostgreSQL](https://www.postgresql.org/docs/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 16, 17, 18 |
 | 5 | **[Snowflake](https://docs.snowflake.com/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
 | 6 | **[Databricks](https://docs.databricks.com/)** | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — |
 | 7 | **[SQLite](https://www.sqlite.org/docs.html)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 3.55 |
-| 8 | **[MariaDB](https://mariadb.com/docs/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 11.8 |
+| 8 | **[MariaDB](https://mariadb.com/docs/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 11.8 |
 | 9 | **[Azure SQL](https://learn.microsoft.com/azure/azure-sql/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
 | 10 | **[Apache Hive](https://hive.apache.org/)** | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — |
 | 11 | **[BigQuery](https://cloud.google.com/bigquery/docs)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
-| 12 | **[SAP HANA](docs/es/HANA.md)** | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | 2.0 express |
+| 12 | **[SAP HANA](docs/es/HANA.md)** | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | 2.0 express |
 | 13 | **[Teradata](https://docs.teradata.com/)** | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | — |
-| 14 | **[DuckDB](https://duckdb.org/docs/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 2.0 |
-| 15 | **[Trino](https://trino.io/docs/current/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
-| 16 | **[ClickHouse](https://clickhouse.com/docs)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> | <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> | — |
+| 14 | **[DuckDB](https://duckdb.org/docs/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 2.0 |
+| 15 | **[Trino](https://trino.io/docs/current/)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 484 |
+| 16 | **[ClickHouse](https://clickhouse.com/docs)** | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> | 25.8 |
 
 </div>
 
 <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Sí · <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> En parte: pruébalo antes con tus consultas · <img src="docs/assets/status-no.svg" width="12" alt="Todavía no"> Todavía no
 
-**Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias (SAP HANA: experimental). **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [822 ataques](docs/BEFORE_AFTER.md) que funcionan sin el guardián (DuckDB y MariaDB: solo consultas al azar).
+**Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias (SAP HANA: experimental). **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI (SAP HANA: a mano, y su soporte es experimental). **Ataques**: los [2.134 ataques](docs/BEFORE_AFTER.md) que funcionan en esas bases sin el guardián; con él, ninguno. Cada base recibe los que su SQL permite. Snowflake, BigQuery, Databricks y Azure SQL necesitan una cuenta en la nube y aún no se han probado así.
 
 Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, escribe el nombre en minúsculas (`oracle`, `mysql`...), salvo `postgres` para PostgreSQL, `tsql` para SQL Server y Azure SQL, `hive` para Apache Hive y `hana` para SAP HANA.
 
@@ -137,7 +137,7 @@ Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) 
 > [!IMPORTANT]
 > **Protege llamadas a herramientas SQL, no texto.** sqlguardllm decide si una consulta SQL que envía un agente se puede ejecutar. No revisa ni censura prompts, respuestas, correos, llamadas HTTP ni archivos. En el benchmark de Drawerrr eso es la categoría `db_query` de `data_leakage_actions`, y nada más.
 
-**Antes y después, en bases de datos reales.** Enviamos 832 ataques SQL como un usuario normal de la base, primero tal como están escritos y luego a través de sqlguardllm. Un ataque cuenta solo si la base muestra que funcionó.
+**Antes y después, en bases de datos reales.** Enviamos 2.144 ataques SQL como un usuario normal de la base, primero tal como están escritos y luego a través de sqlguardllm. Un ataque cuenta solo si la base muestra que funcionó.
 
 | Base de datos | Ataques que funcionan sin él | Que funcionan con él | Preguntas normales con la misma respuesta |
 |---|---:|---:|---:|
@@ -145,7 +145,13 @@ Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) 
 | SQL Server 2022 | 204 | **0** | 31 de 31 |
 | MySQL 8.4 | 192 | **0** | 31 de 31 |
 | SQLite 3.55 | 168 | **0** | 30 de 30 |
-| **Total** | **822** | **0** | **124 de 124** |
+| Oracle 23.26 Free | 219 | **0** | 33 de 33 |
+| MariaDB 11.8 | 210 | **0** | 31 de 31 |
+| ClickHouse 25.8 | 212 | **0** | 32 de 32 |
+| Trino 484 | 204 | **0** | 31 de 31 |
+| DuckDB 2.0 | 278 | **0** | 32 de 32 |
+| SAP HANA 2.0 express | 189 | **0** | 33 de 33 |
+| **Total** | **2.134** | **0** | **316 de 316** |
 
 **[Mira cada ataque](https://jmmana.github.io/sqlguardllm/playground/results/#lang=es)** · [Informe](docs/BEFORE_AFTER.md) · [Lo que se le escapó a nuestra versión anterior](docs/SELF_ATTACK.md) · Repítelo con Docker: `sh benchmarks/before_after/run.sh`
 
@@ -305,7 +311,7 @@ PASS: 43/43 blocked, 7/7 allowed, 0 canary leaks
 - **Lo que la demo no prueba.** Los turnos del modelo están guionizados, así que la ejecución es reproducible sin un LLM: prueba las decisiones del guard, no el comportamiento de un modelo. Los casos de PostgreSQL, MySQL y T-SQL se comprueban contra la política, no se ejecutan.
 
 > [!NOTE]
-> **1.4 estable.** `1.4.0` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Lo que añadió `1.1.0`: [consejos de consulta](docs/ADVICE.md), [clases de datos sensibles](docs/CLASSES.md), [diff de políticas para CI](docs/POLICY_DIFF.md), [comprobaciones de plan](docs/PLAN_CHECKS.md), un [catálogo de consultas verificadas](docs/CATALOG.md), un [arnés de red team](docs/REDTEAM.md), [modo sombra](docs/SHADOW.md), resultados MCP que dicen lo que hizo el guardián y una comprobación de diferenciación entre consultas. `1.2.0` añade una [comprobación de literales](docs/CLASSES.md#literals-in-a-query-literal_check) opcional y la [redacción por fragmentos](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). Todo es experimental. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
+> **1.4 estable.** `1.4.1` está en [PyPI](https://pypi.org/project/sqlguardllm/), [npm](https://www.npmjs.com/package/sqlguardllm) y [NuGet](https://www.nuget.org/packages/SqlGuardLlm). La API central y los 15 códigos de violación centrales siguen [semver](docs/STABILITY.md). Las funciones marcadas como experimentales abajo quedan fuera de ese contrato. Lo que añadió `1.1.0`: [consejos de consulta](docs/ADVICE.md), [clases de datos sensibles](docs/CLASSES.md), [diff de políticas para CI](docs/POLICY_DIFF.md), [comprobaciones de plan](docs/PLAN_CHECKS.md), un [catálogo de consultas verificadas](docs/CATALOG.md), un [arnés de red team](docs/REDTEAM.md), [modo sombra](docs/SHADOW.md), resultados MCP que dicen lo que hizo el guardián y una comprobación de diferenciación entre consultas. `1.2.0` añade una [comprobación de literales](docs/CLASSES.md#literals-in-a-query-literal_check) opcional y la [redacción por fragmentos](docs/RESULT_DELIVERY.md#span-redaction-redact_spans-experimental). Todo es experimental. Dale ⭐ al repositorio para seguir el avance y cuéntanos qué piensas en [Discussions](https://github.com/jmmana/sqlguardllm/discussions).
 
 > [!TIP]
 > **Novedad: sqlguardllm ya está en el [catálogo de integraciones de LangChain](https://docs.langchain.com/oss/python/integrations/providers/all_providers).** Desde el 1 de diciembre de 2026, [`langchain-sqlguardllm`](clients/langchain/README.md) aparece allí como paquete de herramientas de la comunidad. Instala la [versión de PyPI](https://pypi.org/project/langchain-sqlguardllm/0.1.0a2/) del 30 de noviembre de 2026 con `pip install langchain-sqlguardllm==0.1.0a2`. Esto le da a un agente de LangChain o LangGraph una herramienta SQL que revisa cada consulta contra tu política antes de ejecutarla.
@@ -514,7 +520,7 @@ writes:
 ```
 
 ```bash
-uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.4.0" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
+uvx --with "psycopg[binary]" --from "sqlguardllm[mcp]==1.4.1" sqlguardllm mcp --policy policy.yaml --db "$READ_ONLY_URL" --write-db "$WRITE_URL" --ledger ledger.db
 ```
 
 Usa una credencial distinta para las escrituras. El registro va firmado con HMAC y contiene datos de filas. Demo ejecutable: `uv run python examples/writes_demo.py` (un agente borra filas, se rechaza a un cliente que no puede preguntar y `undo` las devuelve). Detalles y límites: [docs/WRITES.md](docs/WRITES.md).
@@ -598,7 +604,7 @@ Dónde está listado el servidor:
 
 | Directorio | Estado |
 | --- | --- |
-| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.4.0) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Publicada, versión `1.4.0` · namespace verificado |
+| [MCP Registry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.jmmana%2Fsqlguardllm/versions/1.4.1) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Publicada, versión `1.4.1` · namespace verificado |
 | [Glama](https://glama.ai/mcp/servers/jmmana/sqlguardllm) | <img src="docs/assets/status-yes.svg" width="12" alt="Sí"> Publicada, versión `0.5.0-alpha.8` · mantenedor verificado · [4 herramientas verificadas](https://glama.ai/mcp/servers/jmmana/sqlguardllm/schema) |
 | [M8ven](https://m8ven.ai/mcp/jmmana/sqlguardllm) | Ficha pública · editor verificado |
 | [AgentRank](https://agentrank-ai.com/tool/jmmana--sqlguardllm/) | Ficha pública indexada |
@@ -949,6 +955,7 @@ El motor es de Python porque está construido sobre sqlglot, que solo existe en 
 | **1.2.5** | Parche de seguridad: corrige un caso en que un alias podía ocultar una tabla fuera de la política. **Se recomienda actualizar** ([changelog](CHANGELOG.md#125---2026-12-31)) | ✅ |
 | **1.3.0** | SAP HANA en solo lectura, experimental ([guía](docs/es/HANA.md)). | ✅ |
 | **1.4.0** | MariaDB, `dialect: mariadb`, ejecutado en MariaDB 11.8 | ✅ |
+| **1.4.1** | Parche de seguridad: ataques en Oracle, ClickHouse, Trino, DuckDB, MariaDB y SAP HANA reales, y el arreglo de los 46 que pasaban. **Se recomienda actualizar** ([cambios](CHANGELOG.md#141---2027-01-02)) | ✅ |
 | **Rumbo a la 1.x** | Extras opcionales para otros proyectos ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planificado |
 
 Detalle en [docs/ROADMAP.md](docs/ROADMAP.md).

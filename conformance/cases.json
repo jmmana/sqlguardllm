@@ -11098,7 +11098,7 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT i.id, l.qty FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) i INNER JOIN LATERAL TABLE(i.lines) AS l FETCH FIRST 1000 ROWS ONLY"
+      "sql": "SELECT i.id, l.qty FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) i CROSS APPLY TABLE(i.lines) l FETCH FIRST 1000 ROWS ONLY"
      },
      "id": "oracle-apply-nested-table",
      "not_contains": [],
@@ -16878,7 +16878,7 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT * FROM (SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o) AS sqlguard_rows LIMIT 1000"
+      "sql": "SELECT o.id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS o UNION ALL SELECT o.id FROM branches AS o LIMIT 1000"
      },
      "id": "names-trino-alias-reused-across-union",
      "not_contains": [],

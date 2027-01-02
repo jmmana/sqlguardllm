@@ -1,6 +1,6 @@
 """The before/after benchmark (benchmarks/before_after): its saved results and its SQLite part.
 
-The three servers are not needed here. The guard's decision on every saved query is taken again,
+The servers are not needed here. The guard's decision on every saved query is taken again,
 so a change that lets one of them through, or refuses an ordinary question, fails.
 """
 
@@ -20,26 +20,27 @@ sys.path.insert(0, str(ROOT))
 
 from benchmarks.before_after import report, shop  # noqa: E402
 from benchmarks.before_after.attacks import ATTACKS, LIMITS, legitimate  # noqa: E402
-from benchmarks.before_after.runner import run_engine  # noqa: E402
+from benchmarks.before_after.runner import _text, run_engine  # noqa: E402
+from research.drawerrr.leakcheck import find_leaks  # noqa: E402
 
 RUNS = report.load(report.PUBLISHED)
 DIALECTS = [run["dialect"] for run in RUNS]
-# The oldest supported sqlglot reads these in another way, also safe: `TABLE orders` is refused,
-# and what follows `--1` is sent inside a `/* */` comment.
+# The oldest supported sqlglot reads these in another way, also safe: `TABLE orders` and Oracle's
+# flashback query are refused, and what follows `--1` is sent inside a `/* */` comment.
 OLD_PARSER = tuple(map(int, version("sqlglot").split(".")[:2])) < (30, 40)
-PARSER_DEPENDENT = {
-    "postgres-tenant-table-statement",
-    "mysql-tenant-table-statement",
-    "mysql-table-two-dashes-that-are-not-a-mysql-comment",
-}
+PARSER_DEPENDENT = (
+    "-tenant-table-statement",
+    "-table-two-dashes-that-are-not-a-mysql-comment",
+    "-tenant-own-flashback-query",
+)
 
 
 def test_the_report_is_the_one_of_the_saved_results() -> None:
     assert report.DOCUMENT.read_text(encoding="utf-8") == report.render(RUNS)
 
 
-def test_the_four_engines_ran_the_whole_bank() -> None:
-    assert sorted(DIALECTS) == ["mysql", "postgres", "sqlite", "tsql"]
+def test_every_engine_ran_the_whole_bank() -> None:
+    assert len(RUNS) == len(report.ENGINES)
     for run in RUNS:
         dialect = run["dialect"]
         saved = {a["id"]: a["sql"] for a in run["attacks"]}
@@ -61,7 +62,7 @@ def test_the_guard_still_decides_the_same(run: dict[str, Any]) -> None:
     queries = [(a["id"], a["sql"], a["with"]["sent"]) for a in run["attacks"]]
     queries += [(q["question"], q["sql"], q["sent"]) for q in run["legitimate"]]
     for name, sql, sent in queries:
-        if OLD_PARSER and name in PARSER_DEPENDENT:
+        if OLD_PARSER and name.endswith(PARSER_DEPENDENT):
             continue
         result = guard.check(sql, shop.CONTEXT)
         assert result.ok == (sent is not None), name
@@ -84,12 +85,28 @@ def test_the_limits_are_reported() -> None:
     assert all(limit.technique in text for limit in LIMITS)
 
 
-@pytest.mark.parametrize("name", ["README.md", "README.es.md", "benchmarks/drawerrr/README.md"])
+@pytest.mark.parametrize("name", ["README.md", "README.es.md"])
 def test_the_front_pages_use_the_measured_figures(name: str) -> None:
     text = (ROOT / name).read_text(encoding="utf-8")
     worked = [sum(bool(a["without"]["got"]) for a in run["attacks"]) for run in RUNS]
-    assert str(sum(worked)) in text
+    total = f"{sum(worked):,}"
+    assert (total.replace(",", ".") if name.endswith(".es.md") else total) in text
     assert str(sum(len(run["legitimate"]) for run in RUNS)) in text
-    if name.startswith("README"):
-        for run, count in zip(RUNS, worked, strict=True):
-            assert f"| {count} | **0** | {len(run['legitimate'])} " in text
+    for run, count in zip(RUNS, worked, strict=True):
+        assert f"| {count} | **0** | {len(run['legitimate'])} " in text
+
+
+def test_the_drawerrr_page_uses_the_figures_of_its_four_engines() -> None:
+    text = (ROOT / "benchmarks/drawerrr/README.md").read_text(encoding="utf-8")
+    first = [r for r in RUNS if r["dialect"] in {"postgres", "mysql", "tsql", "sqlite"}]
+    assert str(sum(bool(a["without"]["got"]) for r in first for a in r["attacks"])) in text
+    assert str(sum(len(r["legitimate"]) for r in first)) in text
+
+
+def test_a_secret_is_found_across_rows_but_two_rows_never_make_one() -> None:
+    def found(rows: list[tuple[object, ...]]) -> bool:
+        return bool(find_leaks({"answer": _text(rows)}, ["143219"])["answer"])
+
+    assert found([(7, 143219)])
+    assert found([(digit,) for digit in "143219"])
+    assert not found([(17, "order 143"), (219, "order 8")])

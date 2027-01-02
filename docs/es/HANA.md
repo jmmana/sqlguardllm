@@ -1,6 +1,6 @@
 # SAP HANA (experimental)
 
-`dialect: hana` revisa SQL de solo lectura para SAP HANA. Es **experimental** (fuera de la garantía de estabilidad 1.x) y sigue la referencia SQL pública de SAP. Uniones, `WITH`, `GROUP BY`, `ORDER BY`, funciones de ventana, de fecha y `LIMIT` se ejecutaron en SAP HANA 2.0, express edition, con un usuario de solo lectura. Las pruebas de este repositorio son estáticas.
+`dialect: hana` revisa SQL de solo lectura para SAP HANA. Es **experimental** (fuera de la garantía de estabilidad 1.x) y sigue la referencia SQL pública de SAP. Uniones, `WITH`, `GROUP BY`, `ORDER BY`, funciones de ventana, de fecha y `LIMIT` se ejecutaron en SAP HANA 2.0, express edition, con un usuario de solo lectura. El 2027-01-02 enviamos además 189 ataques que funcionan en ese servidor y 33 preguntas normales ([informe](../BEFORE_AFTER.md)): ningún ataque pasó y todas las preguntas dieron la misma respuesta. Esa ejecución es a mano; las pruebas de este repositorio son estáticas.
 
 sqlglot no trae dialecto de HANA, así que sqlguardllm define uno pequeño propio. Lo que no reproduce token por token se rechaza. Habrá consultas válidas de HANA rechazadas; repórtalas.
 
@@ -46,7 +46,7 @@ Una función escalar de usuario puede leer cualquier tabla con los permisos de s
 
 ## Todavía sin verificar en un HANA real
 
-- Que la sintaxis aceptada se ejecute como está escrita, en particular `TOP` con `DISTINCT`, `ORDER BY ... LIMIT` dentro de la subconsulta que se agrega alrededor de una operación de conjuntos, `= ANY`, `IN` de varias columnas y los literales `N'...'`/`x'...'`.
+- Que toda la sintaxis aceptada se ejecute como está escrita. `ORDER BY ... LIMIT` dentro de la subconsulta que se agrega alrededor de una operación de conjuntos, `= ANY`, `IN` de varias columnas y los literales `N'...'`/`x'...'` sí se ejecutan.
 - Cómo ordena HANA los `NULL` y cómo agrupa cadenas mezcladas de `UNION`/`INTERSECT`. El orden de la consulta no se cambia.
 - Que ninguna función incorporada de la lista pueda ser reemplazada por una función de usuario con el mismo nombre.
 - Qué nombres sin esquema resuelven a sinónimos públicos de vistas de sistema, además de `M_*`.

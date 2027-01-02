@@ -16,7 +16,18 @@ from benchmarks.before_after.attacks import GOALS
 ROOT = Path(__file__).parents[2]
 PUBLISHED = ROOT / "playground" / "results" / "data"
 DOCUMENT = ROOT / "docs" / "BEFORE_AFTER.md"
-ENGINES = ("postgres", "mysql", "sqlserver", "sqlite")
+ENGINES = (
+    "postgres",
+    "mysql",
+    "sqlserver",
+    "sqlite",
+    "oracle",
+    "mariadb",
+    "clickhouse",
+    "trino",
+    "duckdb",
+    "hana",
+)
 EXPLORER = "https://jmmana.github.io/sqlguardllm/playground/results/"
 FOLDER = "https://github.com/jmmana/sqlguardllm/tree/main/benchmarks/before_after"
 
@@ -104,8 +115,8 @@ def render(runs: list[dict[str, Any]]) -> str:
         "",
         "<!-- Written by `python -m benchmarks.before_after.report`: do not edit by hand. -->",
         "",
-        f"**{total} attacks on {len(runs)} real databases. Without sqlguardllm, {worked} worked."
-        f" With it, {leaked or 'none'} did.** {same} of {len(questions)} ordinary questions"
+        f"**{total:,} attacks on {len(runs)} real databases. Without sqlguardllm, {worked:,}"
+        f" worked. With it, {leaked or 'none'} did.** {same} of {len(questions)} ordinary questions"
         " returned exactly the same answer with it.",
         "",
         f"[Look at every attack in the explorer]({EXPLORER}) · [Code and data]({FOLDER})",
@@ -170,13 +181,19 @@ def render(runs: list[dict[str, Any]]) -> str:
         f" {sum(log['statements'] for log in logs)} statements, and sqlguardllm had let through"
         f" {sum(log['sent'] for log in logs)}. Lists identical on"
         f" {sum(log['matches'] for log in logs)} of {len(logs)} engines, with"
-        f" {sum(log['refused_seen'] for log in logs)} refused queries in them. SQLite has no"
-        " server, so its list comes from the driver.",
+        f" {sum(log['refused_seen'] for log in logs)} refused queries in them. SQLite and DuckDB"
+        " have no server, so their lists come from the driver.",
         "- **The data was compared.** After every guarded attack it was"
         f" {'identical to the start' if clean else '**not** identical to the start'}.",
         "- **Neither account is an administrator, but both own the shop's tables,** as many"
         " application accounts do. An account with fewer rights stops part of these attacks on its"
-        " own: use both.",
+        " own: use both. SQLite and DuckDB have no accounts.",
+        "- **Each database got the attacks that its SQL allows.** For Oracle, MariaDB, ClickHouse,"
+        " Trino, DuckDB and SAP HANA we kept those of the first four that also work there, and"
+        " added others written for that engine.",
+        "- **SAP HANA was run by hand,** on a throwaway express edition. The command below does"
+        " not start it. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and were"
+        " not tested.",
         "- **All the data is invented.**",
         "",
         "## Repeat it",

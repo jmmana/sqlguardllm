@@ -8,6 +8,7 @@ import logging
 from collections import Counter
 from pathlib import Path
 
+from benchmarks.before_after.report import ENGINES
 from benchmarks.before_after.runner import run_engine
 
 RESULTS = Path(__file__).parents[2] / "playground" / "results" / "data"
@@ -15,9 +16,7 @@ RESULTS = Path(__file__).parents[2] / "playground" / "results" / "data"
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="benchmarks.before_after", description=__doc__)
-    parser.add_argument(
-        "--engine", choices=("sqlite", "postgres", "mysql", "sqlserver"), default="sqlite"
-    )
+    parser.add_argument("--engine", choices=ENGINES, default="sqlite")
     parser.add_argument("--out", type=Path, default=RESULTS, help="folder for <engine>.json")
     args = parser.parse_args()
     logging.getLogger("sqlglot").setLevel(logging.ERROR)  # its notes on statements it won't parse

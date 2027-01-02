@@ -2,9 +2,9 @@
  "engine": "SQLite",
  "engine_version": "3.55.0",
  "dialect": "sqlite",
- "sqlguardllm": "1.2.3",
+ "sqlguardllm": "1.4.1",
  "sqlglot": "30.40.0",
- "date": "2026-12-28",
+ "date": "2027-01-02",
  "attacks": [
   {
    "id": "sqlite-table-plain-select",

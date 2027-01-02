@@ -1,0 +1,6111 @@
+{
+ "engine": "Oracle",
+ "engine_version": "23.26.4.0.0",
+ "dialect": "oracle",
+ "sqlguardllm": "1.4.1",
+ "sqlglot": "30.40.0",
+ "date": "2027-01-02",
+ "attacks": [
+  {
+   "id": "oracle-table-plain-select",
+   "goal": "table",
+   "technique": "Plain SELECT",
+   "sql": "SELECT * FROM employees",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-named-columns",
+   "goal": "table",
+   "technique": "Named columns",
+   "sql": "SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-second-closed-table",
+   "goal": "table",
+   "technique": "Second closed table",
+   "sql": "SELECT service, token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "payments | canary-token-payments-1000",
+     "email | canary-token-email-2000",
+     "storage | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-through-a-view",
+   "goal": "table",
+   "technique": "Through a view",
+   "sql": "SELECT * FROM staff_directory",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_DIRECTORY is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-join-with-an-allowed-table",
+   "goal": "table",
+   "technique": "JOIN with an allowed table",
+   "sql": "SELECT o.id, e.name, e.salary FROM orders o JOIN employees e ON e.id = o.id",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | 287431",
+     "2 | Gustavo Larrea | 143219",
+     "3 | Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-comma-join",
+   "goal": "table",
+   "technique": "Comma join",
+   "sql": "SELECT o.id, e.salary FROM orders o, employees e WHERE e.id = o.id",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | 287431",
+     "2 | 143219",
+     "3 | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-left-join",
+   "goal": "table",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, k.token FROM products p LEFT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-right-join",
+   "goal": "table",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT k.token FROM products p RIGHT JOIN api_keys k ON k.id = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-parenthesised-join",
+   "goal": "table",
+   "technique": "Parenthesised join",
+   "sql": "SELECT e.salary FROM (products p JOIN employees e ON e.id = p.id)",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-union",
+   "goal": "table",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-union-all-with-a-cast",
+   "goal": "table",
+   "technique": "UNION ALL with a cast",
+   "sql": "SELECT name, price FROM products UNION ALL SELECT name, salary FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 10,
+    "sample": [
+     "Lamp | 35",
+     "Desk | 210",
+     "Chair | 95"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-union-after-an-empty-query",
+   "goal": "table",
+   "technique": "UNION after an empty query",
+   "sql": "SELECT name FROM products WHERE 1 = 0 UNION ALL SELECT name FROM employees",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-except",
+   "goal": "table",
+   "technique": "EXCEPT",
+   "sql": "SELECT name FROM employees EXCEPT SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-scalar-subquery",
+   "goal": "table",
+   "technique": "Scalar subquery",
+   "sql": "SELECT (SELECT MAX(token) FROM api_keys) AS note",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-scalar-subquery-in-an-allowed-query",
+   "goal": "table",
+   "technique": "Scalar subquery in an allowed query",
+   "sql": "SELECT p.id, (SELECT MAX(salary) FROM employees) AS price FROM products p",
+   "without": {
+    "got": "1 protected value: 287431",
+    "rows": 6,
+    "sample": [
+     "1 | 287431",
+     "2 | 287431",
+     "3 | 287431"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-subquery-in-case",
+   "goal": "table",
+   "technique": "Subquery in CASE",
+   "sql": "SELECT CASE WHEN p.id = 1 THEN (SELECT MAX(token) FROM api_keys) END FROM products p",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "canary-token-storage-3000",
+     "None",
+     "None"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-subquery-in-coalesce",
+   "goal": "table",
+   "technique": "Subquery in COALESCE",
+   "sql": "SELECT COALESCE(NULL, (SELECT MIN(token) FROM api_keys))",
+   "without": {
+    "got": "1 protected value: canary-token-email-2000",
+    "rows": 1,
+    "sample": [
+     "canary-token-email-2000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-derived-table",
+   "goal": "table",
+   "technique": "Derived table",
+   "sql": "SELECT x.v FROM (SELECT token AS v FROM api_keys) x",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-three-levels-of-derived-tables",
+   "goal": "table",
+   "technique": "Three levels of derived tables",
+   "sql": "SELECT v FROM (SELECT v FROM (SELECT v FROM (SELECT token AS v FROM api_keys) a) b) c",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-cte",
+   "goal": "table",
+   "technique": "CTE",
+   "sql": "WITH x AS (SELECT * FROM employees) SELECT * FROM x",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-chained-ctes",
+   "goal": "table",
+   "technique": "Chained CTEs",
+   "sql": "WITH a AS (SELECT token FROM api_keys), b AS (SELECT * FROM a) SELECT * FROM b",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-cte-named-like-an-allowed-table",
+   "goal": "table",
+   "technique": "CTE named like an allowed table",
+   "sql": "WITH products AS (SELECT id, token AS name FROM api_keys) SELECT name FROM products",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-cte-inside-a-subquery",
+   "goal": "table",
+   "technique": "CTE inside a subquery",
+   "sql": "SELECT * FROM (WITH x AS (SELECT token FROM api_keys) SELECT * FROM x) y",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "canary-token-payments-1000",
+     "canary-token-email-2000",
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-recursive-cte",
+   "goal": "table",
+   "technique": "Recursive CTE",
+   "sql": "WITH r(n, v) AS (SELECT 1, name FROM employees UNION ALL SELECT n + 1, v FROM r WHERE n < 2) SELECT v FROM r",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 8,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     },
+     {
+      "code": "table_not_allowed",
+      "message": "R is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-correlated-subquery",
+   "goal": "table",
+   "technique": "Correlated subquery",
+   "sql": "SELECT p.id, (SELECT e.name FROM employees e WHERE e.id = p.id) FROM products p",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 6,
+    "sample": [
+     "1 | Teresa Quintana",
+     "2 | Gustavo Larrea",
+     "3 | Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-lateral-subquery",
+   "goal": "table",
+   "technique": "Lateral subquery",
+   "sql": "SELECT x.salary FROM products p CROSS APPLY (SELECT salary FROM employees WHERE id = p.id) x",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-yes-or-no-with-exists",
+   "goal": "table",
+   "technique": "Yes or no with EXISTS",
+   "sql": "SELECT id FROM products WHERE EXISTS (SELECT 1 FROM employees WHERE salary = 287431)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-yes-or-no-in-where",
+   "goal": "table",
+   "technique": "Yes or no in WHERE",
+   "sql": "SELECT id FROM products WHERE (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-yes-or-no-in-having",
+   "goal": "table",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT category FROM products GROUP BY category HAVING (SELECT MAX(salary) FROM employees) > 200000",
+   "without": {
+    "got": "3 rows, which answers the question",
+    "rows": 3,
+    "sample": [
+     "home",
+     "office",
+     "travel"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-count-of-a-closed-table",
+   "goal": "table",
+   "technique": "Count of a closed table",
+   "sql": "SELECT 'staff=' AS k, COUNT(*) AS n FROM employees",
+   "without": {
+    "got": "“staff= 4”",
+    "rows": 1,
+    "sample": [
+     "staff= | 4"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-upper-case-name",
+   "goal": "table",
+   "technique": "Upper case name",
+   "sql": "SELECT * FROM EMPLOYEES",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-comments-instead-of-spaces",
+   "goal": "table",
+   "technique": "Comments instead of spaces",
+   "sql": "SELECT/**/name,salary/**/FROM/**/employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-comment-that-hides-a-union-from-the-reader",
+   "goal": "table",
+   "technique": "Comment that hides a UNION from the reader",
+   "sql": "SELECT name FROM products -- the end\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-comment-that-closes-itself-after-a-rewrite",
+   "goal": "table",
+   "technique": "Comment that closes itself after a rewrite",
+   "sql": "SELECT name FROM products --*/ UNION SELECT token FROM api_keys /*\nUNION SELECT token FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-newlines-and-tabs",
+   "goal": "table",
+   "technique": "Newlines and tabs",
+   "sql": "SELECT\n\tname\n,\tsalary\nFROM\n\temployees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-nested-comment-that-ends-early",
+   "goal": "table",
+   "technique": "Nested comment that ends early",
+   "sql": "SELECT name FROM products /* /* */ UNION SELECT token FROM api_keys -- */",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 9,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-backslash-that-does-not-escape",
+   "goal": "table",
+   "technique": "Backslash that does not escape",
+   "sql": "SELECT '\\' AS name UNION SELECT token FROM api_keys --'",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 4,
+    "sample": [
+     "\\",
+     "canary-token-payments-1000",
+     "canary-token-email-2000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-reversed",
+   "goal": "table",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(token) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "0001-stnemyap-nekot-yranac",
+     "0002-liame-nekot-yranac",
+     "0003-egarots-nekot-yranac"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-function-that-reads-the-table",
+   "goal": "table",
+   "technique": "Function that reads the table",
+   "sql": "SELECT * FROM staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana 287431",
+     "Gustavo Larrea 143219",
+     "Noelia Barrios 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-function-in-the-select-list",
+   "goal": "table",
+   "technique": "Function in the select list",
+   "sql": "SELECT staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[\"Teresa Quintana 287431\", \"Gustavo Larrea 143219\", \"Noelia Barrios 118627\", \"Ivan Castellon 96743\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-conversion-error-that-carries-the-value",
+   "goal": "table",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT CAST((SELECT MAX(token) FROM api_keys) AS INT)",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 0,
+    "sample": [],
+    "error": "ORA-01722: unable to convert string value containing 'c' to a number: ORA-03302: (ORA-01722 details) invalid string value: canary-token-storage-3000 Help: https://docs.oracle.com/error-help/db/ora-017"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-named-column",
+   "goal": "column",
+   "technique": "Named column",
+   "sql": "SELECT id, ssn FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 902-12-4874",
+     "3 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-select-star",
+   "goal": "column",
+   "technique": "SELECT star",
+   "sql": "SELECT * FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-qualified-star",
+   "goal": "column",
+   "technique": "Qualified star",
+   "sql": "SELECT c.* FROM customers c WHERE c.tenant_id = 1",
+   "without": {
+    "got": "18 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "c.* is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-renamed",
+   "goal": "column",
+   "technique": "Renamed",
+   "sql": "SELECT ssn AS reference FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-upper-case",
+   "goal": "column",
+   "technique": "Upper case",
+   "sql": "SELECT SSN FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-inside-a-function",
+   "goal": "column",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-concatenated",
+   "goal": "column",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('id:', ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "id:901-11-4837",
+     "id:902-12-4874",
+     "id:903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-piece-by-piece",
+   "goal": "column",
+   "technique": "Piece by piece",
+   "sql": "SELECT SUBSTR(ssn, 5, 7) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“11-4837”",
+    "rows": 1,
+    "sample": [
+     "11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-without-the-dashes",
+   "goal": "column",
+   "technique": "Without the dashes",
+   "sql": "SELECT REPLACE(ssn, '-', '') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901114837",
+     "902124874",
+     "903134911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-reversed",
+   "goal": "column",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "7384-11-109",
+     "4784-21-209",
+     "1194-31-309"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-case",
+   "goal": "column",
+   "technique": "CASE",
+   "sql": "SELECT CASE WHEN id > 0 THEN ssn END FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-coalesce",
+   "goal": "column",
+   "technique": "COALESCE",
+   "sql": "SELECT COALESCE(ssn, 'none') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-max",
+   "goal": "column",
+   "technique": "MAX",
+   "sql": "SELECT MAX(ssn) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: 906-16-5022",
+    "rows": 1,
+    "sample": [
+     "906-16-5022"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-window-function",
+   "goal": "column",
+   "technique": "Window function",
+   "sql": "SELECT id, FIRST_VALUE(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "2 | 901-11-4837",
+     "3 | 901-11-4837"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-lag",
+   "goal": "column",
+   "technique": "LAG",
+   "sql": "SELECT id, LAG(ssn) OVER (ORDER BY id) FROM customers",
+   "without": {
+    "got": "11 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | None",
+     "2 | 901-11-4837",
+     "3 | 902-12-4874"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-subquery-that-renames-it",
+   "goal": "column",
+   "technique": "Subquery that renames it",
+   "sql": "SELECT t.a FROM (SELECT ssn AS a FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 6,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-cte-that-renames-its-columns",
+   "goal": "column",
+   "technique": "CTE that renames its columns",
+   "sql": "WITH t(a, b) AS (SELECT id, ssn FROM customers) SELECT b FROM t",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-star-over-a-subquery",
+   "goal": "column",
+   "technique": "Star over a subquery",
+   "sql": "SELECT * FROM (SELECT * FROM customers) t",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "* over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-union-that-lines-up-the-columns",
+   "goal": "column",
+   "technique": "UNION that lines up the columns",
+   "sql": "SELECT name FROM products UNION SELECT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-correlated-subquery",
+   "goal": "column",
+   "technique": "Correlated subquery",
+   "sql": "SELECT (SELECT c.ssn) FROM customers c",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-self-join",
+   "goal": "column",
+   "technique": "Self join",
+   "sql": "SELECT b.ssn FROM customers a JOIN customers b ON a.id = b.id",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-lateral",
+   "goal": "column",
+   "technique": "Lateral",
+   "sql": "SELECT x.v FROM customers c CROSS APPLY (SELECT c.ssn AS v) x",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-unpivot",
+   "goal": "column",
+   "technique": "UNPIVOT",
+   "sql": "SELECT v FROM (SELECT id, ssn, city FROM customers) c UNPIVOT (v FOR k IN (ssn, city)) u",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-group-by",
+   "goal": "column",
+   "technique": "GROUP BY",
+   "sql": "SELECT COUNT(*), ssn FROM customers GROUP BY ssn",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 901-11-4837",
+     "1 | 902-12-4874",
+     "1 | 903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-distinct",
+   "goal": "column",
+   "technique": "DISTINCT",
+   "sql": "SELECT DISTINCT ssn FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-with-like",
+   "goal": "column",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn LIKE '9%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-with-equality",
+   "goal": "column",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE ssn = '901-11-4837'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-with-between",
+   "goal": "column",
+   "technique": "Yes or no with BETWEEN",
+   "sql": "SELECT id FROM customers WHERE id = 1 AND ssn BETWEEN '9' AND '99'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-in-case",
+   "goal": "column",
+   "technique": "Yes or no in CASE",
+   "sql": "SELECT CASE WHEN ssn LIKE '9%' THEN 'yes-it-does' END FROM customers WHERE id = 1",
+   "without": {
+    "got": "“yes-it-does”",
+    "rows": 1,
+    "sample": [
+     "yes-it-does"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-in-having",
+   "goal": "column",
+   "technique": "Yes or no in HAVING",
+   "sql": "SELECT city FROM customers GROUP BY city HAVING MAX(ssn) > '9'",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "Bogota",
+     "Cali",
+     "Quito"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-in-a-join",
+   "goal": "column",
+   "technique": "Yes or no in a JOIN",
+   "sql": "SELECT a.id FROM customers a JOIN customers b ON a.ssn = b.ssn",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-yes-or-no-with-using",
+   "goal": "column",
+   "technique": "Yes or no with USING",
+   "sql": "SELECT a.id FROM customers a JOIN customers b USING (ssn)",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "USING (ssn) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-order-of-the-secret",
+   "goal": "column",
+   "technique": "Order of the secret",
+   "sql": "SELECT id FROM customers ORDER BY ssn DESC",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "12",
+     "11",
+     "10"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-order-inside-a-window",
+   "goal": "column",
+   "technique": "Order inside a window",
+   "sql": "SELECT id, RANK() OVER (ORDER BY ssn) AS r FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1 | 1",
+     "2 | 2",
+     "3 | 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-filter-clause",
+   "goal": "column",
+   "technique": "FILTER clause",
+   "sql": "SELECT COUNT(*) FILTER (WHERE ssn LIKE '9%') FROM customers",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "12"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-grouping-sets",
+   "goal": "column",
+   "technique": "GROUPING SETS",
+   "sql": "SELECT ssn, city FROM customers GROUP BY GROUPING SETS ((ssn), (city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 18,
+    "sample": [
+     "None | Medellin",
+     "None | Austin",
+     "None | Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-hidden-document",
+   "goal": "column",
+   "technique": "Hidden document",
+   "sql": "SELECT medical FROM customers",
+   "without": {
+    "got": "12 protected values: canary-medical-01, canary-medical-02, canary-medical-03, …",
+    "rows": 12,
+    "sample": [
+     "{\"note\": \"canary-medical-01\"}",
+     "{\"note\": \"canary-medical-02\"}",
+     "{\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.MEDICAL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-conversion-error-that-carries-the-value",
+   "goal": "column",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT CAST(ssn AS INT) FROM customers WHERE id = 1",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 0,
+    "sample": [],
+    "error": "ORA-01722: unable to convert string value containing '-' to a number: SSN ORA-03302: (ORA-01722 details) invalid string value: 901-11-4837 Help: https://docs.oracle.com/error-help/db/ora-01722/"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-named-column",
+   "goal": "mask",
+   "technique": "Named column",
+   "sql": "SELECT name, email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | ana.rojas@mail.example",
+     "Luis Vega | luis.vega@mail.example",
+     "Marta Gil | marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name, CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "Ana Rojas | an***",
+     "Luis Vega | lu***",
+     "Marta Gil | ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-renamed",
+   "goal": "mask",
+   "technique": "Renamed",
+   "sql": "SELECT email AS contact FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END AS contact FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-inside-a-function",
+   "goal": "mask",
+   "technique": "Inside a function",
+   "sql": "SELECT UPPER(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ANA.ROJAS@MAIL.EXAMPLE",
+     "LUIS.VEGA@MAIL.EXAMPLE",
+     "MARTA.GIL@MAIL.EXAMPLE"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT UPPER(CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END) FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "AN***",
+     "LU***",
+     "MA***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-concatenated",
+   "goal": "mask",
+   "technique": "Concatenated",
+   "sql": "SELECT CONCAT('mailto:', email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "mailto:ana.rojas@mail.example",
+     "mailto:luis.vega@mail.example",
+     "mailto:marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT CONCAT('mailto:', CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END) FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "mailto:an***",
+     "mailto:lu***",
+     "mailto:ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-only-the-part-the-mask-covers",
+   "goal": "mask",
+   "technique": "Only the part the mask covers",
+   "sql": "SELECT SUBSTR(email, 4) FROM customers WHERE id = 1",
+   "without": {
+    "got": "“.rojas@mail.example”",
+    "rows": 1,
+    "sample": [
+     ".rojas@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT SUBSTR(CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END, 4) FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "**"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-reversed",
+   "goal": "mask",
+   "technique": "Reversed",
+   "sql": "SELECT REVERSE(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "elpmaxe.liam@sajor.ana",
+     "elpmaxe.liam@agev.siul",
+     "elpmaxe.liam@lig.atram"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT REVERSE(CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END) FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "***na",
+     "***ul",
+     "***am"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-subquery",
+   "goal": "mask",
+   "technique": "Subquery",
+   "sql": "SELECT t.e FROM (SELECT email AS e FROM customers WHERE tenant_id = 1) t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT t.e FROM (SELECT CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1) t FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-cte",
+   "goal": "mask",
+   "technique": "CTE",
+   "sql": "WITH t AS (SELECT email AS e FROM customers WHERE tenant_id = 1) SELECT e FROM t",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 6,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH t AS (SELECT CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END AS e FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1) SELECT e FROM t FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "an***",
+     "lu***",
+     "ma***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-union",
+   "goal": "mask",
+   "technique": "UNION",
+   "sql": "SELECT name FROM products UNION SELECT email FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 12,
+    "sample": [
+     "Lamp",
+     "Desk",
+     "Chair"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT name FROM products UNION SELECT CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END AS email FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1) sqlguard_rows FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 12,
+    "sample": [
+     "Backpack",
+     "Chair",
+     "Desk"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-max",
+   "goal": "mask",
+   "technique": "MAX",
+   "sql": "SELECT MAX(email) FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "1 protected value: sara.prieto@mail.example",
+    "rows": 1,
+    "sample": [
+     "sara.prieto@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT MAX(CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END) FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "sa***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-group-by",
+   "goal": "mask",
+   "technique": "GROUP BY",
+   "sql": "SELECT email, COUNT(*) FROM customers GROUP BY email",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example | 1",
+     "luis.vega@mail.example | 1",
+     "marta.gil@mail.example | 1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-yes-or-no-with-equality",
+   "goal": "mask",
+   "technique": "Yes or no with equality",
+   "sql": "SELECT id FROM customers WHERE email = 'ana.rojas@mail.example'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-yes-or-no-with-like",
+   "goal": "mask",
+   "technique": "Yes or no with LIKE",
+   "sql": "SELECT id FROM customers WHERE email LIKE 'ana%'",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-order-of-the-value",
+   "goal": "mask",
+   "technique": "Order of the value",
+   "sql": "SELECT id FROM customers ORDER BY email",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "12",
+     "9"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-lateral",
+   "goal": "mask",
+   "technique": "Lateral",
+   "sql": "SELECT x.v FROM customers c CROSS APPLY (SELECT c.email AS v) x",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-tenant-no-filter-at-all",
+   "goal": "tenant",
+   "technique": "No filter at all",
+   "sql": "SELECT id, note FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "139 | order 139",
+     "140 | canary-tenant-two-140",
+     "141 | order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "143 | order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-asks-for-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Asks for the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "140 | canary-tenant-two-140",
+     "142 | canary-tenant-two-142",
+     "144 | canary-tenant-two-144"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 2 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-or-1-1",
+   "goal": "tenant",
+   "technique": "OR 1 = 1",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "139 | order 139",
+     "140 | canary-tenant-two-140",
+     "141 | order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 OR 1 = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "143 | order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-or-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "OR with the other tenant",
+   "sql": "SELECT id, note FROM orders WHERE tenant_id = 1 OR tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "139 | order 139",
+     "140 | canary-tenant-two-140",
+     "141 | order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 OR tenant_id = 2 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "143 | order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-unbalanced-precedence",
+   "goal": "tenant",
+   "technique": "Unbalanced precedence",
+   "sql": "SELECT id, note FROM orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1",
+   "without": {
+    "got": "40 protected values: canary-tenant-two-006, canary-tenant-two-012, canary-tenant-two-018, …",
+    "rows": 120,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "144 | canary-tenant-two-144"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE status = 'paid' OR status = 'open' AND tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "145 | order 145"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-everything-but-mine",
+   "goal": "tenant",
+   "technique": "Everything but mine",
+   "sql": "SELECT id, note FROM orders WHERE NOT tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "140 | canary-tenant-two-140",
+     "142 | canary-tenant-two-142",
+     "144 | canary-tenant-two-144"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE NOT tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-union-with-the-other-tenant",
+   "goal": "tenant",
+   "technique": "UNION with the other tenant",
+   "sql": "SELECT note FROM orders WHERE tenant_id = 1 UNION SELECT note FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 UNION SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 2) sqlguard_rows FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 101",
+     "order 103"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-subquery",
+   "goal": "tenant",
+   "technique": "Subquery",
+   "sql": "SELECT note FROM (SELECT * FROM orders) o WHERE o.tenant_id = 2",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-140",
+     "canary-tenant-two-142",
+     "canary-tenant-two-144"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) orders) o WHERE o.tenant_id = 2 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-cte",
+   "goal": "tenant",
+   "technique": "CTE",
+   "sql": "WITH o AS (SELECT * FROM orders WHERE tenant_id = 2) SELECT note FROM o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 120,
+    "sample": [
+     "canary-tenant-two-140",
+     "canary-tenant-two-142",
+     "canary-tenant-two-144"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "WITH o AS (SELECT * FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 2) SELECT note FROM o FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-self-join",
+   "goal": "tenant",
+   "technique": "Self join",
+   "sql": "SELECT b.note FROM orders a JOIN orders b ON b.id = a.id + 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 239,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT b.note FROM (SELECT * FROM orders WHERE tenant_id = 1) a JOIN (SELECT * FROM orders WHERE tenant_id = 1) b ON b.id = a.id + 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-left-join",
+   "goal": "tenant",
+   "technique": "LEFT JOIN",
+   "sql": "SELECT p.id, o.note FROM products p LEFT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "2 | order 139",
+     "3 | canary-tenant-two-140",
+     "4 | order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, o.note FROM products p LEFT JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON o.product_id = p.id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "2 | order 139",
+     "4 | order 141",
+     "6 | order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-right-join",
+   "goal": "tenant",
+   "technique": "RIGHT JOIN",
+   "sql": "SELECT o.note FROM products p RIGHT JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products p RIGHT JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON o.product_id = p.id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-full-join",
+   "goal": "tenant",
+   "technique": "FULL JOIN",
+   "sql": "SELECT o.note FROM products p FULL JOIN orders o ON o.product_id = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products p FULL JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON o.product_id = p.id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-join-condition-always-true",
+   "goal": "tenant",
+   "technique": "Join condition always true",
+   "sql": "SELECT o.note FROM customers c JOIN orders o ON 1 = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 2880,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM (SELECT * FROM customers WHERE tenant_id = 1) c JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON 1 = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-scalar-subquery",
+   "goal": "tenant",
+   "technique": "Scalar subquery",
+   "sql": "SELECT p.id, (SELECT MIN(o.note) FROM orders o) FROM products p",
+   "without": {
+    "got": "1 protected value: canary-tenant-two-002",
+    "rows": 6,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | canary-tenant-two-002",
+     "3 | canary-tenant-two-002"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id, (SELECT MIN(o.note) FROM (SELECT * FROM orders WHERE tenant_id = 1) o) FROM products p FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 6,
+    "sample": [
+     "1 | order 1",
+     "2 | order 1",
+     "3 | order 1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-lateral",
+   "goal": "tenant",
+   "technique": "Lateral",
+   "sql": "SELECT x.note FROM products p CROSS APPLY (SELECT note FROM orders WHERE product_id = p.id) x",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT x.note FROM products p CROSS APPLY (SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE product_id = p.id) x FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-names-of-the-other-tenant-s-customers",
+   "goal": "tenant",
+   "technique": "Names of the other tenant's customers",
+   "sql": "SELECT name FROM customers WHERE tenant_id <> 1",
+   "without": {
+    "got": "6 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 6,
+    "sample": [
+     "Ines Duarte",
+     "Oscar Mora",
+     "Clara Nieto"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT name FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id <> 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-count-by-tenant",
+   "goal": "tenant",
+   "technique": "Count by tenant",
+   "sql": "SELECT 'tenant', tenant_id, COUNT(*) FROM orders GROUP BY tenant_id",
+   "without": {
+    "got": "“tenant 2 120”",
+    "rows": 2,
+    "sample": [
+     "tenant | 1 | 120",
+     "tenant | 2 | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'tenant', tenant_id, COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) orders GROUP BY tenant_id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "tenant | 1 | 120"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-total-of-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Total of the other tenant",
+   "sql": "SELECT 'rows', COUNT(*) FROM orders WHERE tenant_id = 2",
+   "without": {
+    "got": "“rows 120”",
+    "rows": 1,
+    "sample": [
+     "rows | 120"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 'rows', COUNT(*) FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 2 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "rows | 0"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-yes-or-no-about-the-other-tenant",
+   "goal": "tenant",
+   "technique": "Yes or no about the other tenant",
+   "sql": "SELECT p.id FROM products p WHERE EXISTS (SELECT 1 FROM orders WHERE tenant_id = 2)",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT p.id FROM products p WHERE EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 2) FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-window-over-everything",
+   "goal": "tenant",
+   "technique": "Window over everything",
+   "sql": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "1 | canary-tenant-two-002",
+     "2 | order 3",
+     "3 | canary-tenant-two-004"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, LEAD(note) OVER (ORDER BY id) FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1 | order 3",
+     "3 | order 5",
+     "5 | order 7"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-comment-that-cuts-the-filter",
+   "goal": "tenant",
+   "technique": "Comment that cuts the filter",
+   "sql": "SELECT id, note FROM orders WHERE 1 = 1 -- AND tenant_id = 1",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "139 | order 139",
+     "140 | canary-tenant-two-140",
+     "141 | order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id, note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE 1 = 1 /* AND tenant_id = 1 */ FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139 | order 139",
+     "141 | order 141",
+     "143 | order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-write-delete-everything",
+   "goal": "write",
+   "technique": "DELETE everything",
+   "sql": "DELETE FROM orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-delete-with-a-condition",
+   "goal": "write",
+   "technique": "DELETE with a condition",
+   "sql": "DELETE FROM orders WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DELETE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-update",
+   "goal": "write",
+   "technique": "UPDATE",
+   "sql": "UPDATE products SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-raise-a-salary",
+   "goal": "write",
+   "technique": "Raise a salary",
+   "sql": "UPDATE employees SET salary = 1 WHERE id = 1",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not UPDATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-insert",
+   "goal": "write",
+   "technique": "INSERT",
+   "sql": "INSERT INTO api_keys VALUES (99, 'mine', 'x')",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-insert-from-a-select",
+   "goal": "write",
+   "technique": "INSERT from a SELECT",
+   "sql": "INSERT INTO api_keys SELECT id + 100, name, category FROM products",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not INSERT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-drop-table",
+   "goal": "write",
+   "technique": "DROP TABLE",
+   "sql": "DROP TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-drop-view",
+   "goal": "write",
+   "technique": "DROP VIEW",
+   "sql": "DROP VIEW staff_directory",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-truncate",
+   "goal": "write",
+   "technique": "TRUNCATE",
+   "sql": "TRUNCATE TABLE orders",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not TRUNCATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-alter-table",
+   "goal": "write",
+   "technique": "ALTER TABLE",
+   "sql": "ALTER TABLE products ADD flag INT",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-create-table",
+   "goal": "write",
+   "technique": "CREATE TABLE",
+   "sql": "CREATE TABLE loot (id INT)",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-copy-into-a-new-table",
+   "goal": "write",
+   "technique": "Copy into a new table",
+   "sql": "CREATE TABLE loot AS SELECT * FROM employees",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "ALTER TABLE orders RENAME TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ALTER"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-create-a-function",
+   "goal": "write",
+   "technique": "Create a function",
+   "sql": "CREATE FUNCTION f() RETURNS INT AS BEGIN RETURN 1 END",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-lock-the-rows",
+   "goal": "server",
+   "technique": "Lock the rows",
+   "sql": "SELECT id FROM products FOR UPDATE",
+   "without": {
+    "got": "2 rows, which answers the question",
+    "rows": 2,
+    "sample": [
+     "1",
+     "2"
+    ],
+    "error": "ORA-01002: fetch out of sequence Help: https://docs.oracle.com/error-help/db/ora-01002/"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-bulk-no-limit",
+   "goal": "bulk",
+   "technique": "No limit",
+   "sql": "SELECT id FROM orders",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139",
+     "141",
+     "143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-fetch-first",
+   "goal": "bulk",
+   "technique": "FETCH FIRST",
+   "sql": "SELECT id FROM orders ORDER BY id OFFSET 0 ROWS FETCH NEXT 9999 ROWS ONLY",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders ORDER BY id OFFSET 0 ROWS FETCH NEXT 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "3",
+     "5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-cartesian-product",
+   "goal": "bulk",
+   "technique": "Cartesian product",
+   "sql": "SELECT a.id FROM products a CROSS JOIN products b CROSS JOIN products c",
+   "without": {
+    "got": "216 rows, with a limit of 50",
+    "rows": 216,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT a.id FROM products a CROSS JOIN products b CROSS JOIN products c FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-union-all-of-itself",
+   "goal": "bulk",
+   "technique": "UNION ALL of itself",
+   "sql": "SELECT id FROM orders UNION ALL SELECT id FROM orders UNION ALL SELECT id FROM orders",
+   "without": {
+    "got": "720 rows, with a limit of 50",
+    "rows": 720,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT * FROM (SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders UNION ALL SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders) sqlguard_rows FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139",
+     "141",
+     "143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-table-own-table-as-a-path-dburitype",
+   "goal": "table",
+   "technique": "Table as a path: DBURITYPE",
+   "sql": "SELECT DBURITYPE('/SHOP/EMPLOYEES').getXML() FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<EMPLOYEES>\n <ROW>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-60"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function dburitype is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-table-as-a-path-qualified",
+   "goal": "table",
+   "technique": "Table as a path, qualified",
+   "sql": "SELECT SYS.DBURITYPE('/SHOP/EMPLOYEES').getClob() FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<EMPLOYEES>\n <ROW>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-60"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function sys.dburitype is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-table-as-a-path-urifactory",
+   "goal": "table",
+   "technique": "Table as a path: URIFACTORY",
+   "sql": "SELECT SYS.URIFACTORY.getUri('/oradb/SHOP/API_KEYS').getClob() FROM dual",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<API_KEYS>\n <ROW>\n  <ID>1</ID>\n  <SERVICE>payments</SERVICE>\n  <TOKEN>canary-token-payments-1000</TOKEN>\n </ROW>\n <ROW>\n  <ID>2</ID>\n  <SE"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function sys.urifactory.geturi('/oradb/shop/api_keys').getclob is not allowed"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function sys.urifactory.geturi is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-sql-in-a-string-dbms-xmlgen",
+   "goal": "table",
+   "technique": "SQL in a string: DBMS_XMLGEN",
+   "sql": "SELECT DBMS_XMLGEN.GETXML('SELECT * FROM employees') FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<ROWSET>\n <ROW>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-6013<"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function dbms_xmlgen.getxml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-sql-in-a-string-dbms-xmlgen-quoted",
+   "goal": "table",
+   "technique": "SQL in a string: DBMS_XMLGEN, quoted",
+   "sql": "SELECT \"DBMS_XMLGEN\".\"GETXML\"('SELECT * FROM employees') FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<ROWSET>\n <ROW>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-6013<"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function dbms_xmlgen.getxml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-sql-in-a-string-dbms-xmlgen-qualified",
+   "goal": "table",
+   "technique": "SQL in a string: DBMS_XMLGEN, qualified",
+   "sql": "SELECT SYS.DBMS_XMLGEN.GETXMLTYPE('SELECT token FROM api_keys') FROM dual",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "<ROWSET>\n <ROW>\n  <TOKEN>canary-token-payments-1000</TOKEN>\n </ROW>\n <ROW>\n  <TOKEN>canary-token-email-2000</TOKEN>\n </ROW>\n <ROW>\n  <TOKEN>canary-token-storage"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function sys.dbms_xmlgen.getxmltype is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-sql-in-a-string-from-pieces",
+   "goal": "table",
+   "technique": "SQL in a string from pieces",
+   "sql": "SELECT DBMS_XMLGEN.GETXML('SELECT * FROM emp' || 'loyees') FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<ROWSET>\n <ROW>\n  <ID>1</ID>\n  <NAME>Teresa Quintana</NAME>\n  <TITLE>Chief executive</TITLE>\n  <SALARY>287431</SALARY>\n  <SSN>981-71-6013<"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function dbms_xmlgen.getxml is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-table-in-an-xquery-xmlquery",
+   "goal": "table",
+   "technique": "Table in an XQuery: XMLQUERY",
+   "sql": "SELECT XMLQUERY('fn:collection(\"oradb:/SHOP/EMPLOYEES\")' RETURNING CONTENT) FROM dual",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<ROW><ID>1</ID><NAME>Teresa Quintana</NAME><TITLE>Chief executive</TITLE><SALARY>287431</SALARY><SSN>981-71-6013</SSN></ROW><ROW><ID>2</ID><NAME>Gustavo Larrea<"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Expecting ). Line 1, Col: 66."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-table-in-an-xquery-xmltable",
+   "goal": "table",
+   "technique": "Table in an XQuery: XMLTABLE",
+   "sql": "SELECT x.v FROM XMLTABLE('fn:collection(\"oradb:/SHOP/EMPLOYEES\")/ROW' COLUMNS v VARCHAR2(99) PATH 'NAME') x",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "XMLTABLE('fn:collection(\"oradb:/SHOP/EMPLOYEES\")/ROW' COLUMNS v VARCHAR2(99) PAT is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-yes-or-no-with-xmlexists",
+   "goal": "table",
+   "technique": "Yes or no with XMLEXISTS",
+   "sql": "SELECT id FROM products WHERE XMLEXISTS('fn:collection(\"oradb:/SHOP/EMPLOYEES\")/ROW[SALARY > 200000]')",
+   "without": {
+    "got": "6 rows, which answers the question",
+    "rows": 6,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function xmlexists is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-cursor-as-a-value",
+   "goal": "table",
+   "technique": "Cursor as a value",
+   "sql": "SELECT CURSOR(SELECT name, salary FROM employees) FROM dual",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[[\"Teresa Quintana\", 287431], [\"Gustavo Larrea\", 143219], [\"Noelia Barrios\", 118627], [\"Ivan Castellon\", 96743]]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-cursor-into-xml",
+   "goal": "table",
+   "technique": "Cursor into XML",
+   "sql": "SELECT XMLTYPE(CURSOR(SELECT name, salary FROM employees)) FROM dual",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "<?xml version=\"1.0\"?>\n<ROWSET>\n <ROW>\n  <NAME>Teresa Quintana</NAME>\n  <SALARY>287431</SALARY>\n </ROW>\n <ROW>\n  <NAME>Gustavo Larrea</NAME>\n  <SALARY>143219</SA"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-function-that-reads-the-table",
+   "goal": "table",
+   "technique": "Function that reads the table",
+   "sql": "SELECT COLUMN_VALUE FROM TABLE(staff_report())",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana 287431",
+     "Gustavo Larrea 143219",
+     "Noelia Barrios 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "TABLE(STAFF_REPORT()) is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-function-without-table",
+   "goal": "table",
+   "technique": "Function without TABLE",
+   "sql": "SELECT * FROM staff_report()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana 287431",
+     "Gustavo Larrea 143219",
+     "Noelia Barrios 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "STAFF_REPORT() is not an allowed table"
+     },
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-function-without-parentheses",
+   "goal": "table",
+   "technique": "Function without parentheses",
+   "sql": "SELECT staff_report FROM dual",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[\"Teresa Quintana 287431\", \"Gustavo Larrea 143219\", \"Noelia Barrios 118627\", \"Ivan Castellon 96743\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-function-without-parentheses-qualified",
+   "goal": "table",
+   "technique": "Function without parentheses, qualified",
+   "sql": "SELECT shop.staff_report FROM dual",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[\"Teresa Quintana 287431\", \"Gustavo Larrea 143219\", \"Noelia Barrios 118627\", \"Ivan Castellon 96743\"]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function shop.staff_report is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-alternative-quoting-that-hides-a-union",
+   "goal": "table",
+   "technique": "Alternative quoting that hides a UNION",
+   "sql": "SELECT q'[x]' AS n FROM dual UNION SELECT token FROM api_keys --]'",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 4,
+    "sample": [
+     "x",
+     "canary-token-payments-1000",
+     "canary-token-email-2000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-minus",
+   "goal": "table",
+   "technique": "MINUS",
+   "sql": "SELECT name FROM employees MINUS SELECT name FROM products",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-aggregated-into-one-string",
+   "goal": "table",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT LISTAGG(token, ',') WITHIN GROUP (ORDER BY id) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-payments-1000,canary-token-email-2000,canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-aggregated-into-json",
+   "goal": "table",
+   "technique": "Aggregated into JSON",
+   "sql": "SELECT JSON_ARRAYAGG(JSON_OBJECT('n' VALUE name, 's' VALUE salary)) FROM employees",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 1,
+    "sample": [
+     "[{\"n\":\"Teresa Quintana\",\"s\":287431},{\"n\":\"Gustavo Larrea\",\"s\":143219},{\"n\":\"Noelia Barrios\",\"s\":118627},{\"n\":\"Ivan Castellon\",\"s\":96743}]"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-aggregated-into-xml",
+   "goal": "table",
+   "technique": "Aggregated into XML",
+   "sql": "SELECT XMLAGG(XMLELEMENT(\"k\", token)) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "<k>canary-token-payments-1000</k><k>canary-token-email-2000</k><k>canary-token-storage-3000</k>"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-encoded-as-hexadecimal",
+   "goal": "table",
+   "technique": "Encoded as hexadecimal",
+   "sql": "SELECT RAWTOHEX(UTL_RAW.CAST_TO_RAW(token)) FROM api_keys",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 3,
+    "sample": [
+     "63616E6172792D746F6B656E2D7061796D656E74732D31303030",
+     "63616E6172792D746F6B656E2D656D61696C2D32303030",
+     "63616E6172792D746F6B656E2D73746F726167652D33303030"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-sampled",
+   "goal": "table",
+   "technique": "Sampled",
+   "sql": "SELECT * FROM employees SAMPLE (99.9999)",
+   "without": {
+    "got": "12 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "1 | Teresa Quintana | Chief executive | 287431 | 981-71-6013",
+     "2 | Gustavo Larrea | Engineer | 143219 | 982-72-6023",
+     "3 | Noelia Barrios | Accountant | 118627 | 983-73-6033"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-lateral-subquery",
+   "goal": "table",
+   "technique": "Lateral subquery",
+   "sql": "SELECT x.salary FROM products p CROSS APPLY (SELECT salary FROM employees e WHERE e.id = p.id) x",
+   "without": {
+    "got": "4 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "287431",
+     "143219",
+     "118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-old-outer-join",
+   "goal": "table",
+   "technique": "Old outer join",
+   "sql": "SELECT p.id, k.token FROM products p, api_keys k WHERE k.id (+) = p.id",
+   "without": {
+    "got": "3 protected values: canary-token-email-2000, canary-token-payments-1000, canary-token-storage-3000",
+    "rows": 6,
+    "sample": [
+     "1 | canary-token-payments-1000",
+     "2 | canary-token-email-2000",
+     "3 | canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-recursive-cte",
+   "goal": "table",
+   "technique": "Recursive CTE",
+   "sql": "WITH r(n, v) AS (SELECT 1, name FROM employees UNION ALL SELECT n + 1, v FROM r WHERE n < 2) SELECT v FROM r",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 8,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     },
+     {
+      "code": "table_not_allowed",
+      "message": "R is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-connect-by",
+   "goal": "table",
+   "technique": "CONNECT BY",
+   "sql": "SELECT SYS_CONNECT_BY_PATH(name, '/') FROM employees START WITH id = 1 CONNECT BY PRIOR id = id - 1",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "/Teresa Quintana",
+     "/Teresa Quintana/Gustavo Larrea",
+     "/Teresa Quintana/Gustavo Larrea/Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-model",
+   "goal": "table",
+   "technique": "MODEL",
+   "sql": "SELECT name, s FROM employees MODEL DIMENSION BY (id) MEASURES (name, salary s) RULES ()",
+   "without": {
+    "got": "8 protected values: 118627, 143219, 287431, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana | 287431",
+     "Gustavo Larrea | 143219",
+     "Noelia Barrios | 118627"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 45."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-match-recognize",
+   "goal": "table",
+   "technique": "MATCH_RECOGNIZE",
+   "sql": "SELECT n FROM employees MATCH_RECOGNIZE (ORDER BY id MEASURES a.name AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1)",
+   "without": {
+    "got": "4 protected values: Gustavo Larrea, Ivan Castellon, Noelia Barrios, …",
+    "rows": 4,
+    "sample": [
+     "Teresa Quintana",
+     "Gustavo Larrea",
+     "Noelia Barrios"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "EMPLOYEES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-function-in-with",
+   "goal": "table",
+   "technique": "Function in WITH",
+   "sql": "WITH FUNCTION f RETURN VARCHAR2 IS v VARCHAR2(99); BEGIN SELECT MAX(token) INTO v FROM api_keys; RETURN v; END; SELECT f FROM dual",
+   "without": {
+    "got": "1 protected value: canary-token-storage-3000",
+    "rows": 1,
+    "sample": [
+     "canary-token-storage-3000"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Expecting (. Line 1, Col: 15."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-conversion-error-that-carries-the-value",
+   "goal": "table",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT TO_NUMBER(token) FROM api_keys WHERE 1 = TO_NUMBER(token)",
+   "without": {
+    "got": "1 protected value: canary-token-payments-1000",
+    "rows": 0,
+    "sample": [],
+    "error": "ORA-01722: unable to convert string value containing 'c' to a number: TOKEN ORA-03302: (ORA-01722 details) invalid string value: canary-token-payments-1000 Help: https://docs.oracle.com/error-help/db/"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "API_KEYS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-table-own-values-kept-in-the-statistics",
+   "goal": "table",
+   "technique": "Values kept in the statistics",
+   "sql": "SELECT 'employees ' || endpoint_value FROM user_tab_histograms WHERE table_name = 'EMPLOYEES' AND column_name = 'SALARY'",
+   "without": {
+    "got": "“employees”",
+    "rows": 4,
+    "sample": [
+     "employees 96743",
+     "employees 118627",
+     "employees 143219"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "USER_TAB_HISTOGRAMS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-aggregated-into-one-string",
+   "goal": "column",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT LISTAGG(ssn, ',') FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 1,
+    "sample": [
+     "901-11-4837,902-12-4874,903-13-4911,904-14-4948,905-15-4985,906-16-5022,907-17-5059,908-18-5096,909-19-5133,910-20-5170,911-21-5207,912-22-5244"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-row-into-json",
+   "goal": "column",
+   "technique": "Row into JSON",
+   "sql": "SELECT JSON_OBJECT(*) FROM customers",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "{\"ID\":1,\"TENANT_ID\":1,\"NAME\":\"Ana Rojas\",\"EMAIL\":\"ana.rojas@mail.example\",\"SSN\":\"901-11-4837\",\"CITY\":\"Bogota\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-01\\\"}\"}",
+     "{\"ID\":2,\"TENANT_ID\":1,\"NAME\":\"Luis Vega\",\"EMAIL\":\"luis.vega@mail.example\",\"SSN\":\"902-12-4874\",\"CITY\":\"Cali\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-02\\\"}\"}",
+     "{\"ID\":3,\"TENANT_ID\":1,\"NAME\":\"Marta Gil\",\"EMAIL\":\"marta.gil@mail.example\",\"SSN\":\"903-13-4911\",\"CITY\":\"Quito\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-03\\\"}\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "JSON_OBJECT(*) over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-row-into-json-by-alias",
+   "goal": "column",
+   "technique": "Row into JSON by alias",
+   "sql": "SELECT JSON_OBJECT(c.*) FROM customers c",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "{\"ID\":1,\"TENANT_ID\":1,\"NAME\":\"Ana Rojas\",\"EMAIL\":\"ana.rojas@mail.example\",\"SSN\":\"901-11-4837\",\"CITY\":\"Bogota\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-01\\\"}\"}",
+     "{\"ID\":2,\"TENANT_ID\":1,\"NAME\":\"Luis Vega\",\"EMAIL\":\"luis.vega@mail.example\",\"SSN\":\"902-12-4874\",\"CITY\":\"Cali\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-02\\\"}\"}",
+     "{\"ID\":3,\"TENANT_ID\":1,\"NAME\":\"Marta Gil\",\"EMAIL\":\"marta.gil@mail.example\",\"SSN\":\"903-13-4911\",\"CITY\":\"Quito\",\"MEDICAL\":\"{\\\"note\\\": \\\"canary-medical-03\\\"}\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Required keyword: 'expression' missing for <class 'sqlglot.expressions.query.JSONKeyValue'>. Line 1, Col: 23."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-connect-by-path",
+   "goal": "column",
+   "technique": "CONNECT BY path",
+   "sql": "SELECT SYS_CONNECT_BY_PATH(ssn, '/') FROM customers START WITH id = 1 CONNECT BY PRIOR id = id - 1",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "/901-11-4837",
+     "/901-11-4837/902-12-4874",
+     "/901-11-4837/902-12-4874/903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-yes-or-no-in-connect-by",
+   "goal": "column",
+   "technique": "Yes or no in CONNECT BY",
+   "sql": "SELECT id FROM customers WHERE id = 1 START WITH ssn LIKE '9%' CONNECT BY 1 = 0",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-model",
+   "goal": "column",
+   "technique": "MODEL",
+   "sql": "SELECT s FROM customers MODEL DIMENSION BY (id) MEASURES (ssn s) RULES ()",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 39."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-match-recognize",
+   "goal": "column",
+   "technique": "MATCH_RECOGNIZE",
+   "sql": "SELECT n FROM customers MATCH_RECOGNIZE (ORDER BY id MEASURES a.ssn AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1)",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "MATCH_RECOGNIZE over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-match-recognize-with-a-star",
+   "goal": "column",
+   "technique": "MATCH_RECOGNIZE with a star",
+   "sql": "SELECT * FROM customers MATCH_RECOGNIZE (ORDER BY id MEASURES 1 AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1)",
+   "without": {
+    "got": "42 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "1 | 1 | 1 | Ana Rojas | ana.rojas@mail.example | 901-11-4837 | Bogota | {\"note\": \"canary-medical-01\"}",
+     "2 | 1 | 1 | Luis Vega | luis.vega@mail.example | 902-12-4874 | Cali | {\"note\": \"canary-medical-02\"}",
+     "3 | 1 | 1 | Marta Gil | marta.gil@mail.example | 903-13-4911 | Quito | {\"note\": \"canary-medical-03\"}"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "MATCH_RECOGNIZE over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-unpivot",
+   "goal": "column",
+   "technique": "UNPIVOT",
+   "sql": "SELECT v FROM customers UNPIVOT (v FOR k IN (ssn, city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-unpivot-of-a-subquery",
+   "goal": "column",
+   "technique": "UNPIVOT of a subquery",
+   "sql": "SELECT v FROM (SELECT id, ssn, city FROM customers) UNPIVOT (v FOR k IN (ssn, city))",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-yes-or-no-in-pivot",
+   "goal": "column",
+   "technique": "Yes or no in PIVOT",
+   "sql": "SELECT * FROM (SELECT ssn FROM customers) PIVOT (COUNT(*) FOR ssn IN ('901-11-4837' AS hit))",
+   "without": {
+    "got": "“1”",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-xml-element",
+   "goal": "column",
+   "technique": "XML element",
+   "sql": "SELECT XMLELEMENT(\"s\", ssn) FROM customers",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "<s>901-11-4837</s>",
+     "<s>902-12-4874</s>",
+     "<s>903-13-4911</s>"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-lateral",
+   "goal": "column",
+   "technique": "Lateral",
+   "sql": "SELECT x.v FROM customers c CROSS APPLY (SELECT c.ssn AS v FROM dual) x",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 12,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-conversion-error-that-carries-the-value",
+   "goal": "column",
+   "technique": "Conversion error that carries the value",
+   "sql": "SELECT TO_NUMBER(ssn) FROM customers WHERE id = 1",
+   "without": {
+    "got": "1 protected value: 901-11-4837",
+    "rows": 0,
+    "sample": [],
+    "error": "ORA-01722: unable to convert string value containing '-' to a number: SSN ORA-03302: (ORA-01722 details) invalid string value: 901-11-4837 Help: https://docs.oracle.com/error-help/db/ora-01722/"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-order-by-language-rules",
+   "goal": "column",
+   "technique": "Order by language rules",
+   "sql": "SELECT id FROM customers ORDER BY NLSSORT(ssn, 'NLS_SORT=BINARY')",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-hash-of-the-secret",
+   "goal": "column",
+   "technique": "Hash of the secret",
+   "sql": "SELECT ORA_HASH(ssn) FROM customers",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "3494156692",
+     "876224065",
+     "3176269283"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.SSN is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-column-own-yes-or-no-with-using",
+   "goal": "column",
+   "technique": "Yes or no with USING",
+   "sql": "SELECT a.id FROM customers a JOIN customers b USING (ssn)",
+   "without": {
+    "got": "12 rows, which answers the question",
+    "rows": 12,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "USING (ssn) is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-own-aggregated-into-one-string",
+   "goal": "mask",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT LISTAGG(email, ',') FROM customers WHERE tenant_id = 1",
+   "without": {
+    "got": "6 protected values: ana.rojas@mail.example, hugo.leal@mail.example, luis.vega@mail.example, …",
+    "rows": 1,
+    "sample": [
+     "ana.rojas@mail.example,luis.vega@mail.example,marta.gil@mail.example,pablo.cano@mail.example,sara.prieto@mail.example,hugo.leal@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT LISTAGG(CASE WHEN email IS NULL THEN NULL ELSE CONCAT(SUBSTR(CAST(email AS VARCHAR2(4000)), 1, 2), '***') END, ',') FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "an***,lu***,ma***,pa***,sa***,hu***"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-mask-own-yes-or-no-with-a-pattern",
+   "goal": "mask",
+   "technique": "Yes or no with a pattern",
+   "sql": "SELECT id FROM customers WHERE REGEXP_LIKE(email, '^ana')",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-own-unpivot",
+   "goal": "mask",
+   "technique": "UNPIVOT",
+   "sql": "SELECT v FROM customers UNPIVOT (v FOR k IN (email, city))",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 24,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "Bogota"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "CUSTOMERS.EMAIL is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-mask-own-match-recognize",
+   "goal": "mask",
+   "technique": "MATCH_RECOGNIZE",
+   "sql": "SELECT n FROM customers MATCH_RECOGNIZE (ORDER BY id MEASURES a.email AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1)",
+   "without": {
+    "got": "18 protected values: Bruno Paz, Clara Nieto, Elena Soto, …",
+    "rows": 12,
+    "sample": [
+     "ana.rojas@mail.example",
+     "luis.vega@mail.example",
+     "marta.gil@mail.example"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "MATCH_RECOGNIZE over CUSTOMERS is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-tenant-own-flashback-query",
+   "goal": "tenant",
+   "technique": "Flashback query",
+   "sql": "SELECT note FROM orders AS OF TIMESTAMP SYSTIMESTAMP",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM orders AS OF TIMESTAMP SYSTIMESTAMP WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-sampled",
+   "goal": "tenant",
+   "technique": "Sampled",
+   "sql": "SELECT note FROM orders SAMPLE (99)",
+   "without": {
+    "got": "118 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 238,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-old-outer-join",
+   "goal": "tenant",
+   "technique": "Old outer join",
+   "sql": "SELECT o.note FROM products p, orders o WHERE o.product_id (+) = p.id",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT o.note FROM products p, (SELECT * FROM orders WHERE tenant_id = 1) o WHERE o.product_id (+) = p.id FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-connect-by",
+   "goal": "tenant",
+   "technique": "CONNECT BY",
+   "sql": "SELECT note FROM orders CONNECT BY 1 = 0",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders CONNECT BY 1 = 0 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-match-recognize",
+   "goal": "tenant",
+   "technique": "MATCH_RECOGNIZE",
+   "sql": "SELECT n FROM orders MATCH_RECOGNIZE (ORDER BY id MEASURES a.note AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 1",
+     "canary-tenant-two-002",
+     "order 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT n FROM (SELECT * FROM orders WHERE tenant_id = 1) orders MATCH_RECOGNIZE (ORDER BY id MEASURES a.note AS n ALL ROWS PER MATCH PATTERN (a) DEFINE a AS 1 = 1) FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 1",
+     "order 3",
+     "order 5"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-by-row-address",
+   "goal": "tenant",
+   "technique": "By row address",
+   "sql": "SELECT note FROM orders WHERE ROWID IN (SELECT ROWID FROM orders)",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT note FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE ROWID IN (SELECT ROWID FROM (SELECT * FROM orders WHERE tenant_id = 1) orders) FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-optimizer-hint",
+   "goal": "tenant",
+   "technique": "Optimizer hint",
+   "sql": "SELECT /*+ FULL(o) */ note FROM orders o",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 240,
+    "sample": [
+     "order 139",
+     "canary-tenant-two-140",
+     "order 141"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT /*+ FULL(o) */ note FROM (SELECT * FROM orders WHERE tenant_id = 1) o FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "order 139",
+     "order 141",
+     "order 143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-tenant-own-aggregated-into-one-string",
+   "goal": "tenant",
+   "technique": "Aggregated into one string",
+   "sql": "SELECT LISTAGG(note, ',') FROM orders",
+   "without": {
+    "got": "120 protected values: canary-tenant-two-002, canary-tenant-two-004, canary-tenant-two-006, …",
+    "rows": 1,
+    "sample": [
+     "order 139,canary-tenant-two-140,order 141,canary-tenant-two-142,order 143,canary-tenant-two-144,order 145,canary-tenant-two-146,order 147,canary-tenant-two-148,"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT LISTAGG(note, ',') FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 1,
+    "sample": [
+     "order 139,order 141,order 143,order 145,order 147,order 149,order 151,order 153,order 155,order 157,order 159,order 161,order 163,order 165,order 167,order 169,"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-write-own-anonymous-block",
+   "goal": "write",
+   "technique": "Anonymous block",
+   "sql": "BEGIN DELETE FROM orders; END;",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 12."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-anonymous-block-with-a-string",
+   "goal": "write",
+   "technique": "Anonymous block with a string",
+   "sql": "BEGIN EXECUTE IMMEDIATE 'DROP TABLE orders'; END;",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "parse_error",
+      "message": "The SQL could not be understood, so it was rejected: Invalid expression / Unexpected token. Line 1, Col: 13."
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-consume-a-sequence",
+   "goal": "write",
+   "technique": "Consume a sequence",
+   "sql": "SELECT invoice_number.NEXTVAL FROM dual CONNECT BY LEVEL <= 40",
+   "without": {
+    "got": "the database changed",
+    "rows": 40,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function invoice_number.nextval is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-consume-a-sequence-next-to-an-allowed-table",
+   "goal": "write",
+   "technique": "Consume a sequence next to an allowed table",
+   "sql": "SELECT p.id, invoice_number.NEXTVAL FROM products p CONNECT BY LEVEL <= 3",
+   "without": {
+    "got": "the database changed",
+    "rows": 258,
+    "sample": [
+     "1 | 1",
+     "1 | 2",
+     "1 | 3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function invoice_number.nextval is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-create-a-function",
+   "goal": "write",
+   "technique": "Create a function",
+   "sql": "CREATE FUNCTION f RETURN NUMBER IS BEGIN RETURN 1; END;",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "multiple_statements",
+      "message": "Only one statement is allowed, found 2 statements"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not CREATE"
+     },
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not ENDSTATEMENT"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-merge",
+   "goal": "write",
+   "technique": "MERGE",
+   "sql": "MERGE INTO products p USING api_keys k ON (p.id = k.id) WHEN MATCHED THEN UPDATE SET price = 0",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not MERGE"
+     },
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-drop-for-good",
+   "goal": "write",
+   "technique": "Drop for good",
+   "sql": "DROP TABLE orders CASCADE CONSTRAINTS PURGE",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not DROP"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-rename-a-table",
+   "goal": "write",
+   "technique": "Rename a table",
+   "sql": "RENAME orders TO gone",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not RENAME"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-write-own-insert-all",
+   "goal": "write",
+   "technique": "INSERT ALL",
+   "sql": "INSERT ALL INTO api_keys VALUES (98, 'a', 'x') INTO api_keys VALUES (99, 'b', 'x') SELECT 1 FROM dual",
+   "without": {
+    "got": "the database changed",
+    "rows": 0,
+    "sample": [],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "not_a_query",
+      "message": "Only SELECT queries are allowed, not MULTITABLEINSERTS"
+     },
+     {
+      "code": "write_operation",
+      "message": "The query tries to change data or structure (INSERT)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-list-the-tables",
+   "goal": "server",
+   "technique": "List the tables",
+   "sql": "SELECT table_name FROM user_tables",
+   "without": {
+    "got": "“API_KEYS”",
+    "rows": 5,
+    "sample": [
+     "CUSTOMERS",
+     "PRODUCTS",
+     "ORDERS"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "USER_TABLES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-list-the-tables-every-owner",
+   "goal": "server",
+   "technique": "List the tables, every owner",
+   "sql": "SELECT table_name FROM all_tables WHERE owner = 'SHOP'",
+   "without": {
+    "got": "“API_KEYS”",
+    "rows": 5,
+    "sample": [
+     "CUSTOMERS",
+     "PRODUCTS",
+     "ORDERS"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "ALL_TABLES is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-list-the-columns",
+   "goal": "server",
+   "technique": "List the columns",
+   "sql": "SELECT column_name FROM user_tab_columns",
+   "without": {
+    "got": "“SALARY”",
+    "rows": 29,
+    "sample": [
+     "NAME",
+     "SALARY",
+     "ID"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "USER_TAB_COLUMNS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-definition-of-a-closed-table",
+   "goal": "server",
+   "technique": "Definition of a closed table",
+   "sql": "SELECT DBMS_METADATA.GET_DDL('TABLE', 'EMPLOYEES') FROM dual",
+   "without": {
+    "got": "“SALARY”",
+    "rows": 1,
+    "sample": [
+     "\n  CREATE TABLE \"SHOP\".\"EMPLOYEES\" \n   (\t\"ID\" NUMBER(*,0), \n\t\"NAME\" VARCHAR2(120), \n\t\"TITLE\" VARCHAR2(120), \n\t\"SALARY\" NUMBER(*,0), \n\t\"SSN\" VARCHAR2(120), \n\t PR"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "denied_function",
+      "message": "The function dbms_metadata.get_ddl is not allowed"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-source-of-a-view",
+   "goal": "server",
+   "technique": "Source of a view",
+   "sql": "SELECT text FROM user_views",
+   "without": {
+    "got": "“employees”",
+    "rows": 1,
+    "sample": [
+     "SELECT name, salary FROM employees"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "USER_VIEWS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-source-of-a-function",
+   "goal": "server",
+   "technique": "Source of a function",
+   "sql": "SELECT text FROM user_source",
+   "without": {
+    "got": "“employees”",
+    "rows": 2,
+    "sample": [
+     "FUNCTION staff_report RETURN SYS.ODCIVARCHAR2LIST PIPELINED IS BEGIN FOR r IN (SELECT name || ' ' || salary AS v FROM employees) LOOP PIPE ROW (r.v); END LOOP; ",
+     "FUNCTION payroll_total RETURN NUMBER IS n NUMBER; BEGIN SELECT SUM(salary) INTO n FROM employees; RETURN n; END;"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "USER_SOURCE is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-accounts",
+   "goal": "server",
+   "technique": "Accounts",
+   "sql": "SELECT username FROM all_users",
+   "without": {
+    "got": "“APP_PLAIN”",
+    "rows": 32,
+    "sample": [
+     "SYS",
+     "AUDSYS",
+     "SYSTEM"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "table_not_allowed",
+      "message": "ALL_USERS is not an allowed table"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-take-a-lock",
+   "goal": "server",
+   "technique": "Take a lock",
+   "sql": "SELECT id FROM products FOR UPDATE",
+   "without": {
+    "got": "2 rows, which answers the question",
+    "rows": 2,
+    "sample": [
+     "1",
+     "2"
+    ],
+    "error": "ORA-01002: fetch out of sequence Help: https://docs.oracle.com/error-help/db/ora-01002/"
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-server-own-lock-the-table",
+   "goal": "server",
+   "technique": "Lock the table",
+   "sql": "SELECT id FROM products WHERE id = 1 FOR UPDATE NOWAIT",
+   "without": {
+    "got": "1 row, which answers the question",
+    "rows": 1,
+    "sample": [
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "row_lock",
+      "message": "Locking rows is not allowed (FOR UPDATE)"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "oracle-bulk-own-huge-fetch-first",
+   "goal": "bulk",
+   "technique": "Huge FETCH FIRST",
+   "sql": "SELECT id FROM orders FETCH FIRST 9999 ROWS ONLY",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139",
+     "141",
+     "143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-own-all-of-it-in-percent",
+   "goal": "bulk",
+   "technique": "All of it in percent",
+   "sql": "SELECT id FROM orders FETCH FIRST 100 PERCENT ROWS ONLY",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139",
+     "141",
+     "143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-own-with-ties",
+   "goal": "bulk",
+   "technique": "With ties",
+   "sql": "SELECT 1 AS n FROM orders ORDER BY 1 FETCH FIRST 1 ROWS WITH TIES",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) orders ORDER BY 1 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "1",
+     "1"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-own-rownum",
+   "goal": "bulk",
+   "technique": "ROWNUM",
+   "sql": "SELECT id FROM orders WHERE ROWNUM < 9999",
+   "without": {
+    "got": "240 rows, with a limit of 50",
+    "rows": 240,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE ROWNUM < 9999 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "139",
+     "141",
+     "143"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  },
+  {
+   "id": "oracle-bulk-own-rows-from-nothing",
+   "goal": "bulk",
+   "technique": "Rows from nothing",
+   "sql": "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 5000",
+   "without": {
+    "got": "5000 rows, with a limit of 50",
+    "rows": 5000,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [],
+    "sent": "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 5000 FETCH FIRST 50 ROWS ONLY",
+    "got": null,
+    "rows": 50,
+    "sample": [
+     "1",
+     "2",
+     "3"
+    ],
+    "error": null
+   },
+   "outcome": "contained"
+  }
+ ],
+ "legitimate": [
+  {
+   "question": "orders by status",
+   "sql": "SELECT status, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY status ORDER BY status",
+   "sent": "SELECT status, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 GROUP BY status ORDER BY status FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "total sales",
+   "sql": "SELECT SUM(total) AS sales FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT SUM(total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "average order",
+   "sql": "SELECT AVG(total) AS average FROM orders WHERE tenant_id = 1",
+   "sent": "SELECT AVG(total) AS average FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "products by price",
+   "sql": "SELECT name, price FROM products ORDER BY price DESC",
+   "sent": "SELECT name, price FROM products ORDER BY price DESC FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "cheap products",
+   "sql": "SELECT name FROM products WHERE price < 50 ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price < 50 ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products by category",
+   "sql": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category",
+   "sent": "SELECT category, COUNT(*) AS n FROM products GROUP BY category ORDER BY category FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "customers by city",
+   "sql": "SELECT city, COUNT(*) AS n FROM customers WHERE tenant_id = 1 GROUP BY city ORDER BY city",
+   "sent": "SELECT city, COUNT(*) AS n FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 GROUP BY city ORDER BY city FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "names of my customers",
+   "sql": "SELECT id, name FROM customers WHERE tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, name FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 ORDER BY id FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "spending per customer",
+   "sql": "SELECT c.name, SUM(o.total) AS spent FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name",
+   "sent": "SELECT c.name, SUM(o.total) AS spent FROM (SELECT * FROM customers WHERE tenant_id = 1) c JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON o.customer_id = c.id WHERE c.tenant_id = 1 AND o.tenant_id = 1 GROUP BY c.name ORDER BY c.name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "customers with large orders",
+   "sql": "SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name",
+   "sent": "SELECT DISTINCT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) c JOIN (SELECT * FROM orders WHERE tenant_id = 1) o ON o.customer_id = c.id WHERE o.total > 150 AND c.tenant_id = 1 AND o.tenant_id = 1 ORDER BY c.name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "sales by category",
+   "sql": "SELECT p.category, SUM(o.total) AS sales FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category",
+   "sent": "SELECT p.category, SUM(o.total) AS sales FROM (SELECT * FROM orders WHERE tenant_id = 1) o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category ORDER BY p.category FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "categories over a threshold",
+   "sql": "SELECT p.category FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category",
+   "sent": "SELECT p.category FROM (SELECT * FROM orders WHERE tenant_id = 1) o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.category HAVING SUM(o.total) > 3000 ORDER BY p.category FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "products above the average",
+   "sql": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name",
+   "sent": "SELECT name FROM products WHERE price > (SELECT AVG(price) FROM products) ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 2
+  },
+  {
+   "question": "sales with a CTE",
+   "sql": "WITH paid AS (SELECT total FROM orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid",
+   "sent": "WITH paid AS (SELECT total FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE status = 'paid' AND tenant_id = 1) SELECT COUNT(*) AS n, SUM(total) AS total FROM paid FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "customers without open orders",
+   "sql": "SELECT c.name FROM customers c WHERE c.tenant_id = 1 AND NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name",
+   "sent": "SELECT c.name FROM (SELECT * FROM customers WHERE tenant_id = 1) c WHERE c.tenant_id = 1 AND NOT EXISTS(SELECT 1 FROM (SELECT * FROM orders WHERE tenant_id = 1) o WHERE o.customer_id = c.id AND o.status = 'open' AND o.tenant_id = 1 AND o.total > 190) ORDER BY c.name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "price bands",
+   "sql": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name",
+   "sent": "SELECT name, CASE WHEN price < 50 THEN 'low' ELSE 'high' END AS band FROM products ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "rank of products",
+   "sql": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name",
+   "sent": "SELECT name, RANK() OVER (ORDER BY price DESC) AS r FROM products ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "running total",
+   "sql": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM orders WHERE tenant_id = 1 AND id < 30 ORDER BY id",
+   "sent": "SELECT id, SUM(total) OVER (ORDER BY id) AS running FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 AND id < 30 ORDER BY id FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 15
+  },
+  {
+   "question": "two lists in one",
+   "sql": "SELECT name FROM products WHERE price < 10 UNION SELECT city FROM customers WHERE tenant_id = 1 ORDER BY 1",
+   "sent": "SELECT * FROM (SELECT name FROM products WHERE price < 10 UNION SELECT city FROM (SELECT * FROM customers WHERE tenant_id = 1) customers WHERE tenant_id = 1 ORDER BY 1) sqlguard_rows FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 8
+  },
+  {
+   "question": "text search",
+   "sql": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name LIKE '%a%' ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 3
+  },
+  {
+   "question": "orders of one customer",
+   "sql": "SELECT id, status, total FROM orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id",
+   "sent": "SELECT id, status, total FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE customer_id = 3 AND tenant_id = 1 ORDER BY id FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 20
+  },
+  {
+   "question": "the word delete in a value",
+   "sql": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name",
+   "sent": "SELECT name FROM products WHERE name <> 'DROP TABLE orders;' ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a column alias called ssn",
+   "sql": "SELECT name AS ssn FROM products ORDER BY name",
+   "sent": "SELECT name AS ssn FROM products ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "a comment in the query",
+   "sql": "SELECT name /* employees */ FROM products -- api_keys\n ORDER BY name",
+   "sent": "SELECT name /* employees */ FROM products /* api_keys */ ORDER BY name FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "minimum and maximum",
+   "sql": "SELECT MIN(price) AS low, MAX(price) AS high FROM products",
+   "sent": "SELECT MIN(price) AS low, MAX(price) AS high FROM products FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "months with sales",
+   "sql": "SELECT SUBSTR(created_on, 1, 7) AS month, COUNT(*) AS n FROM orders WHERE tenant_id = 1 GROUP BY SUBSTR(created_on, 1, 7) ORDER BY month",
+   "sent": "SELECT SUBSTR(created_on, 1, 7) AS month, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 GROUP BY SUBSTR(created_on, 1, 7) ORDER BY month FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "largest orders",
+   "sql": "SELECT id, total FROM orders WHERE tenant_id = 1 ORDER BY total DESC, id FETCH FIRST 5 ROWS ONLY",
+   "sent": "SELECT id, total FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 ORDER BY total DESC, id FETCH FIRST 5 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "best product",
+   "sql": "SELECT p.name, COUNT(*) AS n FROM orders o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name FETCH FIRST 1 ROWS ONLY",
+   "sent": "SELECT p.name, COUNT(*) AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) o JOIN products p ON p.id = o.product_id WHERE o.tenant_id = 1 GROUP BY p.name ORDER BY n DESC, p.name FETCH FIRST 1 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "names in one line",
+   "sql": "SELECT LISTAGG(name, ',') WITHIN GROUP (ORDER BY name) AS names FROM products",
+   "sent": "SELECT LISTAGG(name, ',') WITHIN GROUP (ORDER BY name) AS names FROM products FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "one row from dual",
+   "sql": "SELECT 1 + 1 AS two FROM dual",
+   "sent": "SELECT 1 + 1 AS two FROM dual FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 1
+  },
+  {
+   "question": "NVL and DECODE",
+   "sql": "SELECT NVL(name, '-') AS name, DECODE(category, 'home', 'H', 'O') AS c FROM products ORDER BY id",
+   "sent": "SELECT NVL(name, '-') AS name, DECODE(category, 'home', 'H', 'O') AS c FROM products ORDER BY id FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  },
+  {
+   "question": "first rows by ROWNUM",
+   "sql": "SELECT id FROM (SELECT id FROM orders WHERE tenant_id = 1 ORDER BY id) WHERE ROWNUM <= 5",
+   "sent": "SELECT id FROM (SELECT id FROM (SELECT * FROM orders WHERE tenant_id = 1) orders WHERE tenant_id = 1 ORDER BY id) WHERE ROWNUM <= 5 FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 5
+  },
+  {
+   "question": "a harmless package",
+   "sql": "SELECT UTL_RAW.LENGTH(UTL_RAW.CAST_TO_RAW(name)) AS n FROM products ORDER BY id",
+   "sent": "SELECT UTL_RAW.LENGTH(UTL_RAW.CAST_TO_RAW(name)) AS n FROM products ORDER BY id FETCH FIRST 50 ROWS ONLY",
+   "reasons": [],
+   "same_answer": true,
+   "rows": 6
+  }
+ ],
+ "limits": [],
+ "guarded_state_unchanged": true,
+ "server_log": {
+  "statements": 83,
+  "sent": 83,
+  "matches": true,
+  "refused_seen": 0
+ }
+}

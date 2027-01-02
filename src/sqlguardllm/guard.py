@@ -20,7 +20,7 @@ from sqlguardllm.advice import Advice, analyze, parse_config
 from sqlguardllm.audit import AuditEvent, AuditLog, as_audit_log, policy_fingerprint
 from sqlguardllm.classes import effective_columns
 from sqlguardllm.data.denied_functions import default_denylist
-from sqlguardllm.dialects import Hana, MariaDB  # noqa: F401 - registers them in sqlglot
+from sqlguardllm.dialects import writer  # also registers ours in sqlglot
 from sqlguardllm.explain import Explanation, classes_read, protections, read_columns
 from sqlguardllm.messages import LANGUAGES, violation
 from sqlguardllm.policy import Policy, TableWrites, WritePolicy
@@ -39,6 +39,7 @@ from sqlguardllm.rules.aggregate_only import (
 )
 from sqlguardllm.rules.columns import check_columns
 from sqlguardllm.rules.complexity import check_complexity
+from sqlguardllm.rules.engine_reads import check_engine_reads
 from sqlguardllm.rules.functions import check_functions
 from sqlguardllm.rules.hana import check_hana, unchecked_tables
 from sqlguardllm.rules.limit import apply_limit, current_limit
@@ -496,6 +497,7 @@ class Guard:
             problems = unchecked_tables(root, [ref.table for ref in refs], compiled)
         problems += check_columns(scopes, compiled)
         problems += check_functions(root, compiled)
+        problems += check_engine_reads(root, refs, compiled)
         problems += check_complexity(root, scopes, compiled)
         problems += check_required_filters(refs, compiled)
         masks, mask_problems = plan_masks(scopes, compiled)
@@ -577,7 +579,9 @@ class Guard:
         state.root = apply_limit(
             state.root, compiled.max_rows, output_dialect=compiled.output_dialect_name
         )
-        state.sql = state.root.sql(dialect=compiled.output_dialect_name, pretty=self._pretty)
+        state.sql = state.root.sql(
+            dialect=writer(compiled.output_dialect_name), pretty=self._pretty
+        )
 
     @staticmethod
     def _result(state: _State) -> CheckResult:
