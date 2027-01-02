@@ -7,6 +7,28 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+## [1.6.0] - 2027-01-02
+
+For ERP databases. We wrote the questions that SAP Business One, Odoo, ERPNext and Oracle E-Business Suite get, ran them on the real databases, and fixed what was refused without a reason or came back changed ([guide](docs/ERP.md)).
+
+### Added
+
+- Built-in functions that only make rows out of their arguments can be used as a table: `generate_series`, `unnest`, `jsonb_each_text`, `string_to_table` and similar in PostgreSQL; `STRING_SPLIT`, `OPENJSON` and `GENERATE_SERIES` in SQL Server; `JSON_TABLE` in MySQL, MariaDB and Oracle. Until now they were only accepted after `LATERAL` or `APPLY`. Their arguments are checked like any other column, and a function in another schema is still refused.
+- SQL Server and Oracle: recursive `WITH` queries, which those engines write without `RECURSIVE`.
+- 217 ERP questions on PostgreSQL, SQL Server, MariaDB and Oracle, next to the 133 on SAP HANA. Each one, filtered by company, returns what the plain question returns on a database with only that company.
+- [ERP.md](docs/ERP.md): a policy for each ERP.
+
+### Fixed
+
+- `TOP 20 PERCENT`, `TOP 5 WITH TIES` and `FETCH FIRST ... PERCENT` or `WITH TIES` keep their meaning. Before, they were replaced with the row limit of the policy, so the answer could have many more rows than asked for. Now both limits apply. In the result, a column without a name gets one (`column_2`), and a repeated name gets a number.
+- `TABLESAMPLE` is no longer lost on a table with a row filter.
+- Oracle: `MINUS` is written as `MINUS`, not as `EXCEPT`, which Oracle only knows since 21c.
+- SQL Server: `APPROX_COUNT_DISTINCT` and the ODBC literals `{d '...'}` and `{ts '...'}` are written in a form that it runs.
+
+### Changed
+
+- CI sends the attacks to all ten databases on every pull request, and keeps the results.
+
 ## [1.5.0] - 2027-01-02
 
 SAP HANA is no longer experimental. It is covered by the 1.x stability guarantee and CI runs it on SAP HANA 2.0, express edition.

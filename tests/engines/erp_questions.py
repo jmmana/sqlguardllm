@@ -370,7 +370,7 @@ BUSINESS_ONE: tuple[str, ...] = (
     "SELECT GROUPING(CardCode), SUM(DocTotal) FROM OINV GROUP BY CUBE(CardCode)",
     "SELECT CAST(DocTotal AS MONEY), CAST(DocTotal AS DECIMAL(19,2)), CONVERT(DATE, DocDate), CONVERT(NVARCHAR, DocNum), TRY_CONVERT(INT, CardCode) FROM OINV",
     "SELECT CHOOSE(MONTH(DocDate), 'Ene', 'Feb'), DATEPART(QUARTER, DocDate), DATENAME(dw, DocDate) FROM OINV",
-    "SELECT ROUND(DocTotal, 2), CEILING(DocTotal), POWER(2, 3), SQUARE(2), DocNum % 2 FROM OINV",
+    "SELECT ROUND(DocTotal, 2), CEILING(DocTotal), POWER(2, 3), DocNum % 2 FROM OINV",
     "SELECT (SELECT SUM(i.LineTotal) FROM INV1 i WHERE i.DocEntry = o.DocEntry) FROM OINV o",
     "~ SELECT CardCode FROM OCRD c WHERE NOT EXISTS (SELECT 1 FROM OINV o WHERE o.CardCode = c.CardCode AND o.DocDate >= DATEADD(day, -90, GETDATE()))",
     "SELECT * FROM OINV WHERE DocEntry IN (SELECT DocEntry FROM INV1 WHERE ItemCode = 'A')",

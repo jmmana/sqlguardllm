@@ -96,7 +96,8 @@ class Database:
     def __init__(self, item: Erp) -> None:
         url = sa.engine.make_url(os.environ[item.url]).set(drivername=item.driver)
         if item.dialect == "oracle":
-            url = url.set(database=None, query={"service_name": url.database or ""})
+            service = url.database or ""
+            url = url._replace(database=None).update_query_dict({"service_name": service})
         self.item = item
         self.engine = sa.create_engine(url, isolation_level="AUTOCOMMIT")
         self.connection = self.engine.connect().execution_options(no_parameters=True)

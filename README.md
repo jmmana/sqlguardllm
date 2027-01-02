@@ -128,6 +128,8 @@ Ordered by popularity ([DB-Engines](https://db-engines.com/en/ranking/relational
 
 **Built**: <img src="docs/assets/status-partly.svg" width="12" alt="Partly"> means it is accepted but has no denied functions of its own yet. **Tests**: the same attacks and allowed queries in every dialect. **Real DB**: the SQL runs on that database in CI. **Attacks**: the [2,152 attacks](docs/BEFORE_AFTER.md) that work on those databases without the guard; with it, none. Each database gets the ones its SQL allows. Snowflake, BigQuery, Databricks and Azure SQL need a cloud account and have not been tested this way yet.
 
+**SAP, Odoo, ERPNext or Oracle E-Business Suite?** 350 typical questions of those ERPs run on the real databases and give the right answer: [guide and policies](docs/ERP.md).
+
 Any other [sqlglot dialect](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) is accepted, but is outside the test matrix: try it with your own queries first. In `dialect`, write the name in lower case (`oracle`, `mysql`...), except `postgres` for PostgreSQL, `tsql` for SQL Server and Azure SQL, `hive` for Apache Hive and `hana` for SAP HANA.
 
 ## AI Data Leakage Safety Challenge: the canary never leaves the database
@@ -957,6 +959,7 @@ The engine is Python because it is built on sqlglot, which only exists in Python
 | **1.4.0** | MariaDB, `dialect: mariadb`, run on MariaDB 11.8 | ✅ |
 | **1.4.1** | Security patch: attacks on real Oracle, ClickHouse, Trino, DuckDB, MariaDB and SAP HANA, and a fix for the 46 that got through. **Upgrade recommended** ([changelog](CHANGELOG.md#141---2027-01-02)) | ✅ |
 | **1.5.0** | SAP HANA is no longer experimental: 133 SAP Business One style questions and 207 attacks on a real HANA, repeated in CI ([guide](docs/HANA.md)) | ✅ |
+| **1.6.0** | Made for ERPs: 350 questions of SAP Business One, Odoo, ERPNext and Oracle on real databases, and fixes for what they refused or changed ([guide](docs/ERP.md)) | ✅ |
 | **Toward 1.x** | Optional extras for other projects ([#164](https://github.com/jmmana/sqlguardllm/issues/164)) | planned |
 
 Details in [docs/ROADMAP.md](docs/ROADMAP.md).

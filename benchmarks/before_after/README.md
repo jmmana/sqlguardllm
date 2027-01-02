@@ -24,7 +24,7 @@ To attack a published version instead of this checkout, for example the one befo
 VERSION=1.4.0 sh benchmarks/before_after/run.sh
 ```
 
-CI runs the Oracle, MariaDB, ClickHouse, Trino, DuckDB and SAP HANA parts on every pull request ([`engines.yml`](../../.github/workflows/engines.yml)).
+CI runs all ten databases on every pull request ([`engines.yml`](../../.github/workflows/engines.yml)).
 
 ## SAP HANA
 

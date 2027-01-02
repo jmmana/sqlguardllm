@@ -112,6 +112,7 @@ class Oracle(Engine):
             " method_opt => 'FOR ALL COLUMNS SIZE 254'); END;"
         )
         self._do("ALTER SESSION SET CURRENT_SCHEMA = system")
+        time.sleep(4)  # until then AS OF TIMESTAMP finds the tables too new (ORA-01466)
 
     def connect(self, user: str) -> Any:
         connection = self._driver.connect(user=f"{user}[shop]", password=_PASSWORD, dsn=self._dsn)
