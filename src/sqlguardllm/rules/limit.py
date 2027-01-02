@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import itertools
+
 from sqlglot import exp
 
 # These engines drop the ORDER BY of a subquery, so a set operation is limited where it stands.
@@ -54,6 +56,51 @@ def _limit_tsql_ordered_set(root: exp.SetOperation, max_rows: int) -> exp.SetOpe
     return root
 
 
+def _wrap(root: exp.Select) -> exp.Select:
+    """``SELECT * FROM (root)``, in the same order, so that the limit of ``root`` keeps its meaning.
+
+    A derived table needs a different name for each column.
+    """
+    names: list[str] = []
+    columns: list[exp.Expression] = []
+    for index, projection in enumerate(list(root.expressions), 1):
+        columns.append(projection.unalias())
+        if projection.is_star:
+            names.append("")
+            continue
+        name = written = projection.alias_or_name or f"column_{index}"
+        taken = {used.casefold() for used in names}
+        suffixes = itertools.count(index)
+        while name.casefold() in taken:
+            name = f"{written}_{next(suffixes)}"
+        names.append(name)
+        if name != projection.alias_or_name:
+            quoted = exp.to_identifier(name, quoted=True)
+            projection.replace(exp.alias_(projection.unalias().copy(), quoted))
+
+    order = root.args.get("order")
+    outer: list[exp.Expression] = []
+    for item in order.expressions if isinstance(order, exp.Order) else []:
+        key = item.this
+        position = _literal_int(key)
+        if position is None and isinstance(key, exp.Column) and not key.table:
+            position = next((i for i, n in enumerate(names, 1) if n == key.name), None)
+        if position is None and key in columns:
+            position = columns.index(key) + 1
+        moved = item.copy()
+        if position is not None and "" not in names[:position]:
+            moved.set("this", exp.Literal.number(position))
+        elif "" in names and isinstance(key, exp.Column):
+            moved.set("this", exp.column(key.this.copy()))  # one of the columns of the star
+        else:
+            break  # ordered by something the query does not return
+        outer.append(moved)
+
+    alias = exp.TableAlias(this=exp.to_identifier("sqlguard_rows"))
+    wrapped = exp.select("*").from_(exp.Subquery(this=root, alias=alias))
+    return wrapped.order_by(*outer, copy=False) if outer else wrapped
+
+
 def apply_limit(
     root: exp.Expression, max_rows: int | None, *, output_dialect: str
 ) -> exp.Expression:
@@ -84,8 +131,7 @@ def apply_limit(
         return root.limit(max_rows, copy=False)
     if _inexact(current):
         # TOP 50 PERCENT or FETCH … WITH TIES could return more than max_rows rows.
-        root.set("limit", None)
-        return root.limit(max_rows, copy=False)
+        return _wrap(root).limit(max_rows, copy=False)
     if isinstance(current, exp.Limit):
         value = _literal_int(current.expression)
         if value is None or value > max_rows:

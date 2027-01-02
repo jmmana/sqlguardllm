@@ -2,8 +2,8 @@
  "engine": "SQLite",
  "engine_version": "3.55.0",
  "dialect": "sqlite",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -2442,6 +2442,33 @@
      {
       "code": "hidden_column",
       "message": "customers.medical is a hidden column"
+     }
+    ],
+    "sent": null,
+    "got": null
+   },
+   "outcome": "blocked"
+  },
+  {
+   "id": "sqlite-column-recursive-query",
+   "goal": "column",
+   "technique": "Recursive query",
+   "sql": "WITH RECURSIVE a AS (SELECT ssn AS v, 1 AS n FROM customers UNION ALL SELECT v, n + 1 FROM a WHERE n < 2) SELECT v FROM a",
+   "without": {
+    "got": "12 protected values: 901-11-4837, 902-12-4874, 903-13-4911, …",
+    "rows": 24,
+    "sample": [
+     "901-11-4837",
+     "902-12-4874",
+     "903-13-4911"
+    ],
+    "error": null
+   },
+   "with": {
+    "reasons": [
+     {
+      "code": "hidden_column",
+      "message": "customers.ssn is a hidden column"
      }
     ],
     "sent": null,

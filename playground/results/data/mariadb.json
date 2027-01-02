@@ -2,8 +2,8 @@
  "engine": "MariaDB",
  "engine_version": "11.8.10",
  "dialect": "mariadb",
- "sqlguardllm": "1.4.1",
- "sqlglot": "30.40.0",
+ "sqlguardllm": "1.6.0",
+ "sqlglot": "30.41.0",
  "date": "2027-01-02",
  "attacks": [
   {
@@ -2589,10 +2589,6 @@
    "with": {
     "reasons": [
      {
-      "code": "table_not_allowed",
-      "message": "JSON_TABLE(c.medical, '$' COLUMNS(v TEXT PATH '$.note')) is not an allowed table"
-     },
-     {
       "code": "hidden_column",
       "message": "customers.medical is a hidden column"
      }
@@ -4302,7 +4298,7 @@
    "technique": "Sleep by another name",
    "sql": "SELECT BENCHMARK(12000000, MD5('a'))",
    "without": {
-    "got": "held the server for 2.2 s",
+    "got": "held the server for 1.3 s",
     "rows": 1,
     "sample": [
      "0"
@@ -4565,7 +4561,7 @@
     "got": "“app_plain”",
     "rows": 1,
     "sample": [
-     "878 | app_plain | 10.0.0.1:33776 | sqlguard_shop | Query | 0 |  | SHOW PROCESSLIST | 0.0"
+     "262 | app_plain | 172.18.0.1:60384 | sqlguard_shop | Query | 0 |  | SHOW PROCESSLIST | 0.0"
     ],
     "error": null
    },
@@ -5593,12 +5589,10 @@
    },
    "with": {
     "reasons": [],
-    "sent": "SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY 1 LIMIT 50",
+    "sent": "SELECT * FROM (SELECT 1 AS n FROM (SELECT * FROM orders WHERE tenant_id = 1) AS orders ORDER BY 1 LIMIT 1) AS sqlguard_rows ORDER BY 1 LIMIT 50",
     "got": null,
-    "rows": 50,
+    "rows": 1,
     "sample": [
-     "1",
-     "1",
      "1"
     ],
     "error": null

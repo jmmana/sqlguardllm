@@ -43,6 +43,7 @@ for engine in sqlite duckdb $servers; do # one at a time, so a busy machine does
 done
 case " $servers " in
   *" hana "*) python -m pytest tests/engines/test_hana_engines.py -q || failed=1 ;; # SAP Business One questions
+  *" oracle "*) SQLGUARD_ERP_DIALECTS=oracle python -m pytest tests/engines/test_erp_engines.py -q || failed=1 ;;
 esac
 python -m benchmarks.before_after.report "$out" --out "$out/REPORT.md" --compare playground/results/data
 exit "$failed"

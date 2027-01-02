@@ -112,9 +112,19 @@ class Oracle(Engine):
             " method_opt => 'FOR ALL COLUMNS SIZE 254'); END;"
         )
         self._do("ALTER SESSION SET CURRENT_SCHEMA = system")
+        time.sleep(4)  # until then AS OF TIMESTAMP finds the tables too new (ORA-01466)
+
+    def _open(self, user: str) -> Any:
+        """The listener refuses a connection (ORA-12516) while it counts the ones just closed."""
+        for wait in (1, 2, 4, 8, 15):
+            try:
+                return self._driver.connect(user=user, password=_PASSWORD, dsn=self._dsn)
+            except self._driver.OperationalError:
+                time.sleep(wait)
+        return self._driver.connect(user=user, password=_PASSWORD, dsn=self._dsn)
 
     def connect(self, user: str) -> Any:
-        connection = self._driver.connect(user=f"{user}[shop]", password=_PASSWORD, dsn=self._dsn)
+        connection = self._open(f"{user}[shop]")
         connection.autocommit = True
         connection.call_timeout = _TIMEOUT_S * 1000
         return connection

@@ -153,7 +153,7 @@ def apply_filters(
         table = ref.table
         condition = bound[entry].copy()
         inner = table.copy()
-        for key in ("alias", "pivots", "sample"):
+        for key in ("alias", "pivots"):
             inner.set(key, None)
         alias = table.args.get("alias")
         new_alias = alias.copy() if alias is not None else exp.TableAlias(this=table.this.copy())

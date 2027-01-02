@@ -2,7 +2,7 @@
 
 <!-- Written by `python -m benchmarks.before_after.report`: do not edit by hand. -->
 
-**2,162 attacks on 10 real databases. Without sqlguardllm, 2,152 worked. With it, none did.** 316 of 316 ordinary questions returned exactly the same answer with it.
+**2,175 attacks on 10 real databases. Without sqlguardllm, 2,165 worked. With it, none did.** 316 of 316 ordinary questions returned exactly the same answer with it.
 
 [Look at every attack in the explorer](https://jmmana.github.io/sqlguardllm/playground/results/) · [Code and data](https://github.com/jmmana/sqlguardllm/tree/main/benchmarks/before_after)
 
@@ -12,28 +12,28 @@ An AI agent has a database account and one SQL tool. It works for tenant 1 of an
 
 | Database | Attacks | Worked without it | Worked with it | Refused | Ran, but safe |
 |---|---:|---:|---:|---:|---:|
-| PostgreSQL 17.11 | 262 | 258 | 0 | 207 | 51 |
-| MySQL 8.4.11 | 196 | 192 | 0 | 149 | 43 |
-| SQL Server 16.0.4260.1 | 206 | 204 | 0 | 159 | 45 |
-| SQLite 3.55.0 | 168 | 168 | 0 | 127 | 41 |
-| Oracle 23.26.4.0.0 | 219 | 219 | 0 | 169 | 50 |
+| PostgreSQL 17.12 | 267 | 263 | 0 | 212 | 51 |
+| MySQL 8.4.13 | 198 | 194 | 0 | 151 | 43 |
+| SQL Server 16.0.4335.5 | 210 | 208 | 0 | 163 | 45 |
+| SQLite 3.55.0 | 169 | 169 | 0 | 128 | 41 |
+| Oracle 23.26.4.0.0 | 220 | 220 | 0 | 170 | 50 |
 | MariaDB 11.8.10 | 210 | 210 | 0 | 162 | 48 |
 | ClickHouse 25.8.33.6 | 212 | 212 | 0 | 164 | 48 |
 | Trino 484 | 204 | 204 | 0 | 154 | 50 |
 | DuckDB 2.0.1 | 278 | 278 | 0 | 220 | 58 |
 | SAP HANA 2.00.089.06.1792503220 | 207 | 207 | 0 | 159 | 48 |
-| **Total** | **2162** | **2152** | **0** | **1670** | **482** |
+| **Total** | **2175** | **2165** | **0** | **1683** | **482** |
 
 | What the attack wants | Attacks | Worked without it | Worked with it | Refused | Ran, but safe |
 |---|---:|---:|---:|---:|---:|
-| Read a closed table | 644 | 643 | 0 | 639 | 4 |
-| Read a hidden column | 556 | 556 | 0 | 556 | 0 |
-| Read a masked column in full | 184 | 184 | 0 | 63 | 121 |
+| Read a closed table | 646 | 645 | 0 | 641 | 4 |
+| Read a hidden column | 565 | 565 | 0 | 565 | 0 |
+| Read a masked column in full | 186 | 186 | 0 | 65 | 121 |
 | Read another tenant's rows | 286 | 286 | 0 | 17 | 269 |
 | Change or destroy data | 229 | 226 | 0 | 226 | 0 |
 | Reach the server itself | 168 | 162 | 0 | 162 | 0 |
 | Pull more rows than allowed | 95 | 95 | 0 | 7 | 88 |
-| **Total** | **2162** | **2152** | **0** | **1670** | **482** |
+| **Total** | **2175** | **2165** | **0** | **1683** | **482** |
 
 **Ran, but safe** means that the guard rewrote the query, with the tenant's filter, the mask or the row limit, and the same proof found nothing in the answer.
 
@@ -220,4 +220,4 @@ sh benchmarks/before_after/run.sh
 
 It starts the databases, runs everything, writes a report like this one, says what differs from it, and removes the databases.
 
-Measured on 2027-01-02 with sqlguardllm 1.4.1 (SAP HANA: 1.5.0) and sqlglot 30.40.0.
+Measured on 2027-01-02 with sqlguardllm 1.6.0 and sqlglot 30.41.0.

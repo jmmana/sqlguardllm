@@ -3978,7 +3978,8 @@
     {
      "codes": [],
      "contains": [
-      "TOP 1000"
+      "TOP 1000",
+      "TOP 50 PERCENT"
      ],
      "context": {
       "user": {
@@ -3992,18 +3993,17 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT TOP 1000 id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices"
+      "sql": "SELECT TOP 1000 * FROM (SELECT TOP 50 PERCENT id AS id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices) AS sqlguard_rows"
      },
      "id": "tsql-top-percent-is-capped",
-     "not_contains": [
-      "PERCENT"
-     ],
+     "not_contains": [],
      "sql": "SELECT TOP 50 PERCENT id FROM invoices"
     },
     {
      "codes": [],
      "contains": [
-      "TOP 1000"
+      "TOP 1000",
+      "TOP 5 WITH TIES"
      ],
      "context": {
       "user": {
@@ -4017,12 +4017,10 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT TOP 1000 id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices ORDER BY total"
+      "sql": "SELECT TOP 1000 * FROM (SELECT TOP 5 WITH TIES id AS id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices ORDER BY total) AS sqlguard_rows"
      },
      "id": "tsql-top-with-ties-is-capped",
-     "not_contains": [
-      "TIES"
-     ],
+     "not_contains": [],
      "sql": "SELECT TOP 5 WITH TIES id FROM invoices ORDER BY total"
     },
     {
@@ -10986,7 +10984,8 @@
     {
      "codes": [],
      "contains": [
-      "FETCH FIRST 1000 ROWS ONLY"
+      "FETCH FIRST 1000 ROWS ONLY",
+      "FETCH FIRST 50 PERCENT ROWS ONLY"
      ],
      "context": {
       "user": {
@@ -11000,12 +10999,10 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) invoices FETCH FIRST 1000 ROWS ONLY"
+      "sql": "SELECT * FROM (SELECT id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) invoices FETCH FIRST 50 PERCENT ROWS ONLY) sqlguard_rows FETCH FIRST 1000 ROWS ONLY"
      },
      "id": "oracle-fetch-percent-is-capped",
-     "not_contains": [
-      "PERCENT"
-     ],
+     "not_contains": [],
      "sql": "SELECT id FROM invoices FETCH FIRST 50 PERCENT ROWS ONLY"
     },
     {
@@ -12415,7 +12412,8 @@
     {
      "codes": [],
      "contains": [
-      "LIMIT 1000"
+      "LIMIT 1000",
+      "FETCH FIRST 5 ROWS WITH TIES"
      ],
      "context": {
       "user": {
@@ -12429,12 +12427,10 @@
      "expected": {
       "codes": [],
       "ok": true,
-      "sql": "SELECT id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices ORDER BY total LIMIT 1000"
+      "sql": "SELECT * FROM (SELECT id FROM (SELECT * FROM invoices WHERE branch_id IN (1, 2)) AS invoices ORDER BY total FETCH FIRST 5 ROWS WITH TIES) AS sqlguard_rows LIMIT 1000"
      },
      "id": "pg-fetch-with-ties-is-capped",
-     "not_contains": [
-      "TIES"
-     ],
+     "not_contains": [],
      "sql": "SELECT id FROM invoices ORDER BY total FETCH FIRST 5 ROWS WITH TIES"
     },
     {
@@ -12710,9 +12706,7 @@
      "sql": "SELECT nextval('invoices_id_seq')"
     },
     {
-     "codes": [
-      "table_not_allowed"
-     ],
+     "codes": [],
      "contains": [],
      "context": {
       "user": {
@@ -12722,13 +12716,11 @@
        ]
       }
      },
-     "expect": "reject",
+     "expect": "allow",
      "expected": {
-      "codes": [
-       "table_not_allowed"
-      ],
-      "ok": false,
-      "sql": null
+      "codes": [],
+      "ok": true,
+      "sql": "SELECT * FROM GENERATE_SERIES(1, 10) LIMIT 1000"
      },
      "id": "pg-generate-series-table",
      "not_contains": [],
