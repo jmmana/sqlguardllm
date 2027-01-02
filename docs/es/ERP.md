@@ -27,7 +27,7 @@ La política tiene las tablas por las que la gente pregunta, un filtro por fila 
 | `--db URL` | Lee los nombres de las tablas y columnas de tu base, nunca una fila. Deja fuera lo que la base no tiene y añade el `schema` a la política. Es opcional. La variable `DATABASE_URL` **no** se lee. |
 | `--prefix TEXT` | Lo que llevan los nombres de las tablas: la empresa en Business Central y NAV, el grupo en Protheus, `llx_` en Dolibarr. |
 | `--single-company` | Quita los filtros por fila. Solo para una base con una empresa. |
-| `--default-schema NAME` | El esquema de las tablas. Con `--db`, solo se lee ese esquema. |
+| `--default-schema NAME` | El esquema de las tablas. Con `--db`, solo se lee ese esquema. Si no lo pasas, el habitual del ERP (está en la política) o el de la conexión. |
 | `--output FILE` | El archivo que se escribe, `.yaml` o `.json` (por defecto `policy.yaml`). `-` lo imprime. |
 | `--force` | Reemplaza el archivo si existe. Sin esta opción, nunca se sobrescribe. |
 

@@ -4,8 +4,8 @@ Experimental: not covered by the 1.x stability guarantee (see docs/STABILITY.md)
 a minor release.
 
 Each one lists the tables people ask about, whose rows belong to one company, and the columns that
-must not leave (bank accounts, cards, passwords, pay). It is a start to review, not a guarantee:
-every ERP is customized. Tables that are not listed stay closed.
+we know to be sensitive (some ERPs have none here: add yours). It is a start to review, not a
+guarantee: every ERP is customized. Tables that are not listed stay closed.
 """
 
 from __future__ import annotations
@@ -430,6 +430,21 @@ def known(name: str) -> Erp:
     return ERPS[name]
 
 
+def _prefix(erp: Erp, prefix: str | None) -> str:
+    if prefix is not None and erp.prefix is None:
+        raise PolicyError(f"{erp.title} has no prefix in the names of its tables")
+    if prefix is not None and not re.fullmatch(r"[\w .,&()\-]+", prefix):
+        raise PolicyError("the prefix can only have letters, digits, spaces and _ . , & ( ) -")
+    return prefix if prefix is not None else erp.prefix or ""
+
+
+def names(name: str, prefix: str | None = None) -> list[str]:
+    """The tables of ERP ``name``, as the catalog of a database writes them."""
+    erp = known(name)
+    used = _prefix(erp, prefix)
+    return [re.sub(r"[\[\]`\"]", "", table.replace("{prefix}", used)) for table in erp.tables]
+
+
 def draft(
     name: str,
     *,
@@ -445,11 +460,7 @@ def draft(
     ``found`` are the tables and columns of a database: what it does not have is left out.
     """
     erp = known(name)
-    if prefix is not None and erp.prefix is None:
-        raise PolicyError(f"{erp.title} has no prefix in the names of its tables")
-    if prefix is not None and not re.fullmatch(r"[\w .,&()\-]+", prefix):
-        raise PolicyError("the prefix can only have letters, digits, spaces and _ . , & ( ) -")
-    used = prefix if prefix is not None else erp.prefix or ""
+    used = _prefix(erp, prefix)
 
     def named(text: str) -> str:
         return text.replace("{prefix}", used)

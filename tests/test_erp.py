@@ -116,6 +116,22 @@ def test_from_a_database_to_an_answer(database: Path, tmp_path: Path) -> None:
     connection.close()
 
 
+def test_only_the_tables_of_the_erp_are_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: dict[str, object] = {}
+
+    def read(url: str, **options: object) -> tuple[dict[str, tuple[str, ...]], str]:
+        asked.update(options)
+        return {"APPS.ap_suppliers": ("vendor_id", "num_1099")}, "oracle"
+
+    monkeypatch.setattr("sqlguardllm.introspect.read_database", read)
+    code, out, err = init("--erp", "oracle-ebs", "--db", "oracle://x", "--output", "-")
+    assert code == 0, err
+    assert asked["schemas"] == ["APPS"]
+    assert {"AP_SUPPLIERS", "ap_suppliers", "APPS.ap_suppliers"} <= set(asked["include"])  # type: ignore[call-overload]
+    assert "AP_SUPPLIERS.NUM_1099" in out and "AP_INVOICES_ALL" in err
+    assert "CRONUS International Ltd_$Customer" in erp.names("dynamics-nav")
+
+
 def test_a_file_is_replaced_only_with_force(tmp_path: Path) -> None:
     target = tmp_path / "policy.json"
     target.write_text("mine", encoding="utf-8")

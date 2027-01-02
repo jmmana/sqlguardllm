@@ -27,7 +27,7 @@ The policy lists the tables people ask about, a row filter for the tables of one
 | `--db URL` | Reads the names of tables and columns of your database, never a row. Leaves out what the database does not have and adds the `schema` to the policy. Optional. The `DATABASE_URL` variable is **not** read. |
 | `--prefix TEXT` | What the names of the tables carry: the company in Business Central and NAV, the group in Protheus, `llx_` in Dolibarr. |
 | `--single-company` | Leaves the row filters out. Only for a database with one company. |
-| `--default-schema NAME` | The schema of the tables. With `--db`, only this schema is read. |
+| `--default-schema NAME` | The schema of the tables. With `--db`, only this schema is read. Without it, the usual one of the ERP (see the policy), or the one of the connection. |
 | `--output FILE` | The file to write, `.yaml` or `.json` (default `policy.yaml`). `-` prints it. |
 | `--force` | Replaces the file if it exists. Without it, an existing file is never overwritten. |
 

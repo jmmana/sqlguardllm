@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import glob
 import json
 import math
 import os
@@ -1135,7 +1136,7 @@ def _init(args: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
         found = None
         if args.db:
             schema = args.default_schema or erp_module.known(args.erp).default_schema
-            found = _tables_of(args.db, schema)
+            found = _tables_of(args.db, schema, erp_module.names(args.erp, args.prefix))
         draft = erp_module.draft(
             args.erp,
             prefix=args.prefix,
@@ -1161,10 +1162,17 @@ def _init(args: argparse.Namespace, stdout: TextIO, stderr: TextIO) -> int:
     return EXIT_OK
 
 
-def _tables_of(url: str, schema: str | None) -> dict[str, tuple[str, ...]]:
+def _tables_of(url: str, schema: str | None, names: Sequence[str]) -> dict[str, tuple[str, ...]]:
+    """Only the tables of the ERP that we know: it can have tens of thousands.
+
+    Without a schema, only the one of the connection: a table of the same name in another one is
+    not the one that the policy allows.
+    """
     from sqlguardllm.introspect import read_database  # noqa: PLC0415 - used only here
 
-    return read_database(url, schemas=[schema] if schema else None)[0]
+    spelled = sorted({glob.escape(s) for n in names for s in (n, n.lower(), n.upper())})
+    qualified = [f"{glob.escape(schema)}.{name}" for name in spelled] if schema else []
+    return read_database(url, schemas=[schema] if schema else None, include=spelled + qualified)[0]
 
 
 def _protect(args: argparse.Namespace, stdout: TextIO) -> int:
