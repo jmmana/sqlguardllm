@@ -74,6 +74,28 @@ services:
       interval: 2s
       retries: 60
 
+  hana: # express edition, with SAP's own licence: https://hub.docker.com/r/saplabs/hanaexpress
+    image: saplabs/hanaexpress:2.00.089.06.20261109.1
+    platform: linux/amd64
+    hostname: hxehost
+    command: ["--agree-to-sap-license", "--master-password", "${SQLGUARD_LAB_PASSWORD:?use run.sh}"]
+    sysctls:
+      kernel.shmmax: 1073741824
+      kernel.shmmni: 4096
+      kernel.shmall: 8388608
+      net.ipv4.ip_local_port_range: 40000 60999
+    ulimits:
+      nofile: 1048576
+    cpus: ${SQLGUARD_HANA_CPUS:-2}
+    mem_limit: 12g
+    ports: ["127.0.0.1:${SQLGUARD_HANA_PORT:-59041}:39041"]
+    healthcheck:
+      test: ["CMD-SHELL", "SID=HXE NUM=90 /check_hana_health -e ready-status -t json -f status"]
+      interval: 10s
+      timeout: 10s
+      start_period: 15m
+      retries: 5
+
   trino: # no password: it listens on this machine only
     image: trinodb/trino:484
     ports: ["127.0.0.1:${SQLGUARD_TRINO_PORT:-58080}:8080"]

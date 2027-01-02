@@ -41,7 +41,7 @@ nav:
   - Experimental features:
       - English: EXPERIMENTAL.md
       - Español: es/EXPERIMENTAL.md
-  - SAP HANA (experimental):
+  - SAP HANA:
       - English: HANA.md
       - Español: es/HANA.md
   - API reference: api.md

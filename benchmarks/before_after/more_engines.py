@@ -458,6 +458,11 @@ class _Named:
         self.raw.close()
 
 
+# HANA runs LATERAL in steps of its own and audits them: a read of its temporary table, and the
+# subquery once per row. sqlguardllm never sends a comment or a SYS name, so none of it is ours.
+_HANA_INTERNAL = ('select * from "SYS"."_SYS_SS2_TMP_TABLE_', "/*  */ SELECT ")
+
+
 class Hana(Engine):
     """SAP HANA, express edition, with restricted accounts over a schema of their own."""
 
@@ -575,7 +580,11 @@ class Hana(Engine):
         )
         # One entry per object the statement touches, and one for the schema of the connection
         once = dict.fromkeys((r[2], r[3], str(r[0])) for r in rows)
-        return [text for _, _, text in once if text != "SET SCHEMA SHOP"]
+        return [
+            text
+            for _, _, text in once
+            if text != "SET SCHEMA SHOP" and not text.startswith(_HANA_INTERNAL)
+        ]
 
     def close(self) -> None:
         self._quiet("ALTER AUDIT POLICY sqlguard_lab DISABLE")

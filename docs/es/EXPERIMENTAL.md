@@ -1,6 +1,6 @@
 # Funciones experimentales
 
-Estas funciones ya se pueden usar, pero la [garantía de estabilidad 1.x](STABILITY.md) no las cubre: pueden cambiar en cualquier versión. La compatibilidad con [SAP HANA](HANA.md) también es experimental.
+Estas funciones ya se pueden usar, pero la [garantía de estabilidad 1.x](STABILITY.md) no las cubre: pueden cambiar en cualquier versión.
 
 | | Función | Desde |
 |---|---|---|
