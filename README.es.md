@@ -128,7 +128,7 @@ Ordenadas por popularidad ([DB-Engines](https://db-engines.com/en/ranking/relati
 
 **Creado**: <img src="docs/assets/status-partly.svg" width="12" alt="En parte"> significa que se acepta, pero aún no tiene funciones denegadas propias. **Pruebas**: los mismos ataques y consultas permitidas en cada dialecto. **Base real**: el SQL se ejecuta en esa base en el CI. **Ataques**: los [2.165 ataques](docs/BEFORE_AFTER.md) que funcionan en esas bases sin el guardián; con él, ninguno. Cada base recibe los que su SQL permite. Snowflake, BigQuery, Databricks y Azure SQL necesitan una cuenta en la nube y aún no se han probado así.
 
-**¿SAP, Odoo, Dynamics 365, Siesa, TOTVS, Oracle u otro ERP?** 400 preguntas típicas de once ERP se ejecutan en las bases reales y dan la respuesta correcta: [guía y políticas](docs/es/ERP.md).
+**¿SAP, Odoo, Dynamics 365, Siesa, TOTVS, Oracle u otro ERP?** 400 preguntas típicas de once ERP se ejecutan en las bases reales y dan la respuesta correcta: [guía y políticas](docs/es/ERP.md). `sqlguardllm init --erp odoo` (experimental) escribe una política inicial para que la revises.
 
 Cualquier otro [dialecto de sqlglot](https://sqlglot.com/sqlglot/dialects.html) (`redshift`, `spark`, `presto`, `fabric`...) se acepta, pero está fuera de la matriz de pruebas: pruébalo antes con tus propias consultas. En `dialect`, escribe el nombre en minúsculas (`oracle`, `mysql`...), salvo `postgres` para PostgreSQL, `tsql` para SQL Server y Azure SQL, `hive` para Apache Hive y `hana` para SAP HANA.
 

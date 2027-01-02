@@ -7,6 +7,13 @@ Sections used: Added, Changed, Deprecated (an API that still works but will be r
 
 ## [Unreleased]
 
+For developers who connect an agent to an ERP database.
+
+### Added
+
+- `sqlguardllm init --erp NAME` (experimental, [guide](docs/ERP.md)) writes a starter policy for SAP Business One (SQL Server and HANA), SAP S/4HANA, Odoo, Dynamics 365, Dynamics NAV, Siesa, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft. With `--db URL` it reads the names of tables and columns and leaves out what the database does not have. A preset is a start to review, and tables that are not listed stay closed. S/4HANA has not been run on a real database.
+- Row filters accept one subquery form, `column IN (SELECT key FROM parent_table)`, so the lines of a document follow the filter of the document. The parent needs its own filter. `NOT IN` and any other subquery are refused.
+
 ## [1.6.0] - 2027-01-02
 
 For ERP databases. We wrote the questions that eleven ERPs get (SAP Business One, Odoo, Dynamics 365 Business Central and Finance & Operations, Siesa Enterprise, TOTVS Protheus, ERPNext, Dolibarr, Oracle E-Business Suite, JD Edwards and PeopleSoft), ran them on the real databases, and fixed what was refused without a reason or came back changed ([guide](docs/ERP.md)).

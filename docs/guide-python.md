@@ -36,7 +36,7 @@ In plain words:
 
 - [`tables`](policy-reference.md#tables): the model may read `invoices`, `branches` and `customers`, and no other table.
 - [`hidden_columns`](policy-reference.md#hidden_columns): `customers.email` can't be used anywhere, so a query that mentions it is rejected. To let the model see it masked instead, see [step 5](#5-change-a-rule).
-- [`row_filters`](policy-reference.md#row_filters): every read of `invoices` and `branches` is limited to the user's branches. `{user.branches}` is filled in from the context your application passes, never from the model.
+- [`row_filters`](policy-reference.md#row_filters): every read of `invoices` and `branches` is limited to the user's branches. `{user.branches}` is filled in from the context your application passes, never from the model. To filter the lines of a document through the document, see [row filters](DESIGN.md#7-row-filters).
 - [`max_rows`](policy-reference.md#max_rows): at most 100 rows per query.
 
 ## 3. Check one allowed and one rejected query

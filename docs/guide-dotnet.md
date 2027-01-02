@@ -29,7 +29,7 @@ Save this as `policy.json` in the `GuardDemo` folder:
 }
 ```
 
-The model may read three tables ([`tables`](policy-reference.md#tables)), never `customers.email` ([`hidden_columns`](policy-reference.md#hidden_columns)), only the invoices and branches of the user's branches ([`row_filters`](policy-reference.md#row_filters)), and at most 100 rows ([`max_rows`](policy-reference.md#max_rows)).
+The model may read three tables ([`tables`](policy-reference.md#tables)), never `customers.email` ([`hidden_columns`](policy-reference.md#hidden_columns)), only the invoices and branches of the user's branches ([`row_filters`](policy-reference.md#row_filters)), and at most 100 rows ([`max_rows`](policy-reference.md#max_rows)). To filter the lines of a document through the document, see [row filters](DESIGN.md#7-row-filters).
 
 ## 2. Check one allowed and one rejected query
 

@@ -175,7 +175,28 @@ row_filters={
 - **Rewrite:** every occurrence of a filtered table, in any scope (joins, subqueries, CTE bodies, set operations), is replaced by `(SELECT * FROM <table> WHERE <filter>) AS <alias>`, keeping the original alias or, without one, the table name. References to a CTE that shadows the table are left alone.
 - **Placeholders** are dot paths into `context` (`{user.branches}`). Values are bound with `sqlglot.exp.convert` as literals: `int`, `float`, `Decimal`, `str`, `bool`, `None`, `date`, `datetime`, and lists or tuples of those (rendered as a comma-separated list for `IN`). Other types → `invalid_context`. Strings are escaped by sqlglot, never concatenated.
 - **Missing value** → `missing_context`. The query never runs unfiltered.
-- Filters are parsed **once, when the `Guard` is created**, with a sentinel in place of each placeholder. A filter that doesn't parse, contains a subquery over a non-allowed table, or puts a placeholder outside a literal position is a policy error raised immediately.
+- Filters are parsed **once, when the `Guard` is created**, with a sentinel in place of each placeholder. A filter that doesn't parse, contains a subquery other than the one below, or puts a placeholder outside a literal position is a policy error raised immediately.
+
+**Through a parent table.** Lines often do not say who they belong to; their document does. A filter accepts one subquery form, `column IN (SELECT key FROM parent_table)`, and the guard puts the parent's own filter inside:
+
+```python
+row_filters={
+    "invoices": "company_id = {company}",
+    "invoice_lines": "invoice_id IN (SELECT id FROM invoices)",
+}
+```
+
+```sql
+-- SELECT amount FROM invoice_lines, with {"company": 1} (postgres, max_rows=None)
+SELECT amount FROM (SELECT * FROM invoice_lines WHERE invoice_id IN (
+    SELECT sqlguard_parent_1.id FROM invoices AS sqlguard_parent_1
+    WHERE sqlguard_parent_1.company_id = 1)) AS invoice_lines
+```
+
+- The parent must be an allowed table with a filter of its own, which can go through another parent. Filters that read each other are refused.
+- `NOT IN`, and any other subquery (with `WHERE`, a join, an alias, `LIMIT`, `*`, an aggregate, `EXISTS` or `=`), is a policy error when the `Guard` is created.
+- A query cannot define a `WITH` that takes the name of a parent table (`table_not_allowed`).
+- With [controlled writes](WRITES.md), `INSERT` into a table filtered this way is refused.
 
 Real output of sqlglot 30.35 for the derived-table rewrite:
 
